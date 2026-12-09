@@ -1,0 +1,44 @@
+name: Build Velvet Plugins (Windows VST3 + Setup.exe)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: VelvetPlugins
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build
+
+      - name: Build plugins
+        run: cmake --build build --config Release --target VelvetReverb_VST3 VelvetEQ_VST3 VelvetHalfTime_VST3 VelvetSidechain_VST3 VelvetDelay_VST3 VelvetChorus_VST3 VelvetSampler_VST3 VelvetLayer_VST3
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer (Velvet Plugins Setup.exe)
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\VelvetPlugins.iss'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Velvet-Plugins-Setup
+          path: VelvetPlugins/dist/Velvet Plugins Setup.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Velvet-Plugins-VST3
+          path: |
+            VelvetPlugins/build/VelvetReverb/VelvetReverb_artefacts/Release/VST3/
+            VelvetPlugins/build/VelvetEQ/VelvetEQ_artefacts/Release/VST3/
+            VelvetPlugins/build/VelvetHalfTime/VelvetHalfTime_artefacts/Release/VST3/
+            VelvetPlugins/build/VelvetSidechain/VelvetSidechain_artefacts/Release/VST3/
+            VelvetPlugins/build/VelvetDelay/VelvetDelay_artefacts/Release/VST3/
+            VelvetPlugins/build/VelvetChorus/VelvetChorus_artefacts/Release/VST3/
+            VelvetPlugins/build/VelvetSampler/VelvetSampler_artefacts/Release/VST3/
+            VelvetPlugins/build/VelvetLayer/VelvetLayer_artefacts/Release/VST3/
