@@ -1,7 +1,7 @@
 # Velvet Layer – Kurulum (Windows + FL Studio)
 
-Melodini saniyeler içinde dokulu bir **arka katmana** çeviren efekt. Melodinin olduğu kanala (ya da kopyasına) koy;
-pitch, granular bulut, reverb, doku ve hareketle yepyeni bir katman üretir.
+Melodini saniyeler içinde **uyumlu, dolgun bir katmana** çeviren efekt. Melodinin olduğu kanala (ya da kopyasına) koy:
+oktav altı/üstü, beşli, stereo double ve akoru takip eden bir ped (Bloom) üretir; hepsi çaldığın notaya birebir kilitli.
 
 ## Derleme
 ### Yol A — GitHub
@@ -30,25 +30,30 @@ cmake --build build --config Release --target VelvetLayer_VST3
    Dosyalar: `Müzik\Velvet Layer Captures`.
 
 ## Modüller
-- **PITCH**: oktav (−1 / 0 / +1 / +2), SEMI (±12 yarım ton; +7 = beşli), DETUNE (sol/sağ arası incelik farkı).
-- **GRAIN**: sesi küçük tanelere bölüp yeniden dizer.
-  - **1x / 1/2 / 1/4**: katman orijinal hızda / yarım / çeyrek hızda ilerler (yavaşlatılmış, uzayan doku).
-  - **Freeze**: o anki sesi dondurur; melodi bitse bile katman çalmaya devam eder (önce ses gelmeli).
-  - SIZE (tane boyu), DENSITY (saniyedeki tane), SPRAY (ne kadar geriden tane alınacağı), JITTER (tane perdelerine
-    sapma + ara sıra oktav/beşli sıçramaları), REVERSE (tersten çalan tane oranı).
+- **HARMONY**: çaldığın sesin temiz kopyaları, her biri ayrı seviye düğmesiyle:
+  - **SUB −1**: bir oktav aşağı (sıcak, alt doldurur). **OCT +1**: bir oktav yukarı. **AIR +2**: iki oktav yukarı, sadece parıltı.
+  - **INTERVAL**: seçtiğin aralıkta bir katman: **5th Up** (beşli), **4th Up** (dörtlü), **4th Down**, **12th Up** (oktav + beşli).
+    Hepsi her tonda uyumlu "tam" aralıklar; ton/gam seçmen gerekmez.
+  - **DOUBLE**: sola ve sağa hafif farklı akortlu iki kopya (çift kayıt etkisi), **SPREAD** aradaki farkı (cent) belirler.
+- **BLOOM**: katmandan yavaşça açılan ve sesi tutan bir ped. **LENGTH** pedin ne kadar uzun kalacağı, **FOLLOW** akor
+  değişince eski notaları ne kadar hızlı temizleyeceği (yüksek = daha temiz geçişler). **Freeze** o anki pedi dondurur.
 - **SPACE**: Hall, Plate, Room, **Shimmer** (yankılar bir oktav yukarı çıkarak parlar). DECAY, AMOUNT.
 - **TEXTURE**: WOBBLE (bant dalgalanması), LO-FI (örnek düşürme + bit azaltma + doygunluk), LOW / HIGH CUT.
 - **MOTION**: tempoya kilitli autopan (1/16 … 2 Bar), AUTOPAN derinliği, WIDTH.
 - **OUTPUT**: LAYER (katman seviyesi), DRY (orijinal ses), OUTPUT.
 
-Ekrandaki "grain cloud"da her ışık bir tane: soldan sağa rastgele dağılır, yüksekliği tanenin perdesidir
-(orta çizgi = 0, üst = +12, alt = −12). Ortadaki ışık çıkış seviyesiyle nefes alır ve autopan ile sağa-sola kayar.
+Üstteki ekranda ince beyaz çizgi gelen ses, yeşil alan eklenen katmanlar, mor parıltı Bloom pedi. Üstteki etiketler
+hangi katmanların açık olduğunu gösterir.
 
-## Ölçülen değerler
-- Pitch doğruluğu: −1 / +1 / +2 oktavda en fazla 0,5 cent hata, seviye kaybı 0,1 dB
-- Granular katman 1x, 1/2, 1/4 hızlarında seviyesi sabit (±1 dB), patlama/NaN yok
-- Freeze: giriş kesildikten 3 saniye sonra katman seviyesi değişmeden duruyor
-- Reverb: 4 s ayarında ölçülen RT60 3,6–3,7 s (Hall, Plate, Room); Shimmer kararlı
-- CPU en ağır ayarda (40 tane/s × 250 ms, +2 oktav, shimmer, lo-fi, wobble): tek çekirdeğin %4,5'i
+Not: Katmanlar sesi analiz etmek için 43 ms'lik bir pencere kullanır. Eklenti bunu FL Studio'ya bildirir, FL de otomatik
+telafi eder: kayıtta ve çalarken orijinal ses ile katmanlar tam üst üste gelir.
+
+## Ölçülen değerler (v2)
+- Perde doğruluğu: Sub, Oct, Air, beşli: en fazla 2 cent hata; seviye kaybı en fazla 1,3 dB
+- Uyum testi (C majörden F majöre geçiş): eski sürümde katmanın %49'u çalınan akorla uyumsuzdu, v2'de %8,5
+  (girişin kendisi %8,8)
+- Tek notada katman saflığı: eski varsayılan ayarda %29 kirli enerji, v2'de %0,1
+- Katman ile orijinal ses arasında kayma: 0,5 ms'nin altında (gecikme telafisiyle)
+- CPU en ağır ayarda (tüm katmanlar + Bloom + reverb): tek çekirdeğin yaklaşık %5'i
 
 Velvet Layer başka bir eklentinin kopyası değildir; aynı türde (melodiden doku katmanı üreten) kendi tasarımımızdır.

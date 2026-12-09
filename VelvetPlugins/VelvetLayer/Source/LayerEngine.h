@@ -1,37 +1,46 @@
 #pragma once
 
-// Velvet Layer – DSP engine
+// Velvet Layer v2 – DSP engine
 //
-// Turns the incoming melody into a textured background layer:
-//   PITCH   : crossfaded-ramp pitch shifter (octave + semitones, stereo detune)
-//   GRAIN   : granular cloud over an 8 s buffer – size, density, spray, jitter (cents + octave/fifth
-//             leaps), reverse probability, random pan; SPEED 1x / 1/2 / 1/4 / Freeze stretches time
-//   TEXTURE : tape wobble, lo-fi (sample-hold + bit reduction + drive), low/high cut
-//   SPACE   : 8-line modulated FDN reverb – Hall / Plate / Room / Shimmer (+12 st in the feedback)
-//   MOTION  : tempo-synced auto-pan and stereo width
-// The layer is mixed with the dry signal. Captures of the last bars are kept in ring buffers.
+// Builds musical layers that stay locked to what you play:
+//   HARMONY : a peak-locked phase-vocoder (one shared 2048-pt STFT, 4x overlap) creates clean,
+//             phase-coherent copies of the input at fixed consonant intervals:
+//               SUB (-12), OCTAVE (+12), AIR (+24), INTERVAL (+7 / +5 / -5 / +19) and a stereo
+//               DOUBLE (+-cents, left/right). No randomness, no time smearing: every layer
+//               follows the input note for note. Transients reset the phases so attacks stay crisp.
+//   BLOOM   : a spectral pad that swells from the layered sound and sustains it. Partials are
+//             resynthesised at their measured frequency (not bin centres, so no beating), and
+//             FOLLOW clears partials that are no longer played when a new chord starts.
+//             FREEZE holds the current pad.
+//   TEXTURE : tape wobble, lo-fi, low/high cut     SPACE : FDN reverb (Hall/Plate/Room/Shimmer)
+//   MOTION  : tempo-synced auto-pan and width
+// The dry signal is delayed by the STFT length so the layers line up exactly (the plugin reports
+// this as latency, which the host compensates).
 
 #include <juce_audio_basics/juce_audio_basics.h>
+#include <juce_dsp/juce_dsp.h>
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <complex>
 #include <vector>
 
 namespace ly
 {
 
-constexpr int kMaxGrains = 64;
-constexpr int kUiGrains = 48;
+constexpr int kUiBands = 72;
 
 struct Params
 {
-    bool  pitchOn = true;  int octave = 1; float semis = 0, detuneCents = 6;
-    bool  grainOn = true;  float sizeMs = 120, density = 14, sprayMs = 180, jitter = 0.2f, reverse = 0.2f; int speed = 1;   // 0 1x,1 1/2,2 1/4,3 Freeze
-    bool  spaceOn = true;  int spaceMode = 0; float decay = 6.0f, spaceAmt = 0.5f;
-    bool  textureOn = true; float wobble = 0.25f, lofi = 0.0f, lowCutHz = 200, highCutHz = 9000;
-    bool  motionOn = true; int panRate = 2; float panDepth = 0.3f, width = 1.2f;
+    bool  harmOn = true;  float sub = 0.0f, up = 0.6f, air = 0.0f, inter = 0.0f; int interval = 0; float dbl = 0.35f, detuneCents = 9.0f;
+    bool  bloomOn = true; float bloom = 0.45f, bloomSec = 3.0f, follow = 0.6f; bool freeze = false;
+    bool  spaceOn = true;  int spaceMode = 0; float decay = 5.0f, spaceAmt = 0.4f;
+    bool  textureOn = true; float wobble = 0.1f, lofi = 0.0f, lowCutHz = 120, highCutHz = 12000;
+    bool  motionOn = true; int panRate = 3; float panDepth = 0.15f, width = 1.15f;
     float layerDb = 0.0f, dry = 1.0f, outDb = 0.0f;
 };
+
+inline float intervalSemis (int i) { static const float s[4] = { 7.0f, 5.0f, -5.0f, 19.0f }; return s[juce::jlimit (0, 3, i)]; }
 
 struct BlockInfo { double bpm = 120.0; double ppq = 0.0; bool playing = false; };
 
@@ -208,26 +217,306 @@ private:
 };
 
 //==============================================================================
-struct Grain
+// Shared STFT analysis + peak-locked pitch-shifted resynthesis + bloom pad.
+class SpectralLayers
 {
-    bool active = false;
-    double pos = 0.0;      // read position (absolute ring index, fractional)
-    float inc = 1.0f;      // +ratio or -ratio (reverse)
-    int age = 0, length = 1;
-    float panL = 1.0f, panR = 1.0f;
-    float uiX = 0.0f, uiY = 0.0f;
+public:
+    static constexpr int kOrder = 11, N = 1 << kOrder, H = N / 4, B = N / 2 + 1, kMaxPeaks = 600;
+    static constexpr int kLayers = 6;   // sub, oct, air, interval, double L, double R
+    using C = std::complex<float>;
+
+    struct Gains { float sub = 0, up = 0, air = 0, inter = 0, dbl = 0, bloom = 0; float interRatio = 1.5f, detRatio = 1.005f;
+                   float bloomSec = 3.0f, follow = 0.6f; bool freeze = false; };
+
+    // UI (normalised 0..1 per log band)
+    std::array<std::atomic<float>, kUiBands> uiIn {}, uiLayer {}, uiBloom {};
+
+    void prepare (float sampleRate)
+    {
+        sr = sampleRate;
+        win.resize (N);
+        for (int i = 0; i < N; ++i) win[(size_t) i] = 0.5f - 0.5f * std::cos (juce::MathConstants<float>::twoPi * (float) i / (float) N);
+        inRing.assign (N, 0.0f); outL.assign (N, 0.0f); outR.assign (N, 0.0f);
+        fbuf.assign (2 * N, 0.0f);
+        zin.assign (N, {}); zout.assign (N, {});
+        X.assign (B, {}); YL.assign (B, {}); YR.assign (B, {});
+        mag.assign (B, 0.0f); phi.assign (B, 0.0f); prevPhi.assign (B, 0.0f); omega.assign (B, 0.0f); prevMag.assign (B, 0.0f);
+        bm.assign (B, 0.0f); bOm.assign (B, 0.0f); bPhL.assign (B, 0.0f); bPhR.assign (B, 0.0f); bOffL.assign (B, 0.0f); bOffR.assign (B, 0.0f);
+        omAcc.assign (B, 0.0f); wAcc.assign (B, 0.0f);
+        // per-layer spectral shaping, evaluated at the destination bin
+        gSub.assign (B, 1.0f); gAir.assign (B, 1.0f); gUp.assign (B, 1.0f);
+        for (int k = 0; k < B; ++k)
+        {
+            const float f = juce::jmax (1.0f, (float) k * sr / (float) N);
+            gSub[(size_t) k] = 1.0f / std::sqrt (1.0f + std::pow (f / 1400.0f, 4.0f));               // sub: warm, no fizz
+            gAir[(size_t) k] = 1.0f / std::sqrt (1.0f + std::pow (2200.0f / f, 4.0f));               // air: shimmer only
+            gUp[(size_t) k]  = 1.0f / std::sqrt (1.0f + std::pow (f / 14000.0f, 4.0f));              // octave: tame the top
+        }
+        for (int b = 0; b < kUiBands; ++b)
+            bandHz[(size_t) b] = 40.0f * std::pow (16000.0f / 40.0f, (float) b / (float) (kUiBands - 1));
+        for (auto& l : layers) l.n = 0;
+        reset();
+    }
+
+    void reset()
+    {
+        std::fill (inRing.begin(), inRing.end(), 0.0f);
+        std::fill (outL.begin(), outL.end(), 0.0f); std::fill (outR.begin(), outR.end(), 0.0f);
+        std::fill (prevPhi.begin(), prevPhi.end(), 0.0f); std::fill (prevMag.begin(), prevMag.end(), 0.0f);
+        std::fill (bm.begin(), bm.end(), 0.0f); std::fill (bOm.begin(), bOm.end(), 0.0f);
+        for (auto& l : layers) l.n = 0;
+        ringPos = 0; hopCount = 0; outPos = 0; onsetEnv = 0.0f; fluxAvg = 0.0f;
+    }
+
+    // one sample in (mono analysis signal), one stereo layer sample out (N samples later)
+    inline void process (float x, float& yl, float& yr, const Gains& g)
+    {
+        inRing[(size_t) ringPos] = x;
+        ringPos = (ringPos + 1) % N;
+        yl = outL[(size_t) outPos]; yr = outR[(size_t) outPos];
+        outL[(size_t) outPos] = 0.0f; outR[(size_t) outPos] = 0.0f;
+        outPos = (outPos + 1) % N;
+        if (++hopCount >= H) { hopCount = 0; frame (g); }
+    }
+
+private:
+    struct LayerState { int n = 0; std::array<int, kMaxPeaks> bin {}; std::array<float, kMaxPeaks> psi {}, om {}; };
+
+    void frame (const Gains& g)
+    {
+        const bool anyLayer = g.sub > 1.0e-4f || g.up > 1.0e-4f || g.air > 1.0e-4f || g.inter > 1.0e-4f || g.dbl > 1.0e-4f || g.bloom > 1.0e-4f;
+        if (! anyLayer)
+        {
+            if (! idle) { for (auto& l : layers) l.n = 0; std::fill (bm.begin(), bm.end(), 0.0f); idle = true; }
+            return;
+        }
+        idle = false;
+        // ---- analysis ----
+        for (int i = 0; i < N; ++i) fbuf[(size_t) i] = inRing[(size_t) ((ringPos + i) % N)] * win[(size_t) i];
+        std::fill (fbuf.begin() + N, fbuf.end(), 0.0f);
+        fft.performRealOnlyForwardTransform (fbuf.data(), true);
+        const float hopPhase = juce::MathConstants<float>::twoPi * (float) H / (float) N;
+        float maxMag = 0.0f, flux = 0.0f, total = 0.0f;
+        for (int k = 0; k < B; ++k)
+        {
+            const C z (fbuf[(size_t) (2 * k)], fbuf[(size_t) (2 * k + 1)]);
+            X[(size_t) k] = z;
+            const float m = std::abs (z);
+            mag[(size_t) k] = m;
+            phi[(size_t) k] = std::arg (z);
+            float d = phi[(size_t) k] - prevPhi[(size_t) k] - hopPhase * (float) k;
+            d -= juce::MathConstants<float>::twoPi * std::round (d / juce::MathConstants<float>::twoPi);
+            omega[(size_t) k] = (float) k + d / hopPhase;
+            prevPhi[(size_t) k] = phi[(size_t) k];
+            maxMag = juce::jmax (maxMag, m);
+            flux += juce::jmax (0.0f, m - prevMag[(size_t) k] * 1.15f);
+            total += m;
+            prevMag[(size_t) k] = m;
+        }
+        // onset detection (relative spectral flux against its own running average)
+        const float fr = total > 1.0e-6f ? flux / total : 0.0f;
+        const bool onset = fr > 0.12f && fr > fluxAvg * 2.2f && total > 1.0e-3f;
+        fluxAvg = fluxAvg * 0.9f + fr * 0.1f;
+        if (onset) onsetEnv = 1.0f;
+        onsetEnv *= std::exp (-(float) H / (0.35f * sr));
+
+        // ---- peaks + regions of influence ----
+        npk = 0;
+        const float thr = juce::jmax (maxMag * 1.0e-4f, 1.0e-6f);
+        for (int k = 2; k < B - 2 && npk < kMaxPeaks; ++k)
+        {
+            const float m = mag[(size_t) k];
+            if (m > thr && m > mag[(size_t) k - 1] && m >= mag[(size_t) k + 1] && m > mag[(size_t) k - 2] && m >= mag[(size_t) k + 2])
+                pk[(size_t) npk++] = k;
+        }
+        for (int i = 0; i < npk; ++i)
+        {
+            int lo = i == 0 ? 1 : rEnd[(size_t) i - 1] + 1;
+            int hi = B - 2;
+            if (i + 1 < npk)
+            {
+                hi = pk[(size_t) i];
+                for (int k = pk[(size_t) i]; k < pk[(size_t) i + 1]; ++k) if (mag[(size_t) k] < mag[(size_t) hi]) hi = k;
+                if (hi == pk[(size_t) i]) hi = (pk[(size_t) i] + pk[(size_t) i + 1]) / 2;
+            }
+            rStart[(size_t) i] = lo; rEnd[(size_t) i] = hi;
+        }
+
+        // ---- layers ----
+        std::fill (YL.begin(), YL.end(), C());
+        std::fill (YR.begin(), YR.end(), C());
+        std::fill (omAcc.begin(), omAcc.end(), 0.0f);
+        std::fill (wAcc.begin(), wAcc.end(), 0.0f);
+        const bool reset = onset;
+        if (g.sub > 1.0e-4f)   shift (layers[0], 0.5f, reset, gSub.data(), g.sub * 1.15f, g.sub * 1.15f);
+        if (g.up > 1.0e-4f)    shift (layers[1], 2.0f, reset, gUp.data(), g.up * 0.95f, g.up * 0.95f);
+        if (g.air > 1.0e-4f)   shift (layers[2], 4.0f, reset, gAir.data(), g.air * 0.9f, g.air * 0.9f);
+        if (g.inter > 1.0e-4f) shift (layers[3], g.interRatio, reset, gUp.data(), g.inter * 0.9f, g.inter * 0.9f);
+        if (g.dbl > 1.0e-4f)
+        {
+            shift (layers[4], g.detRatio, reset, nullptr, g.dbl * 1.1f, 0.0f);
+            shift (layers[5], 1.0f / g.detRatio, reset, nullptr, 0.0f, g.dbl * 1.1f);
+        }
+
+        // ---- bloom ----
+        if (g.bloom > 1.0e-4f || ! bloomIdle)
+        {
+            bloomIdle = g.bloom <= 1.0e-4f;
+            const float atk = 1.0f - std::exp (-(float) H / (0.22f * sr));
+            const float rel = 1.0f - std::exp (-(float) H / (juce::jmax (0.2f, g.bloomSec) * sr));
+            const float clear = g.follow * onsetEnv * 0.22f;
+            for (int k = 1; k < B - 1; ++k)
+            {
+                // source: the dry spectrum plus the harmony layers
+                const float lm = 0.5f * (std::abs (YL[(size_t) k]) + std::abs (YR[(size_t) k]));
+                const float src = mag[(size_t) k] * 0.75f + lm * 0.6f;
+                // frequency of what sits in this bin (input partial or shifted layer partial)
+                const float wIn = mag[(size_t) k] * 0.75f;
+                const float w = wIn + wAcc[(size_t) k];
+                if (! g.freeze)
+                {
+                    float& b = bm[(size_t) k];
+                    b += (src - b) * (src > b ? atk : rel);
+                    if (clear > 0.0f && src < 0.3f * b) b *= 1.0f - clear;   // follow: drop notes that stopped
+                    if (w > 1.0e-7f && src > 0.25f * b)
+                    {
+                        const float f = (omega[(size_t) k] * wIn + omAcc[(size_t) k]) / w;
+                        bOm[(size_t) k] += (juce::jlimit ((float) k - 1.5f, (float) k + 1.5f, f) - bOm[(size_t) k]) * 0.5f;
+                    }
+                    else if (bOm[(size_t) k] == 0.0f) bOm[(size_t) k] = (float) k;
+                }
+                // slow, independent drift per side: a living, wide pad without detuned beating
+                bOffL[(size_t) k] = bOffL[(size_t) k] * 0.97f + (rng.nextFloat() - 0.5f) * 0.05f;
+                bOffR[(size_t) k] = bOffR[(size_t) k] * 0.97f + (rng.nextFloat() - 0.5f) * 0.05f;
+                bPhL[(size_t) k] = wrap (bPhL[(size_t) k] + hopPhase * bOm[(size_t) k] + bOffL[(size_t) k]);
+                bPhR[(size_t) k] = wrap (bPhR[(size_t) k] + hopPhase * bOm[(size_t) k] + bOffR[(size_t) k]);
+                const float a = bm[(size_t) k] * g.bloom;
+                if (a > 1.0e-9f)
+                {
+                    YL[(size_t) k] += std::polar (a, bPhL[(size_t) k]);
+                    YR[(size_t) k] += std::polar (a, bPhR[(size_t) k]);
+                }
+            }
+        }
+
+        // ---- resynthesis: L and R share one complex inverse FFT (L in the real part, R in the imaginary) ----
+        synthStereo();
+        publishUi (g);
+    }
+
+    void shift (LayerState& st, float r, bool resetPhase, const float* gain, float gl, float gr)
+    {
+        const float hopPhase = juce::MathConstants<float>::twoPi * (float) H / (float) N;
+        LayerState next; next.n = 0;
+        int j = 0;   // walking index into the previous peaks (both lists sorted by bin)
+        for (int i = 0; i < npk; ++i)
+        {
+            const int p = pk[(size_t) i];
+            const float om = juce::jlimit ((float) p - 1.0f, (float) p + 1.0f, omega[(size_t) p]);
+            const float omOut = r * om;
+            const int s = (int) std::lround (omOut - (float) p);
+            float psi = phi[(size_t) p];
+            if (! resetPhase && st.n > 0)
+            {
+                while (j + 1 < st.n && std::abs (st.bin[(size_t) j + 1] - p) <= std::abs (st.bin[(size_t) j] - p)) ++j;
+                const int tol = juce::jmax (2, p / 40);
+                if (std::abs (st.bin[(size_t) j] - p) <= tol)
+                    psi = st.psi[(size_t) j] + hopPhase * 0.5f * (omOut + st.om[(size_t) j]);
+            }
+            psi = wrap (psi);
+            const C rot = std::polar (1.0f, psi - phi[(size_t) p]);
+            for (int k = rStart[(size_t) i]; k <= rEnd[(size_t) i]; ++k)
+            {
+                const int d = k + s;
+                if (d < 1 || d >= B - 1) continue;
+                const float gg = gain != nullptr ? gain[d] : 1.0f;
+                const C z = X[(size_t) k] * rot * gg;
+                if (gl != 0.0f) YL[(size_t) d] += z * gl;
+                if (gr != 0.0f) YR[(size_t) d] += z * gr;
+                const float a = std::abs (z) * (gl + gr) * 0.5f;
+                omAcc[(size_t) d] += omOut * a; wAcc[(size_t) d] += a;
+            }
+            if (next.n < kMaxPeaks) { next.bin[(size_t) next.n] = p; next.psi[(size_t) next.n] = psi; next.om[(size_t) next.n] = omOut; ++next.n; }
+        }
+        st = next;
+    }
+
+    void synthStereo()
+    {
+        using JC = juce::dsp::Complex<float>;
+        const C I (0.0f, 1.0f);
+        for (int k = 0; k < B; ++k)
+        {
+            C l = YL[(size_t) k], r = YR[(size_t) k];
+            if (k == 0 || k == B - 1) { l = C (l.real(), 0.0f); r = C (r.real(), 0.0f); }
+            const C z = l + I * r;
+            zin[(size_t) k] = JC (z.real(), z.imag());
+            if (k > 0 && k < B - 1)
+            {
+                const C zc = std::conj (l) + I * std::conj (r);
+                zin[(size_t) (N - k)] = JC (zc.real(), zc.imag());
+            }
+        }
+        fft.perform (zin.data(), zout.data(), true);
+        const float norm = 1.0f / 1.5f;   // Hann analysis x Hann synthesis at 4x overlap
+        for (int i = 0; i < N; ++i)
+        {
+            const float w = win[(size_t) i] * norm;
+            const int o = (outPos + i) % N;
+            outL[(size_t) o] += zout[(size_t) i].real() * w;
+            outR[(size_t) o] += zout[(size_t) i].imag() * w;
+        }
+    }
+
+    void publishUi (const Gains& g)
+    {
+        if (++uiTick % 2) return;
+        auto toUi = [] (float m) { const float db = juce::Decibels::gainToDecibels (m / (float) N * 4.0f, -90.0f); return juce::jlimit (0.0f, 1.0f, (db + 78.0f) / 72.0f); };
+        for (int b = 0; b < kUiBands; ++b)
+        {
+            const int k0 = juce::jlimit (1, B - 2, (int) (bandHz[(size_t) b] * 0.94f * (float) N / sr));
+            const int k1 = juce::jlimit (k0, B - 2, (int) (bandHz[(size_t) b] * 1.06f * (float) N / sr));
+            float mi = 0, ml = 0, mb = 0;
+            for (int k = k0; k <= k1; ++k)
+            {
+                mi = juce::jmax (mi, mag[(size_t) k]);
+                ml = juce::jmax (ml, wAcc[(size_t) k]);
+                mb = juce::jmax (mb, bm[(size_t) k] * g.bloom);
+            }
+            uiIn[(size_t) b].store (toUi (mi));
+            uiLayer[(size_t) b].store (toUi (ml));
+            uiBloom[(size_t) b].store (toUi (mb));
+        }
+    }
+
+    static inline float wrap (float a) { return a - juce::MathConstants<float>::twoPi * std::floor ((a + juce::MathConstants<float>::pi) / juce::MathConstants<float>::twoPi); }
+
+    float sr = 48000.0f;
+    juce::dsp::FFT fft { kOrder };
+    std::vector<float> win, inRing, outL, outR, fbuf;
+    std::vector<C> X, YL, YR;
+    std::vector<juce::dsp::Complex<float>> zin, zout;
+    std::vector<float> mag, phi, prevPhi, omega, prevMag, bm, bOm, bPhL, bPhR, bOffL, bOffR, omAcc, wAcc, gSub, gAir, gUp;
+    std::array<int, kMaxPeaks> pk {}, rStart {}, rEnd {};
+    int npk = 0;
+    std::array<LayerState, kLayers> layers;
+    std::array<float, kUiBands> bandHz {};
+    int ringPos = 0, hopCount = 0, outPos = 0, uiTick = 0;
+    float onsetEnv = 0.0f, fluxAvg = 0.0f;
+    bool bloomIdle = true, idle = false;
+    juce::Random rng { 7 };
 };
 
+//==============================================================================
 class Engine
 {
 public:
-    static constexpr double kGrainSeconds = 8.0;
     static constexpr double kCaptureSeconds = 34.0;
+    static constexpr int kLatency = SpectralLayers::N;
 
     // ---- UI feedback ----
-    struct UiGrain { std::atomic<float> x { 0 }, y { 0 }, life { -1 }, pan { 0 }; };
-    std::array<UiGrain, kUiGrains> uiGrains;
     std::atomic<float> uiInLevel { 0 }, uiOutLevel { 0 }, uiBrightness { 0.5f }, uiPanPos { 0 };
+    SpectralLayers& spectral() { return spec; }
 
     // ---- capture rings (read by the message thread) ----
     std::vector<float> capWet[2], capFull[2];
@@ -237,9 +526,8 @@ public:
     void prepare (double sampleRate)
     {
         sr = (float) sampleRate;
-        gLen = (int) (kGrainSeconds * sampleRate);
-        for (auto& b : gbuf) b.assign ((size_t) gLen, 0.0f);
-        for (auto& p : pitch) p.prepare ((int) (0.5 * sampleRate), sr);
+        spec.prepare (sr);
+        for (auto& d : dryDelay) d.assign ((size_t) kLatency, 0.0f);
         wobLen = (int) (0.03 * sampleRate);
         for (auto& w : wob) w.assign ((size_t) wobLen, 0.0f);
         reverb.prepare (sr);
@@ -250,14 +538,14 @@ public:
 
     void reset()
     {
-        for (auto& b : gbuf) std::fill (b.begin(), b.end(), 0.0f);
-        for (auto& p : pitch) p.reset();
+        spec.reset();
+        for (auto& d : dryDelay) std::fill (d.begin(), d.end(), 0.0f);
         for (auto& w : wob) std::fill (w.begin(), w.end(), 0.0f);
-        for (auto& gr : grains) gr.active = false;
         reverb.reset(); hp.reset(); lp.reset();
-        gw = 0; srcPos = 0.0; spawnCountdown = 0.0f; wobPos = 0; wobPh = 0; wob2Ph = 0; holdCount = 0;
+        dryPos = 0; wobPos = 0; wobPh = 0; wob2Ph = 0; holdCount = 0;
         hold[0] = hold[1] = 0.0f; brightLp = 0.0f; brightE = brightT = 1.0e-6f;
         lastMode = -1; lastDecay = -1.0f;
+        for (auto& s : smooth) s = 0.0f;
     }
 
     void setParams (const Params& p)
@@ -271,16 +559,17 @@ public:
     {
         const auto& p = params;
         const bool stereo = R != nullptr;
-        const float pitchRatio = std::exp2 (((float) p.octave * 12.0f + p.semis) / 12.0f);
-        const float detR = std::exp2 (p.detuneCents / 1200.0f);
-        const float speeds[4] = { 1.0f, 0.5f, 0.25f, 0.0f };
-        const float speed = speeds[juce::jlimit (0, 3, p.speed)];
-        const bool freeze = p.grainOn && p.speed == 3;
-        const int sizeS = juce::jmax (64, (int) (p.sizeMs * 0.001f * sr));
-        const float spray = p.sprayMs * 0.001f * sr;
-        const float interval = sr / juce::jmax (0.5f, p.density);
-        const float overlap = juce::jmax (1.0f, p.density * p.sizeMs * 0.001f);
-        const float grainNorm = 1.0f / std::sqrt (overlap) * 1.15f;
+        // smoothed layer gains (per block, ~30 ms) so knob moves never step
+        const float tgt[6] = { p.harmOn ? p.sub : 0.0f, p.harmOn ? p.up : 0.0f, p.harmOn ? p.air : 0.0f,
+                               p.harmOn ? p.inter : 0.0f, p.harmOn ? p.dbl : 0.0f, p.bloomOn ? p.bloom : 0.0f };
+        const float k = 1.0f - std::exp (-(float) n / (0.03f * sr));
+        for (int i = 0; i < 6; ++i) smooth[i] += (tgt[i] - smooth[i]) * k;
+        SpectralLayers::Gains g;
+        g.sub = smooth[0]; g.up = smooth[1]; g.air = smooth[2]; g.inter = smooth[3]; g.dbl = smooth[4]; g.bloom = smooth[5];
+        g.interRatio = std::exp2 (intervalSemis (p.interval) / 12.0f);
+        g.detRatio = std::exp2 (p.detuneCents / 1200.0f);
+        g.bloomSec = p.bloomSec; g.follow = p.follow; g.freeze = p.freeze;
+
         const float layerGain = juce::Decibels::decibelsToGain (p.layerDb);
         const float outGain = juce::Decibels::decibelsToGain (p.outDb);
         const float wobDepth = p.textureOn ? p.wobble * 0.004f * sr : 0.0f;
@@ -298,56 +587,26 @@ public:
         {
             const float inL = L[i], inR = stereo ? R[i] : L[i];
             pkIn = juce::jmax (pkIn, std::abs (inL), std::abs (inR));
-
-            // brightness analysis (share of energy above ~2.5 kHz)
             const float mono = 0.5f * (inL + inR);
             brightLp = mono + (brightLp - mono) * brightA;
             const float hi = mono - brightLp;
             brightE = brightE * 0.99995f + hi * hi;
             brightT = brightT * 0.99995f + mono * mono;
 
-            // ---- pitch ----
-            float a = inL, b = inR;
-            if (p.pitchOn && (std::abs (pitchRatio - 1.0f) > 1.0e-4f || p.detuneCents > 0.01f))
-            {
-                a = pitch[0].process (inL, pitchRatio / detR);
-                b = pitch[1].process (inR, pitchRatio * detR);
-            }
+            // dry, delayed to line up with the layers
+            const float dL = dryDelay[0][(size_t) dryPos], dR = dryDelay[1][(size_t) dryPos];
+            dryDelay[0][(size_t) dryPos] = inL; dryDelay[1][(size_t) dryPos] = inR;
+            dryPos = (dryPos + 1) % kLatency;
 
-            // ---- granular ----
-            float gl = a, gr2 = b;
-            if (p.grainOn)
-            {
-                if (! freeze) { gbuf[0][(size_t) gw] = a; gbuf[1][(size_t) gw] = b; gw = (gw + 1) % gLen; }
-                // source position: follows the write head at `speed`, re-syncs when it lags too far
-                srcPos += speed;
-                const double lag = std::fmod ((double) gw - srcPos + 2.0 * gLen, (double) gLen);
-                if (! freeze && (lag > (double) gLen * 0.5 || lag < sizeS + spray + 8)) srcPos = gw - sizeS - spray - 16.0;
-                if (--spawnCountdown <= 0.0f)
-                {
-                    spawnCountdown = interval * (0.7f + 0.6f * rng.nextFloat());
-                    spawn (sizeS, spray, p);
-                }
-                gl = 0.0f; gr2 = 0.0f;
-                for (auto& g : grains)
-                {
-                    if (! g.active) continue;
-                    const float ph = (float) g.age / (float) g.length;
-                    const float w = 0.5f - 0.5f * std::cos (juce::MathConstants<float>::twoPi * ph);
-                    const float sl = readRing (0, g.pos), sr2 = readRing (1, g.pos);
-                    gl += sl * w * g.panL; gr2 += sr2 * w * g.panR;
-                    g.pos += g.inc;
-                    if (++g.age >= g.length) g.active = false;
-                }
-                gl *= grainNorm; gr2 *= grainNorm;
-            }
+            // ---- harmony + bloom ----
+            float x[2];
+            spec.process (mono, x[0], x[1], g);
 
             // ---- texture ----
-            float x[2] = { gl, gr2 };
             if (p.textureOn)
             {
                 wobPh += 0.6f / sr; if (wobPh >= 1.0f) wobPh -= 1.0f;
-                wob2Ph += 0.6f * 9.7f / sr; if (wob2Ph >= 1.0f) wob2Ph -= 1.0f;   // own phase: no jump on wrap
+                wob2Ph += 0.6f * 9.7f / sr; if (wob2Ph >= 1.0f) wob2Ph -= 1.0f;
                 const float m = (std::sin (juce::MathConstants<float>::twoPi * wobPh) * 0.8f + std::sin (juce::MathConstants<float>::twoPi * wob2Ph) * 0.2f) * 0.5f + 0.5f;
                 for (int c = 0; c < 2; ++c)
                 {
@@ -378,8 +637,8 @@ public:
             {
                 float rl, rr;
                 reverb.process (x[0], x[1], rl, rr);
-                x[0] = x[0] * (1.0f - 0.6f * p.spaceAmt) + rl * p.spaceAmt * 0.9f;
-                x[1] = x[1] * (1.0f - 0.6f * p.spaceAmt) + rr * p.spaceAmt * 0.9f;
+                x[0] = x[0] * (1.0f - 0.5f * p.spaceAmt) + rl * p.spaceAmt * 0.9f;
+                x[1] = x[1] * (1.0f - 0.5f * p.spaceAmt) + rr * p.spaceAmt * 0.9f;
             }
 
             // ---- motion ----
@@ -395,7 +654,7 @@ public:
             }
 
             const float wl = x[0] * layerGain, wr = x[1] * layerGain;
-            const float oL = (inL * p.dry + wl) * outGain, oR = (inR * p.dry + wr) * outGain;
+            const float oL = (dL * p.dry + wl) * outGain, oR = (dR * p.dry + wr) * outGain;
             pkOut = juce::jmax (pkOut, std::abs (oL), std::abs (oR));
             L[i] = oL; if (stereo) R[i] = oR;
 
@@ -411,61 +670,9 @@ public:
         uiInLevel.store (pkIn); uiOutLevel.store (pkOut);
         uiBrightness.store (juce::jlimit (0.0f, 1.0f, std::sqrt (brightE / (brightT + 1.0e-9f)) * 2.2f));
         uiPanPos.store (uiPanLocal);
-        publishGrains();
     }
 
 private:
-    void spawn (int sizeS, float spray, const Params& p)
-    {
-        Grain* slot = nullptr;
-        for (auto& g : grains) if (! g.active) { slot = &g; break; }
-        if (slot == nullptr) return;
-        auto& g = *slot;
-        float cents = (rng.nextFloat() * 2.0f - 1.0f) * p.jitter * 40.0f;
-        if (rng.nextFloat() < p.jitter * 0.35f)
-        {
-            const float r = rng.nextFloat();
-            cents += r < 0.45f ? 1200.0f : (r < 0.75f ? 700.0f : -1200.0f);   // octave / fifth leaps
-        }
-        const float ratio = std::exp2 (cents / 1200.0f);
-        const bool rev = rng.nextFloat() < p.reverse;
-        const double back = (double) rng.nextFloat() * spray;
-        // keep every read inside the written part of the ring
-        const double reach = (double) sizeS * juce::jmax (1.0f, ratio) + 8.0;
-        double start = srcPos - back - (rev ? 0.0 : reach);
-        if (rev) start = srcPos - back - 4.0;
-        g.active = true; g.age = 0; g.length = sizeS;
-        g.pos = start; g.inc = rev ? -ratio : ratio;
-        const float pan = (rng.nextFloat() * 2.0f - 1.0f) * 0.8f;
-        const float ang = (pan + 1.0f) * juce::MathConstants<float>::pi * 0.25f;
-        g.panL = std::cos (ang) * 1.41421356f; g.panR = std::sin (ang) * 1.41421356f;
-        g.uiX = rng.nextFloat(); g.uiY = juce::jlimit (0.0f, 1.0f, 0.5f + cents / 2400.0f);
-    }
-
-    void publishGrains()
-    {
-        int k = 0;
-        for (auto& g : grains)
-        {
-            if (k >= kUiGrains) break;
-            if (! g.active) continue;
-            auto& u = uiGrains[(size_t) k++];
-            u.x.store (g.uiX); u.y.store (g.uiY);
-            u.life.store ((float) g.age / (float) g.length);
-            u.pan.store (g.panR - g.panL);
-        }
-        for (; k < kUiGrains; ++k) uiGrains[(size_t) k].life.store (-1.0f);
-    }
-
-    inline float readRing (int c, double pos) const
-    {
-        double rp = std::fmod (pos, (double) gLen); if (rp < 0.0) rp += gLen;
-        int i = (int) rp; if (i >= gLen) i -= gLen;
-        const float f = (float) (rp - (double) (int) rp);
-        const auto& b = gbuf[c];
-        return b[(size_t) i] + (b[(size_t) ((i + 1) % gLen)] - b[(size_t) i]) * f;
-    }
-
     inline float readWob (int c, float d) const
     {
         float rp = (float) wobPos - d; while (rp < 0.0f) rp += (float) wobLen;
@@ -476,20 +683,18 @@ private:
 
     float sr = 48000.0f;
     Params params;
-    std::vector<float> gbuf[2];
-    int gLen = 1, gw = 0;
-    double srcPos = 0.0, freePpq = 0.0;
-    float spawnCountdown = 0.0f;
-    std::array<Grain, kMaxGrains> grains {};
-    PitchShifter pitch[2];
+    SpectralLayers spec;
+    std::vector<float> dryDelay[2];
+    int dryPos = 0;
+    double freePpq = 0.0;
     std::vector<float> wob[2];
     int wobLen = 1, wobPos = 0, holdCount = 0;
     float wobPh = 0.0f, wob2Ph = 0.0f, hold[2] {};
+    float smooth[6] {};
     SVF2 hp, lp;
     Reverb reverb;
     int lastMode = -1; float lastDecay = -1.0f;
     float brightLp = 0.0f, brightE = 1.0e-6f, brightT = 1.0e-6f, uiPanLocal = 0.0f;
-    juce::Random rng { 2027 };
 };
 
 } // namespace ly

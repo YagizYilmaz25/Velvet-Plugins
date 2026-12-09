@@ -32,8 +32,8 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray octaveNames, speedNames, spaceNames, panNames, capBarNames, capSrcNames;
-    static const juce::StringArray moduleNames;   // Pitch, Grain, Space, Texture, Motion
+    static const juce::StringArray intervalNames, bloomModeNames, spaceNames, panNames, capBarNames, capSrcNames;
+    static const juce::StringArray moduleNames;   // Harmony, Bloom, Space, Texture, Motion
 
     juce::AudioProcessorValueTreeState apvts;
     ly::Engine& getEngine() { return engine; }

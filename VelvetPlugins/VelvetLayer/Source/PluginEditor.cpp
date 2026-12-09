@@ -3,9 +3,9 @@
 using P = VelvetLayerAudioProcessor;
 
 VelvetLayerAudioProcessorEditor::VelvetLayerAudioProcessorEditor (P& p)
-    : AudioProcessorEditor (&p), proc (p), presetBar (p), cloud (p),
-      octaveControl  (*p.apvts.getParameter ("octave"),    P::octaveNames),
-      speedControl   (*p.apvts.getParameter ("speed"),     P::speedNames),
+    : AudioProcessorEditor (&p), proc (p), presetBar (p), view (p),
+      intervalControl  (*p.apvts.getParameter ("interval"),  P::intervalNames),
+      bloomModeControl (*p.apvts.getParameter ("bloommode"), P::bloomModeNames),
       spaceControl   (*p.apvts.getParameter ("spacemode"), P::spaceNames),
       panControl     (*p.apvts.getParameter ("panrate"),   P::panNames),
       capBarsControl (*p.apvts.getParameter ("capbars"),   P::capBarNames),
@@ -13,11 +13,11 @@ VelvetLayerAudioProcessorEditor::VelvetLayerAudioProcessorEditor (P& p)
 {
     setLookAndFeel (&lnf);
     for (juce::Component* c : { (juce::Component*) &presetBar, (juce::Component*) &rollButton, (juce::Component*) &undoButton,
-                                (juce::Component*) &captureButton, (juce::Component*) &cloud, (juce::Component*) &chip,
-                                (juce::Component*) &octaveControl, (juce::Component*) &speedControl, (juce::Component*) &spaceControl,
+                                (juce::Component*) &captureButton, (juce::Component*) &view, (juce::Component*) &chip,
+                                (juce::Component*) &intervalControl, (juce::Component*) &bloomModeControl, (juce::Component*) &spaceControl,
                                 (juce::Component*) &panControl, (juce::Component*) &capBarsControl, (juce::Component*) &capSrcControl })
         addAndMakeVisible (*c);
-    for (auto* s : { &octaveControl, &speedControl, &spaceControl, &panControl, &capBarsControl, &capSrcControl }) s->setFontSize (11.0f);
+    for (auto* s : { &intervalControl, &bloomModeControl, &spaceControl, &panControl, &capBarsControl, &capSrcControl }) s->setFontSize (11.0f);
 
     for (auto* b : { &undoButton, &captureButton })
     {
@@ -30,20 +30,21 @@ VelvetLayerAudioProcessorEditor::VelvetLayerAudioProcessorEditor (P& p)
     captureButton.onClick = [this] { auto f = proc.capture(); if (f.existsAsFile()) chip.setFile (f); };
 
     auto& s = p.apvts;
-    semis.init (*this, s, "semis", "SEMI");          detune.init (*this, s, "detune", "DETUNE");
-    size.init (*this, s, "size", "SIZE");            density.init (*this, s, "density", "DENSITY");
-    spray.init (*this, s, "spray", "SPRAY");         jitter.init (*this, s, "jitter", "JITTER");
-    reverse.init (*this, s, "reverse", "REVERSE");
+    sub.init (*this, s, "sub", "SUB -1");           up.init (*this, s, "up", "OCT +1");
+    air.init (*this, s, "air", "AIR +2");           inter.init (*this, s, "inter", "INTERVAL");
+    dbl.init (*this, s, "double", "DOUBLE");        detune.init (*this, s, "detune", "SPREAD");
+    bloom.init (*this, s, "bloom", "BLOOM");        bloomSize.init (*this, s, "bloomsize", "LENGTH");
+    follow.init (*this, s, "follow", "FOLLOW");
     decay.init (*this, s, "decay", "DECAY");         spaceAmt.init (*this, s, "spaceamt", "AMOUNT");
     wobble.init (*this, s, "wobble", "WOBBLE");      lofi.init (*this, s, "lofi", "LO-FI");
     lowCut.init (*this, s, "lowcut", "LOW CUT");     highCut.init (*this, s, "highcut", "HIGH CUT");
     panDepth.init (*this, s, "pandepth", "AUTOPAN"); width.init (*this, s, "width", "WIDTH");
     layer.init (*this, s, "layer", "LAYER");         dry.init (*this, s, "dry", "DRY");
     output.init (*this, s, "output", "OUTPUT");
-    for (auto* k : { &decay, &spaceAmt, &panDepth, &width }) k->slider.setAccent (velvet::ui::accentB, velvet::ui::accentA);
+    for (auto* k : { &bloom, &bloomSize, &follow, &decay, &spaceAmt, &panDepth, &width }) k->slider.setAccent (velvet::ui::accentB, velvet::ui::accentA);
 
-    addCard ("PITCH", 0, "pitchon");
-    addCard ("GRAIN", 1, "grainon");
+    addCard ("HARMONY", 0, "harmon");
+    addCard ("BLOOM", 1, "bloomon");
     addCard ("SPACE", 2, "spaceon");
     addCard ("TEXTURE", 3, "textureon");
     addCard ("MOTION", 4, "motionon");
@@ -80,14 +81,14 @@ VelvetLayerAudioProcessorEditor::Card& VelvetLayerAudioProcessorEditor::addCard 
 void VelvetLayerAudioProcessorEditor::timerCallback()
 {
     auto on = [this] (const char* id) { return proc.getParam (id) > 0.5f; };
-    for (auto* k : { &semis, &detune }) k->dim (on ("pitchon"));
-    for (auto* k : { &size, &density, &spray, &jitter, &reverse }) k->dim (on ("grainon"));
+    for (auto* k : { &sub, &up, &air, &inter, &dbl, &detune }) k->dim (on ("harmon"));
+    for (auto* k : { &bloom, &bloomSize, &follow }) k->dim (on ("bloomon"));
     for (auto* k : { &decay, &spaceAmt }) k->dim (on ("spaceon"));
     for (auto* k : { &wobble, &lofi, &lowCut, &highCut }) k->dim (on ("textureon"));
     for (auto* k : { &panDepth, &width }) k->dim (on ("motionon"));
     for (auto* k : { &layer, &dry, &output }) k->dim (true);
-    octaveControl.setAlpha (on ("pitchon") ? 1.0f : 0.35f);
-    speedControl.setAlpha (on ("grainon") ? 1.0f : 0.35f);
+    intervalControl.setAlpha (on ("harmon") ? 1.0f : 0.35f);
+    bloomModeControl.setAlpha (on ("bloomon") ? 1.0f : 0.35f);
     spaceControl.setAlpha (on ("spaceon") ? 1.0f : 0.35f);
     panControl.setAlpha (on ("motionon") ? 1.0f : 0.35f);
     undoButton.setEnabled (proc.canUndo());
@@ -99,6 +100,9 @@ void VelvetLayerAudioProcessorEditor::paint (juce::Graphics& g)
     velvet::paintBackground (g, getLocalBounds().toFloat(), "LAYER");
     for (auto& c : cards) velvet::paintGroup (g, c->bounds, c->title);
     velvet::paintGroup (g, capturePanel, "CAPTURE");
+    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+    g.setColour (juce::Colours::white.withAlpha (0.38f));
+    g.drawText ("INTERVAL LAYER PLAYS A", intervalLabel, juce::Justification::centredRight);
     g.setFont (juce::FontOptions (11.0f));
     g.setColour (juce::Colours::white.withAlpha (0.45f));
     g.drawText ("Records the last bars to a WAV you can drag into your project.",
@@ -118,7 +122,7 @@ void VelvetLayerAudioProcessorEditor::resized()
     auto middle = area.removeFromTop (250);
     capturePanel = middle.removeFromRight (330);
     middle.removeFromRight (10);
-    cloud.setBounds (middle);
+    view.setBounds (middle);
     {
         auto c = capturePanel.reduced (12, 10).withTrimmedTop (36);
         capBarsControl.setBounds (c.removeFromTop (30)); c.removeFromTop (8);
@@ -131,7 +135,7 @@ void VelvetLayerAudioProcessorEditor::resized()
     const int rowH = (getHeight() - area.getY() - 16 - 10) / 2;
     auto row1 = area.removeFromTop (rowH); area.removeFromTop (10);
     auto row2 = area.removeFromTop (rowH);
-    auto r1 = velvet::splitGroups (row1, { 3, 5, 3 });
+    auto r1 = velvet::splitGroups (row1, { 6, 3, 2 });
     auto r2 = velvet::splitGroups (row2, { 4, 3, 3 });
     const juce::Rectangle<int> rects[6] = { r1[0], r1[1], r1[2], r2[0], r2[1], r2[2] };
     for (size_t i = 0; i < cards.size(); ++i)
@@ -149,8 +153,16 @@ void VelvetLayerAudioProcessorEditor::resized()
         r.removeFromTop (4);
         return r;
     };
-    velvet::placeRow (withSeg (body (rects[0]), octaveControl), { &semis, &detune });
-    velvet::placeRow (withSeg (body (rects[1]), speedControl), { &size, &density, &spray, &jitter, &reverse });
+    {
+        // interval selector sits above the INTERVAL knob's side of the card
+        auto h = body (rects[0]);
+        auto seg = h.removeFromTop (26);
+        intervalControl.setBounds (seg.removeFromRight (seg.getWidth() * 3 / 5).reduced (2, 0));
+        intervalLabel = seg.reduced (6, 0);
+        h.removeFromTop (4);
+        velvet::placeRow (h, { &sub, &up, &air, &inter, &dbl, &detune });
+    }
+    velvet::placeRow (withSeg (body (rects[1]), bloomModeControl), { &bloom, &bloomSize, &follow });
     velvet::placeRow (withSeg (body (rects[2]), spaceControl), { &decay, &spaceAmt });
     velvet::placeRow (body (rects[3]), { &wobble, &lofi, &lowCut, &highCut });
     velvet::placeRow (withSeg (body (rects[4]), panControl), { &panDepth, &width });

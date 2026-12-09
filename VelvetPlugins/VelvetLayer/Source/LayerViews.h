@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Layer – grain cloud, roll button, module headers, capture chip
+// Velvet Layer – layer spectrum view, roll button, module headers, capture chip
 
 #include "PluginProcessor.h"
 #include "UI.h"
@@ -10,13 +10,13 @@ namespace lyv
 using namespace velvet::ui;
 
 //==============================================================================
-// Grain cloud: every live grain is a glowing particle (x = where in the buffer, y = its pitch,
-// size/brightness = its window). A soft core breathes with the output level.
-class CloudView : public juce::Component, private juce::Timer
+// Layer view: the input spectrum (thin line), the harmony layers built on it (gold) and the
+// bloom pad (soft glow), on a log frequency axis. Chips on top show which layers are active.
+class LayerView : public juce::Component, private juce::Timer
 {
 public:
-    explicit CloudView (VelvetLayerAudioProcessor& p) : proc (p) { startTimerHz (60); }
-    ~CloudView() override { stopTimer(); }
+    explicit LayerView (VelvetLayerAudioProcessor& p) : proc (p) { startTimerHz (40); }
+    ~LayerView() override { stopTimer(); }
 
     void paint (juce::Graphics& g) override
     {
@@ -26,103 +26,98 @@ public:
         g.setColour (juce::Colours::white.withAlpha (0.06f));
         g.drawRoundedRectangle (b.reduced (0.5f), 14.0f, 1.0f);
 
-        const auto r = b.reduced (20.0f, 22.0f);
-        g.saveState();
-        g.reduceClipRegion (b.reduced (2.0f).toNearestInt());
-
-        // pitch guide lines (octaves)
-        g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
-        for (int o = -1; o <= 1; ++o)
+        const auto r = b.reduced (18.0f, 14.0f).withTrimmedTop (30.0f).withTrimmedBottom (14.0f);
+        // frequency grid
+        g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+        for (float hz : { 100.0f, 1000.0f, 10000.0f })
         {
-            const float y = r.getCentreY() - (float) o * r.getHeight() * 0.5f * 0.92f;
-            g.setColour (juce::Colours::white.withAlpha (o == 0 ? 0.07f : 0.04f));
-            g.drawHorizontalLine (juce::roundToInt (y), r.getX(), r.getRight());
-            g.setColour (juce::Colours::white.withAlpha (0.25f));
-            g.drawText (o == 0 ? "0" : (o > 0 ? "+12" : "-12"), juce::Rectangle<float> (r.getX(), y - 13.0f, 40.0f, 12.0f), juce::Justification::centredLeft);
+            const float x = xFor (hz, r);
+            g.setColour (juce::Colours::white.withAlpha (0.05f));
+            g.drawVerticalLine (juce::roundToInt (x), r.getY(), r.getBottom());
+            g.setColour (juce::Colours::white.withAlpha (0.22f));
+            g.drawText (hz >= 1000.0f ? juce::String ((int) (hz / 1000.0f)) + "k" : juce::String ((int) hz), juce::Rectangle<float> (x + 3.0f, r.getBottom() + 1.0f, 30.0f, 12.0f), juce::Justification::centredLeft);
         }
 
-        // breathing core
-        const float lvl = juce::jlimit (0.0f, 1.0f, level * 2.0f);
-        const auto c = r.getCentre().translated (pan * r.getWidth() * 0.25f, 0.0f);
-        g.setGradientFill (juce::ColourGradient (accentA.withAlpha (0.10f + 0.25f * lvl), c.x, c.y,
-                                                 accentA.withAlpha (0.0f), c.x + r.getWidth() * (0.25f + 0.2f * lvl), c.y, true));
-        g.fillRect (r);
-        g.setGradientFill (juce::ColourGradient (accentB.withAlpha (0.06f + 0.18f * lvl), c.x, c.y,
-                                                 accentB.withAlpha (0.0f), c.x + r.getWidth() * 0.12f, c.y, true));
-        g.fillRect (r);
-
-        // trails (older particle positions)
-        for (const auto& t : trails)
+        auto path = [&] (const std::array<float, ly::kUiBands>& v, bool close)
         {
-            if (t.a <= 0.01f) continue;
-            const float x = r.getX() + t.x * r.getWidth(), y = r.getBottom() - t.y * r.getHeight();
-            g.setColour ((t.hue > 0.5f ? accentB : accentA).withAlpha (t.a * 0.35f));
-            const float rr = 1.5f + 2.5f * t.a;
-            g.fillEllipse (x - rr, y - rr, rr * 2.0f, rr * 2.0f);
-        }
-
-        // live grains
-        auto& e = proc.getEngine();
-        juce::Point<float> prev; bool havePrev = false;
-        for (auto& u : e.uiGrains)
-        {
-            const float life = u.life.load();
-            if (life < 0.0f) continue;
-            const float w = std::sin (juce::MathConstants<float>::pi * life);
-            const float x = r.getX() + u.x.load() * r.getWidth();
-            const float y = r.getBottom() - u.y.load() * r.getHeight();
-            const juce::Colour col = u.pan.load() > 0.0f ? accentB : accentA;
-            const float rad = 3.0f + 9.0f * w;
-            g.setColour (col.withAlpha (0.12f * w));
-            g.fillEllipse (x - rad * 2.0f, y - rad * 2.0f, rad * 4.0f, rad * 4.0f);
-            g.setColour (col.withAlpha (0.35f + 0.5f * w));
-            g.fillEllipse (x - rad * 0.5f, y - rad * 0.5f, rad, rad);
-            g.setColour (juce::Colours::white.withAlpha (0.8f * w));
-            g.fillEllipse (x - 1.5f, y - 1.5f, 3.0f, 3.0f);
-            if (havePrev && prev.getDistanceFrom ({ x, y }) < r.getWidth() * 0.18f)
+            juce::Path p;
+            for (int i = 0; i < ly::kUiBands; ++i)
             {
-                g.setColour (juce::Colours::white.withAlpha (0.05f * w));
-                g.drawLine ({ prev, { x, y } }, 1.0f);
+                const float x = r.getX() + r.getWidth() * (float) i / (float) (ly::kUiBands - 1);
+                const float y = r.getBottom() - v[(size_t) i] * r.getHeight();
+                if (i == 0) p.startNewSubPath (x, close ? r.getBottom() : y);
+                if (i == 0 && close) p.lineTo (x, y); else p.lineTo (x, y);
             }
-            prev = { x, y }; havePrev = true;
+            if (close) { p.lineTo (r.getRight(), r.getBottom()); p.closeSubPath(); }
+            return p;
+        };
+        // bloom glow
+        {
+            auto p = path (bloom, true);
+            g.setGradientFill (juce::ColourGradient (accentB.withAlpha (0.38f), 0.0f, r.getY(), accentB.withAlpha (0.02f), 0.0f, r.getBottom(), false));
+            g.fillPath (p);
         }
-        g.restoreState();
+        // layers
+        {
+            auto p = path (layer, true);
+            g.setGradientFill (juce::ColourGradient (accentA.withAlpha (0.55f), 0.0f, r.getY(), accentA.withAlpha (0.05f), 0.0f, r.getBottom(), false));
+            g.fillPath (p);
+            g.setColour (accentA.withAlpha (0.9f));
+            g.strokePath (path (layer, false), juce::PathStrokeType (1.6f, juce::PathStrokeType::curved));
+        }
+        // input
+        g.setColour (juce::Colours::white.withAlpha (0.55f));
+        g.strokePath (path (input, false), juce::PathStrokeType (1.1f, juce::PathStrokeType::curved));
 
-        // labels
-        g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+        // chips
+        struct Chip { const char* label; const char* id; const char* onId; };
+        static const Chip chips[] = { { "SUB", "sub", "harmon" }, { "OCT", "up", "harmon" }, { "AIR", "air", "harmon" }, { "INT", "inter", "harmon" },
+                                      { "DOUBLE", "double", "harmon" }, { "BLOOM", "bloom", "bloomon" } };
+        float x = b.getX() + 16.0f;
+        g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+        for (const auto& c : chips)
+        {
+            const float lv = proc.getParam (c.onId) > 0.5f ? proc.getParam (c.id) / 100.0f : 0.0f;
+            juce::String label (c.label);
+            if (juce::String (c.id) == "inter") label = VelvetLayerAudioProcessor::intervalNames[(int) proc.getParam ("interval")].toUpperCase();
+            if (juce::String (c.id) == "bloom" && (int) proc.getParam ("bloommode") == 1) label = "FROZEN";
+            const float w = juce::GlyphArrangement::getStringWidth (juce::FontOptions (10.5f, juce::Font::bold), label) + 18.0f;
+            auto cr = juce::Rectangle<float> (x, b.getY() + 10.0f, w, 18.0f);
+            const auto col = juce::String (c.id) == "bloom" ? accentB : accentA;
+            g.setColour (col.withAlpha (0.08f + 0.35f * lv));
+            g.fillRoundedRectangle (cr, 9.0f);
+            g.setColour (col.withAlpha (lv > 0.001f ? 0.6f + 0.4f * lv : 0.18f));
+            g.drawRoundedRectangle (cr, 9.0f, 1.0f);
+            g.setColour (juce::Colours::white.withAlpha (lv > 0.001f ? 0.9f : 0.3f));
+            g.drawText (label, cr, juce::Justification::centred);
+            x += w + 6.0f;
+        }
         g.setColour (juce::Colours::white.withAlpha (0.4f));
-        const int speed = (int) proc.getParam ("speed");
-        juce::String info = juce::String ("GRAIN CLOUD  |  ") + VelvetLayerAudioProcessor::speedNames[speed];
-        if (proc.getParam ("grainon") < 0.5f) info = "GRAIN OFF";
-        g.drawText (info, juce::Rectangle<float> (b.getX() + 18.0f, b.getY() + 6.0f, 300.0f, 14.0f), juce::Justification::centredLeft);
-        const float bright = e.uiBrightness.load();
+        const float bright = proc.getEngine().uiBrightness.load();
         g.drawText ("INPUT TONE  " + juce::String (bright > 0.55f ? "BRIGHT" : (bright > 0.3f ? "BALANCED" : "WARM")),
-                    juce::Rectangle<float> (b.getRight() - 220.0f, b.getY() + 6.0f, 202.0f, 14.0f), juce::Justification::centredRight);
+                    juce::Rectangle<float> (b.getRight() - 200.0f, b.getY() + 10.0f, 184.0f, 18.0f), juce::Justification::centredRight);
     }
 
 private:
+    static float xFor (float hz, juce::Rectangle<float> r)
+    {
+        const float t = std::log (hz / 40.0f) / std::log (16000.0f / 40.0f);
+        return r.getX() + t * r.getWidth();
+    }
     void timerCallback() override
     {
-        auto& e = proc.getEngine();
-        level += (e.uiOutLevel.load() - level) * 0.2f;
-        pan += (e.uiPanPos.load() - pan) * 0.2f;
-        for (auto& t : trails) { t.a *= 0.965f; t.x += t.vx; t.y += t.vy; }
-        for (auto& u : e.uiGrains)
-            if (u.life.load() >= 0.0f && rng.nextFloat() < 0.6f)
-            {
-                auto& t = trails[(size_t) (trailPos++ % trails.size())];
-                t = { u.x.load() + (rng.nextFloat() - 0.5f) * 0.02f, u.y.load() + (rng.nextFloat() - 0.5f) * 0.03f, 1.0f, u.pan.load() > 0.0f ? 1.0f : 0.0f,
-                      (rng.nextFloat() - 0.5f) * 0.0015f, (rng.nextFloat() - 0.3f) * 0.0015f };
-            }
+        auto& s = proc.getEngine().spectral();
+        for (int i = 0; i < ly::kUiBands; ++i)
+        {
+            auto follow = [] (float& v, float t) { v += (t - v) * (t > v ? 0.5f : 0.12f); };
+            follow (input[(size_t) i], s.uiIn[(size_t) i].load());
+            follow (layer[(size_t) i], s.uiLayer[(size_t) i].load());
+            follow (bloom[(size_t) i], s.uiBloom[(size_t) i].load());
+        }
         repaint();
     }
-
-    struct Trail { float x = 0, y = 0, a = 0, hue = 0, vx = 0, vy = 0; };
     VelvetLayerAudioProcessor& proc;
-    std::array<Trail, 400> trails {};
-    int trailPos = 0;
-    float level = 0.0f, pan = 0.0f;
-    juce::Random rng;
+    std::array<float, ly::kUiBands> input {}, layer {}, bloom {};
 };
 
 //==============================================================================

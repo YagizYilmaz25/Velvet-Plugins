@@ -30,12 +30,12 @@ private:
     velvet::PresetBar<VelvetLayerAudioProcessor> presetBar;
     lyv::RollButton rollButton;
     juce::TextButton undoButton { "UNDO" }, captureButton { "CAPTURE" };
-    lyv::CloudView cloud;
+    lyv::LayerView view;
     lyv::CaptureChip chip;
-    velvet::ui::SegmentedControl octaveControl, speedControl, spaceControl, panControl, capBarsControl, capSrcControl;
-    K semis, detune, size, density, spray, jitter, reverse, decay, spaceAmt, wobble, lofi, lowCut, highCut, panDepth, width, layer, dry, output;
+    velvet::ui::SegmentedControl intervalControl, bloomModeControl, spaceControl, panControl, capBarsControl, capSrcControl;
+    K sub, up, air, inter, dbl, detune, bloom, bloomSize, follow, decay, spaceAmt, wobble, lofi, lowCut, highCut, panDepth, width, layer, dry, output;
     std::vector<std::unique_ptr<Card>> cards;
-    juce::Rectangle<int> capturePanel;
+    juce::Rectangle<int> capturePanel, intervalLabel;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetLayerAudioProcessorEditor)
 };
