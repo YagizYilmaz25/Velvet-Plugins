@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -42,3 +45,12 @@ jobs:
             VelvetPlugins/build/VelvetChorus/VelvetChorus_artefacts/Release/VST3/
             VelvetPlugins/build/VelvetSampler/VelvetSampler_artefacts/Release/VST3/
             VelvetPlugins/build/VelvetLayer/VelvetLayer_artefacts/Release/VST3/
+
+      - name: Publish as a GitHub Release (easy download link)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Velvet Plugins 1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body: "Windows kurulum dosyasi: Velvet Plugins Setup.exe dosyasini indir ve calistir."
+          files: VelvetPlugins/dist/Velvet Plugins Setup.exe
