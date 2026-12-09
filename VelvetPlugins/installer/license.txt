@@ -1,0 +1,11 @@
+Velvet Plugins - Lisans / License
+
+TR: Bu yazılım, satın alan kişiye kişisel ve ticari müzik prodüksiyonunda kullanım hakkı verir.
+Yazılımın kendisinin kopyalanması, yeniden dağıtılması veya satılması yasaktır.
+Yazılım "olduğu gibi" sunulur; olası zararlardan geliştirici sorumlu tutulamaz.
+
+EN: This software grants the purchaser the right to use it in personal and commercial music production.
+Copying, redistributing or reselling the software itself is prohibited.
+The software is provided "as is", without warranty of any kind.
+
+VST is a trademark of Steinberg Media Technologies GmbH.
