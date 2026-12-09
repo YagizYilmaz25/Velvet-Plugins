@@ -127,7 +127,7 @@ public:
         fbState[0] = fbState[1] = 0.0f;
         timeSm[0] = timeSm[1] = -1.0f;
         for (auto& h : heads) h = { -1.0f, -1.0f, 1.0f };
-        wowPh = flutPh = chorusPh = 0.0f;
+        wowPh = wow2Ph = flutPh = chorusPh = 0.0f;
         outGain = juce::Decibels::decibelsToGain (params.outDb);
     }
 
@@ -193,8 +193,9 @@ public:
 
             // ---- modulation ----
             wowPh += wowInc; if (wowPh >= 1.0f) wowPh -= 1.0f;
+            wow2Ph += wowInc * 2.7f; if (wow2Ph >= 1.0f) wow2Ph -= 1.0f;   // own phase: no jump when wowPh wraps
             flutPh += flutInc; if (flutPh >= 1.0f) flutPh -= 1.0f;
-            const float wow = std::sin (juce::MathConstants<float>::twoPi * wowPh) + 0.35f * std::sin (juce::MathConstants<float>::twoPi * wowPh * 2.7f + 1.3f);
+            const float wow = std::sin (juce::MathConstants<float>::twoPi * wowPh) + 0.35f * std::sin (juce::MathConstants<float>::twoPi * wow2Ph + 1.3f);
             const float flut = std::sin (juce::MathConstants<float>::twoPi * flutPh);
 
             // ---- read taps ----
@@ -337,7 +338,7 @@ private:
     float duckEnv = 0.0f, duckGain = 1.0f, outGain = 1.0f;
     float fbState[2] {}, timeSm[2] { -1.0f, -1.0f };
     Head heads[2] { { -1, -1, 1 }, { -1, -1, 1 } };
-    float wowPh = 0, flutPh = 0, chorusPh = 0;
+    float wowPh = 0, wow2Ph = 0, flutPh = 0, chorusPh = 0;
 };
 
 } // namespace dl

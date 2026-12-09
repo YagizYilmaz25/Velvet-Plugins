@@ -148,9 +148,10 @@ void VelvetDelayAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         buffer.copyFrom (1, 0, buffer, 0, 0, n);   // mono in -> stereo out
 
     dl::BlockInfo info;
+    info.bpm = lastBpm.load();   // keep the last known tempo if the host skips it for a block
     if (auto* ph = getPlayHead())
         if (const auto pos = ph->getPosition())
-            if (const auto bpm = pos->getBpm()) info.bpm = *bpm;
+            if (const auto bpm = pos->getBpm()) if (*bpm > 1.0) info.bpm = *bpm;
     lastBpm.store (info.bpm);
 
     engine.setParams (readParams());

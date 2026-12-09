@@ -255,7 +255,7 @@ public:
         for (auto& w : wob) std::fill (w.begin(), w.end(), 0.0f);
         for (auto& gr : grains) gr.active = false;
         reverb.reset(); hp.reset(); lp.reset();
-        gw = 0; srcPos = 0.0; spawnCountdown = 0.0f; wobPos = 0; wobPh = 0; holdCount = 0;
+        gw = 0; srcPos = 0.0; spawnCountdown = 0.0f; wobPos = 0; wobPh = 0; wob2Ph = 0; holdCount = 0;
         hold[0] = hold[1] = 0.0f; brightLp = 0.0f; brightE = brightT = 1.0e-6f;
         lastMode = -1; lastDecay = -1.0f;
     }
@@ -347,7 +347,8 @@ public:
             if (p.textureOn)
             {
                 wobPh += 0.6f / sr; if (wobPh >= 1.0f) wobPh -= 1.0f;
-                const float m = (std::sin (juce::MathConstants<float>::twoPi * wobPh) * 0.8f + std::sin (juce::MathConstants<float>::twoPi * wobPh * 9.7f) * 0.2f) * 0.5f + 0.5f;
+                wob2Ph += 0.6f * 9.7f / sr; if (wob2Ph >= 1.0f) wob2Ph -= 1.0f;   // own phase: no jump on wrap
+                const float m = (std::sin (juce::MathConstants<float>::twoPi * wobPh) * 0.8f + std::sin (juce::MathConstants<float>::twoPi * wob2Ph) * 0.2f) * 0.5f + 0.5f;
                 for (int c = 0; c < 2; ++c)
                 {
                     wob[c][(size_t) wobPos] = x[c];
@@ -483,7 +484,7 @@ private:
     PitchShifter pitch[2];
     std::vector<float> wob[2];
     int wobLen = 1, wobPos = 0, holdCount = 0;
-    float wobPh = 0.0f, hold[2] {};
+    float wobPh = 0.0f, wob2Ph = 0.0f, hold[2] {};
     SVF2 hp, lp;
     Reverb reverb;
     int lastMode = -1; float lastDecay = -1.0f;
