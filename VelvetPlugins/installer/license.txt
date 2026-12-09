@@ -9,3 +9,9 @@ Copying, redistributing or reselling the software itself is prohibited.
 The software is provided "as is", without warranty of any kind.
 
 VST is a trademark of Steinberg Media Technologies GmbH.
+
+Velvet Piano sample credits / Örnek ses kaynakları:
+  Grand piano samples: "Salamander Grand Piano V3" by Alexander Holm,
+  licensed under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
+  The samples were trimmed and converted to 16-bit by Velvet Audio.
+  Upright piano samples: "Upright Piano KW" by FreePats, CC0 1.0 (public domain).

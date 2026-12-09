@@ -2,7 +2,7 @@
 ; Built automatically by .github/workflows/build.yml after the VST3 plugins are compiled.
 
 #define AppName "Velvet Plugins"
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 #define Publisher "Velvet Audio"
 
 [Setup]
@@ -42,6 +42,7 @@ Name: "delay";     Description: "Velvet Delay";     Types: full custom
 Name: "chorus";    Description: "Velvet Chorus";    Types: full custom
 Name: "sampler";   Description: "Velvet Sampler";   Types: full custom
 Name: "layer";     Description: "Velvet Layer";     Types: full custom
+Name: "piano";     Description: "Velvet Piano (+ 60 MB piano samples)"; Types: full custom
 
 [Files]
 ; Each .vst3 is a folder bundle; copy it whole into the standard VST3 location.
@@ -53,6 +54,9 @@ Source: "..\build\VelvetDelay\VelvetDelay_artefacts\Release\VST3\Velvet Delay.vs
 Source: "..\build\VelvetChorus\VelvetChorus_artefacts\Release\VST3\Velvet Chorus.vst3\*";       DestDir: "{commoncf64}\VST3\Velvet Chorus.vst3";    Components: chorus;    Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetSampler\VelvetSampler_artefacts\Release\VST3\Velvet Sampler.vst3\*";    DestDir: "{commoncf64}\VST3\Velvet Sampler.vst3";   Components: sampler;   Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetLayer\VelvetLayer_artefacts\Release\VST3\Velvet Layer.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Layer.vst3";     Components: layer;     Flags: recursesubdirs ignoreversion
+Source: "..\build\VelvetPiano\VelvetPiano_artefacts\Release\VST3\Velvet Piano.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Piano.vst3";     Components: piano;     Flags: recursesubdirs ignoreversion
+; piano sample library (read by the plugin from C:\ProgramData\Velvet Audio\Velvet Piano)
+Source: "..\VelvetPiano\PianoData\*"; DestDir: "{commonappdata}\Velvet Audio\Velvet Piano"; Components: piano; Flags: recursesubdirs ignoreversion
 Source: "license.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [UninstallDelete]
@@ -64,6 +68,8 @@ Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Delay.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Chorus.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Sampler.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Layer.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Piano.vst3"
+Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Piano"
 
 [Messages]
 turkish.FinishedLabel=Kurulum tamamlandı. FL Studio'da Options > Manage plugins > Find installed plugins ile eklentileri tarat.

@@ -1,0 +1,6 @@
+Velvet Piano sample sources
+
+Grand: Salamander Grand Piano V3 by Alexander Holm, licensed under CC-BY 3.0
+  https://creativecommons.org/licenses/by/3.0/  (samples trimmed and converted to 16-bit by Velvet Audio)
+
+Upright: Upright Piano KW by FreePats (Gonzalo and Roberto), CC0 1.0 public domain dedication
