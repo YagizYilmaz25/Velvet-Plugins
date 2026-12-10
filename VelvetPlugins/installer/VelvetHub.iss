@@ -1,15 +1,15 @@
 ; Velvet Hub – the launcher people download first (Inno Setup 6).
-; Built by GitHub Actions:  ISCC /DVer=1.0.0 VelvetHub.iss
+; Built by GitHub Actions:  ISCC /DPVer=1.0.0 VelvetHub.iss
 
-#ifndef Ver
-  #define Ver "1.0.0"
+#ifndef PVer
+  #define PVer "1.0.0"
 #endif
 
 [Setup]
 AppId=VelvetAudio.hub
 AppName=Velvet Hub
-AppVersion={#Ver}
-AppVerName=Velvet Hub {#Ver}
+AppVersion={#PVer}
+AppVerName=Velvet Hub {#PVer}
 AppPublisher=Velvet Audio
 DefaultDirName={autopf}\Velvet Audio\Velvet Hub
 DisableDirPage=yes
@@ -44,7 +44,7 @@ Name: "{group}\Velvet Hub"; Filename: "{app}\Velvet Hub.exe"
 Name: "{autodesktop}\Velvet Hub"; Filename: "{app}\Velvet Hub.exe"; Tasks: desktopicon
 
 [Registry]
-Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\hub"; ValueType: string; ValueName: "Version"; ValueData: "{#Ver}"; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\hub"; ValueType: string; ValueName: "Version"; ValueData: "{#PVer}"; Flags: uninsdeletekey
 
 [Run]
 Filename: "{app}\Velvet Hub.exe"; Description: "Velvet Hub'ı aç / Launch Velvet Hub"; Flags: nowait postinstall

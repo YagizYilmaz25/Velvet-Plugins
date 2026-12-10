@@ -1,12 +1,12 @@
 ; Velvet Audio – single-product installer, used by Velvet Hub (Inno Setup 6).
-; Built by GitHub Actions:  ISCC /DProd=reverb /DVer=1.0.0 Product.iss
+; Built by GitHub Actions:  ISCC /DProd=reverb /DPVer=1.0.0 Product.iss
 ; Every product writes HKLM\SOFTWARE\Velvet Audio\Products\<id>\Version so Velvet Hub can see it.
 
 #ifndef Prod
   #define Prod "reverb"
 #endif
-#ifndef Ver
-  #define Ver "1.0.0"
+#ifndef PVer
+  #define PVer "1.0.0"
 #endif
 
 #if Prod == "reverb"
@@ -49,8 +49,8 @@
 [Setup]
 AppId=VelvetAudio.{#Prod}
 AppName={#PName}
-AppVersion={#Ver}
-AppVerName={#PName} {#Ver}
+AppVersion={#PVer}
+AppVerName={#PName} {#PVer}
 AppPublisher=Velvet Audio
 DefaultDirName={autopf}\Velvet Audio
 DisableDirPage=yes
@@ -96,7 +96,7 @@ Name: "{autodesktop}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"
 #endif
 
 [Registry]
-Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\{#Prod}"; ValueType: string; ValueName: "Version"; ValueData: "{#Ver}"; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\{#Prod}"; ValueType: string; ValueName: "Version"; ValueData: "{#PVer}"; Flags: uninsdeletekey
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{commoncf64}\VST3\{#PName}.vst3"

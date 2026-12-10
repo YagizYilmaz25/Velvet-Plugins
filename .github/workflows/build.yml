@@ -36,10 +36,10 @@ jobs:
           $v = Get-Content installer\versions.json -Raw | ConvertFrom-Json
           $ids = "reverb","eq","halftime","sidechain","delay","chorus","sampler","layer","piano","drive","amp"
           foreach ($id in $ids) {
-            & $iscc /Q "/DProd=$id" "/DVer=$($v.$id)" installer\Product.iss
+            & $iscc /Q "/DProd=$id" "/DPVer=$($v.$id)" installer\Product.iss
             if ($LASTEXITCODE -ne 0) { throw "installer for $id failed" }
           }
-          & $iscc /Q "/DVer=$($v.hub)" installer\VelvetHub.iss
+          & $iscc /Q "/DPVer=$($v.hub)" installer\VelvetHub.iss
           if ($LASTEXITCODE -ne 0) { throw "hub installer failed" }
           $defs = $ids | ForEach-Object { "/DV_$_=$($v.$_)" }
           & $iscc /Q @defs installer\VelvetPlugins.iss
