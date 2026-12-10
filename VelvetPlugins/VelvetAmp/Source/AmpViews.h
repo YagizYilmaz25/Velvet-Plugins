@@ -149,7 +149,7 @@ private:
         if (e.kind == 0) return amp == e.index;
         if (e.kind == 1) return pedalOn && pedal == e.index;
         if (e.category == "Pedal") return pedalOn && pedal == 3 && proc.pedalSlot().getId() == e.id;
-        return amp == 4 && proc.ampSlot().getId() == e.id;
+        return amp == VelvetAmpAudioProcessor::kCapture && proc.ampSlot().getId() == e.id;
     }
 
     void refilter()
@@ -160,11 +160,12 @@ private:
         auto match = [&] (const juce::String& s) { return q.isEmpty() || s.containsIgnoreCase (q); };
         if (cat == "Velvet" || q.isNotEmpty())
         {
-            const char* amps[4] = { "Velvet Clean", "Velvet Crunch", "Velvet Lead", "Velvet Modern" };
+            const char* amps[5] = { "Velvet Clean", "Velvet Crunch", "Velvet Lead", "Velvet Modern", "Velvet BassPick" };
             const char* peds[3] = { "Velvet Overdrive", "Velvet Distortion", "Velvet Fuzz" };
-            for (int i = 0; i < 4; ++i) if (match (amps[i])) shown.push_back ({ 0, i, {}, amps[i], "Velvet", "Amp", false });
+            for (int i = 0; i < 5; ++i) if (match (amps[i])) shown.push_back ({ 0, i, {}, amps[i], "Velvet", i == 4 ? "Bass amp" : "Amp", false });
             for (int i = 0; i < 3; ++i) if (match (peds[i])) shown.push_back ({ 1, i, {}, peds[i], "Velvet", "Pedal", false });
         }
+        else if (cat == "Bass") shown.push_back ({ 0, 4, {}, "Velvet BassPick", "Velvet", "Bass amp", false });
         for (const auto& c : proc.library().all())
         {
             if (q.isEmpty() && c.category != cat) continue;
@@ -218,13 +219,15 @@ public:
         // name plate
         const int amp = (int) proc.getParam ("amp"), pedal = (int) proc.getParam ("pedal");
         juce::String title, sub;
-        if (amp == 4)
+        if (amp == VelvetAmpAudioProcessor::kCapture)
         {
             title = proc.ampSlot().getName().isNotEmpty() ? proc.ampSlot().getName() : juce::String ("Choose a capture");
             if (auto* c = proc.library().find (proc.ampSlot().getId())) sub = "Capture by " + (c->author.isNotEmpty() ? c->author : juce::String ("you")) + "  |  " + c->category;
             if (proc.ampSlot().isLoading()) sub = "Loading...";
             else if (proc.ampSlot().error().isNotEmpty()) sub = proc.ampSlot().error();
         }
+        else if (amp == VelvetAmpAudioProcessor::kBassPick)
+        { title = "Velvet BassPick"; sub = "Bass amp  |  " + VelvetAmpAudioProcessor::bassVoices[(int) proc.getParam ("bpvoice")] + " voice"; }
         else { title = "Velvet " + VelvetAmpAudioProcessor::ampNames[amp]; sub = "Velvet tube amp model"; }
         juce::StringArray onPedals;
         if (proc.getParam ("pedalon") > 0.5f) onPedals.add (pedal == 3 ? (proc.pedalSlot().getName().isNotEmpty() ? proc.pedalSlot().getName() : juce::String ("pedal capture")) : "Velvet " + VelvetAmpAudioProcessor::pedalNames[pedal]);
@@ -412,8 +415,8 @@ private:
                 if (on ("eqon")) a.add ("EQ");
                 return a.isEmpty() ? juce::String ("All off") : a.joinIntoString (" + ");
             }
-            case 2: { const int a = (int) proc.getParam ("amp"); return a == 4 ? proc.ampSlot().getName() : "Velvet " + VelvetAmpAudioProcessor::ampNames[a]; }
-            case 3: return proc.cabIsBypassedByCapture() ? juce::String ("In capture") : ((int) proc.getParam ("cab") == 4 ? proc.getUserIRName() : VelvetAmpAudioProcessor::cabNames[(int) proc.getParam ("cab")]);
+            case 2: { const int a = (int) proc.getParam ("amp"); return a == VelvetAmpAudioProcessor::kCapture ? proc.ampSlot().getName() : "Velvet " + VelvetAmpAudioProcessor::ampNames[a]; }
+            case 3: return proc.cabIsBypassedByCapture() ? juce::String ("In capture") : ((int) proc.getParam ("cab") == VelvetAmpAudioProcessor::kUserCab ? proc.getUserIRName() : VelvetAmpAudioProcessor::cabNames[(int) proc.getParam ("cab")]);
             case 4:
             {
                 juce::StringArray a;

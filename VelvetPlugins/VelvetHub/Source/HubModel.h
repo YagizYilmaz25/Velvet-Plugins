@@ -73,7 +73,7 @@ inline std::vector<Product> catalogue()
 {
     auto mb = [] (int n) { return (juce::int64) n * 1024 * 1024; };
     return {
-        { "amp",       "Velvet Amp",       "Gitar",      juce::String::fromUTF8 ("Amfi programı: 231 gerçek amfi ve pedal kaydı (NAM), pedalbord, kabin, ASIO ile canlı çalma."), "Velvet Amp.vst3",       0xfff2b544, mb (110) },
+        { "amp",       "Velvet Amp",       "Gitar",      juce::String::fromUTF8 ("Amfi programı: 231 gerçek amfi ve pedal kaydı (NAM), BassPick bas amfisi, pedalbord, kabin, ASIO ile canlı çalma."), "Velvet Amp.vst3",       0xfff2b544, mb (110) },
         { "drive",     "Velvet Drive",     "Gitar",      juce::String::fromUTF8 ("Overdrive / distortion / fuzz pedalı, tüplü amfi ve kabin. Tek eklentide gitar sesi."),            "Velvet Drive.vst3",     0xffd9822b, mb (6) },
         { "piano",     "Velvet Piano",     juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Grand, duvar piyanosu, soft ve lo-fi piyano. Gerçek piyano örnekleri."),                           "Velvet Piano.vst3",     0xffe8e1d0, mb (70) },
         { "sampler",   "Velvet Sampler",   juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Sesi sürükle bırak, dilimle, klavyeyle çal. Klasik ve dilim modları."),                           "Velvet Sampler.vst3",   0xff6fd0ff, mb (6) },

@@ -42,7 +42,7 @@ public:
         level = pk;
         if (pk < 0.003f) return 0.0f;
         const double srD = fs / dec;
-        const int minLag = (int) (srD / 1400.0), maxLag = juce::jmin (N - W - 1, (int) (srD / 38.0));
+        const int minLag = (int) (srD / 1400.0), maxLag = juce::jmin (N - W - 1, (int) (srD / 28.0));   // down to a 5-string low B
         std::array<float, 1024> d {};
         float run = 0.0f; int best = -1;
         for (int lag = 1; lag <= maxLag; ++lag)

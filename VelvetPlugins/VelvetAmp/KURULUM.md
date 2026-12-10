@@ -41,3 +41,9 @@ Kayıt başına işlemci kullanımı genelde %2–5.
 Kayıtlar GPL v3 ile dağıtılır (Captures\COPYING.txt, CREDITS.txt). Amfi/pedal adları yalnızca kaydedilen cihazı
 tanımlar; markaların sahipleri bu ürünle ilişkili değildir. Diğer bileşenler: THIRD-PARTY-NOTICES.txt.
 ASIO is a registered trademark of Steinberg Media Technologies GmbH.
+
+## BassPick bas amfisi
+- AMP bölümünde **BassPick**'i seç (ya da tarayıcıda Velvet / Bass sekmesi). Kabin kendiliğinden **8x10 Bass**'a geçer; **1x15 Bass** da var.
+- **Vintage**: sıcak tüplü kafa, dolgun alt-orta. **Modern**: temiz, sıkı ve parlak (slap için). **Grit**: yalnızca 160 Hz üstü bozulur, bas temiz kalır.
+- MID frekansı 220 Hz / 450 Hz / 800 Hz / 1.6 kHz / 3 kHz arasında seçilir. **DI BLEND** temiz bas sinyalini karıştırır. ULTRA HI en üst tizleri açar.
+- Hazır ayarlar: BassPick Vintage, BassPick Modern Slap, BassPick Grit, BassPick 1x15 Dub.

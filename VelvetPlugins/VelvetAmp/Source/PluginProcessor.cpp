@@ -4,8 +4,10 @@
 
 const juce::StringArray VelvetAmpAudioProcessor::pedalNames   { "Overdrive", "Distortion", "Fuzz", "Capture" };
 const juce::StringArray VelvetAmpAudioProcessor::chorusModes  { "Juno I", "Juno II", "Juno I+II", "Dimension", "Ensemble", "Wide" };
-const juce::StringArray VelvetAmpAudioProcessor::ampNames     { "Clean", "Crunch", "Lead", "Modern", "Capture" };
-const juce::StringArray VelvetAmpAudioProcessor::cabNames     { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "User IR" };
+const juce::StringArray VelvetAmpAudioProcessor::ampNames     { "Clean", "Crunch", "Lead", "Modern", "BassPick", "Capture" };
+const juce::StringArray VelvetAmpAudioProcessor::bassVoices   { "Vintage", "Modern", "Grit" };
+const juce::StringArray VelvetAmpAudioProcessor::bassMidFreqs { "220 Hz", "450 Hz", "800 Hz", "1.6 kHz", "3 kHz" };
+const juce::StringArray VelvetAmpAudioProcessor::cabNames     { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass", "User IR" };
 const juce::StringArray VelvetAmpAudioProcessor::micNames     { "Dynamic", "Ribbon", "Condenser" };
 const juce::StringArray VelvetAmpAudioProcessor::delayModes   { "Digital", "Tape", "Analog", "Diffuse" };
 const juce::StringArray VelvetAmpAudioProcessor::reverbModes  { "Room", "Chamber", "Hall", "Plate" };
@@ -26,23 +28,27 @@ namespace
     {
         static const std::vector<RigPreset> list {
             { "Velvet Crunch",            {} },
-            { "Twin Clean",               { { "amp", 4 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 4 }, { "revon", 1 }, { "revmix", 22 }, { "gate", -75 } }, "TwinVerb Norm Bright" },
-            { "AC15 Top Boost",           { { "amp", 4 }, { "cab", 1 }, { "revon", 1 }, { "revmode", 0 }, { "revmix", 15 } }, "VOXAC15 TopBoost" },
-            { "British Crunch",           { { "amp", 4 }, { "cab", 2 } }, "JCM2000 Crunch" },
-            { "JCM900 Lead",              { { "amp", 4 }, { "cab", 2 }, { "dlyon", 1 }, { "dlyms", 380 }, { "dlymix", 18 } }, "JCM90050WDualVerbChBG12" },
-            { "5150 Metal",               { { "amp", 4 }, { "cab", 3 }, { "gate", -55 } }, "5150 BlockLetter Boosted" },
-            { "6505+ Red + Drive",        { { "amp", 4 }, { "cab", 3 }, { "gate", -55 } }, "6505+ Red MXR Drive" },
-            { "Mark III Lead",            { { "amp", 4 }, { "cab", 3 }, { "dlyon", 1 }, { "dlyms", 420 }, { "dlymix", 20 } }, "III Red 805" },
-            { "Splawn Rock",              { { "amp", 4 }, { "cab", 2 } }, "Splawn Gear 2" },
-            { "Magnatone Pushed",         { { "amp", 4 }, { "cab", 1 }, { "revon", 1 }, { "revmix", 15 } }, "Magnatone Pushed TS9" },
-            { "Swedish HM-2",             { { "amp", 4 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 2 }, { "gate", -55 } }, "JCM2000 Crunch", "HM-2 SWEDE" },
-            { "Klone into Twin",          { { "amp", 4 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 3.5f }, { "revon", 1 }, { "revmix", 18 } }, "TwinVerb Vibrato Bright", "Klone plus BB medGain" },
-            { "Ambient Clean",            { { "amp", 4 }, { "cab", 1 }, { "mic", 1 }, { "choon", 1 }, { "chomode", 3 }, { "chomix", 50 }, { "dlyon", 1 }, { "dlymode", 1 }, { "dlyms", 460 }, { "dlyfb", 50 }, { "dlymix", 30 },
+            { "Twin Clean",               { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 4 }, { "revon", 1 }, { "revmix", 22 }, { "gate", -75 } }, "TwinVerb Norm Bright" },
+            { "AC15 Top Boost",           { { "amp", 5 }, { "cab", 1 }, { "revon", 1 }, { "revmode", 0 }, { "revmix", 15 } }, "VOXAC15 TopBoost" },
+            { "British Crunch",           { { "amp", 5 }, { "cab", 2 } }, "JCM2000 Crunch" },
+            { "JCM900 Lead",              { { "amp", 5 }, { "cab", 2 }, { "dlyon", 1 }, { "dlyms", 380 }, { "dlymix", 18 } }, "JCM90050WDualVerbChBG12" },
+            { "5150 Metal",               { { "amp", 5 }, { "cab", 3 }, { "gate", -55 } }, "5150 BlockLetter Boosted" },
+            { "6505+ Red + Drive",        { { "amp", 5 }, { "cab", 3 }, { "gate", -55 } }, "6505+ Red MXR Drive" },
+            { "Mark III Lead",            { { "amp", 5 }, { "cab", 3 }, { "dlyon", 1 }, { "dlyms", 420 }, { "dlymix", 20 } }, "III Red 805" },
+            { "Splawn Rock",              { { "amp", 5 }, { "cab", 2 } }, "Splawn Gear 2" },
+            { "Magnatone Pushed",         { { "amp", 5 }, { "cab", 1 }, { "revon", 1 }, { "revmix", 15 } }, "Magnatone Pushed TS9" },
+            { "Swedish HM-2",             { { "amp", 5 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 2 }, { "gate", -55 } }, "JCM2000 Crunch", "HM-2 SWEDE" },
+            { "Klone into Twin",          { { "amp", 5 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 3.5f }, { "revon", 1 }, { "revmix", 18 } }, "TwinVerb Vibrato Bright", "Klone plus BB medGain" },
+            { "Ambient Clean",            { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "choon", 1 }, { "chomode", 3 }, { "chomix", 50 }, { "dlyon", 1 }, { "dlymode", 1 }, { "dlyms", 460 }, { "dlyfb", 50 }, { "dlymix", 30 },
                                             { "revon", 1 }, { "revmode", 2 }, { "revdecay", 5.5f }, { "revmix", 40 } }, "Magnatone Ch1 Norm" },
             { "Velvet Modern Metal",      { { "amp", 3 }, { "gain", 6.5f }, { "tight", 110 }, { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 0 }, { "plevel", 6 }, { "mid", 4 }, { "treble", 6.5f }, { "cab", 3 }, { "gate", -55 } } },
             { "Velvet Blues",             { { "amp", 1 }, { "gain", 4 }, { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 35 }, { "plevel", 4 }, { "cab", 0 }, { "revon", 1 }, { "revmix", 15 } } },
-            { "Juno Clean",               { { "amp", 4 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "out", -3 }, { "choon", 1 }, { "chomode", 2 }, { "chomix", 45 }, { "revon", 1 }, { "revmix", 20 } }, "TwinVerb Norm Bright" },
-            { "Bass DI Preamp",           { { "amp", 4 }, { "cabon", 0 }, { "gateon", 0 } }, "DP3X" },
+            { "Juno Clean",               { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "out", -3 }, { "choon", 1 }, { "chomode", 2 }, { "chomix", 45 }, { "revon", 1 }, { "revmix", 20 } }, "TwinVerb Norm Bright" },
+            { "BassPick Vintage",         { { "amp", 4 }, { "bpvoice", 0 }, { "gain", 4.5f }, { "bass", 6 }, { "mid", 5.5f }, { "bpmidf", 1 }, { "treble", 4.5f }, { "cab", 4 }, { "mic", 0 }, { "micpos", 40 }, { "tight", 20 }, { "gateon", 0 } } },
+            { "BassPick Modern Slap",     { { "amp", 4 }, { "bpvoice", 1 }, { "gain", 5 }, { "bass", 6.5f }, { "mid", 3.5f }, { "bpmidf", 2 }, { "treble", 6.5f }, { "presence", 6.5f }, { "bright", 1 }, { "cab", 4 }, { "mic", 2 }, { "tight", 20 }, { "gateon", 0 } } },
+            { "BassPick Grit",            { { "amp", 4 }, { "bpvoice", 2 }, { "gain", 6.5f }, { "bass", 5.5f }, { "mid", 6 }, { "bpmidf", 3 }, { "treble", 5.5f }, { "bpblend", 25 }, { "cab", 4 }, { "tight", 20 } } },
+            { "BassPick 1x15 Dub",        { { "amp", 4 }, { "bpvoice", 0 }, { "gain", 3.5f }, { "bass", 7 }, { "mid", 4 }, { "bpmidf", 0 }, { "treble", 3 }, { "presence", 3 }, { "cab", 5 }, { "mic", 1 }, { "tight", 20 }, { "gateon", 0 } } },
+            { "Bass DI Preamp",           { { "amp", 5 }, { "cabon", 0 }, { "gateon", 0 } }, "DP3X" },
         };
         return list;
     }
@@ -94,6 +100,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetAmpAudioProcessor::cre
     flt ("eqlevel", "EQ Level", Range (-15.0f, 15.0f, 0.1f), 0.0f, db);
 
     choice ("amp", "Amp", ampNames, 1);
+    choice ("bpvoice", "BassPick Voice", bassVoices, 0);
+    choice ("bpmidf", "BassPick Mid Frequency", bassMidFreqs, 1);
+    flt ("bpblend", "BassPick DI Blend", Range (0.0f, 100.0f, 0.1f), 0.0f, pct);
     for (auto [id, name] : { std::pair { "gain", "Gain" }, { "bass", "Bass" }, { "mid", "Middle" }, { "treble", "Treble" }, { "presence", "Presence" }, { "master", "Master" } })
         flt (id, name, Range (0.0f, 10.0f, 0.01f), 5.0f, ten);
     flt ("sag", "Sag", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
@@ -154,6 +163,7 @@ void VelvetAmpAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     cab.reset();
     delay.prepare (sr);
     chorus.prepare (sr);
+    bassAmp.prepare (sr, maxBlock);
     for (auto& f : geq) f.reset();
     reverb.prepare (sr);
     tuner.prepare (sr);
@@ -175,7 +185,7 @@ bool VelvetAmpAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts
 
 bool VelvetAmpAudioProcessor::cabIsBypassedByCapture() const
 {
-    return getParam ("cabauto") > 0.5f && (int) getParam ("amp") == 4 && ampNam.hasModel() && ampNam.cabIncluded();
+    return getParam ("cabauto") > 0.5f && (int) getParam ("amp") == kCapture && ampNam.hasModel() && ampNam.cabIncluded();
 }
 
 void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -186,9 +196,9 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     const int nIn = getTotalNumInputChannels(), nOut = getTotalNumOutputChannels();
     const bool pedalOn = getParam ("pedalon") > 0.5f;
     const int pedalType = (int) getParam ("pedal");           // 0 OD, 1 Dist, 2 Fuzz, 3 Capture
-    const int ampSrc = (int) getParam ("amp");                // 0..3 Velvet, 4 Capture
+    const int ampSrc = (int) getParam ("amp");                // 0..3 Velvet guitar amps, 4 BassPick, 5 Capture
     const bool velvetPedal = pedalOn && pedalType <= 2, capPedal = pedalOn && pedalType == 3;
-    const bool capAmp = ampSrc == 4;
+    const bool capAmp = ampSrc == kCapture, bassPick = ampSrc == kBassPick;
 
     const int q = juce::jlimit (0, 2, (int) getParam ("quality"));
     if (q != activeQuality) { activeQuality = q; drivePedal[(size_t) q].reset(); driveAmp[(size_t) q].reset(); }
@@ -205,6 +215,11 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         dv::Params ap;
         ap.inputDb = 0.0f; ap.tightHz = 20.0f; ap.gateOn = false; ap.mix = 1.0f; ap.outDb = 0.0f; ap.pedal = 0;
         ap.ampOn = true; ap.amp = juce::jmin (ampSrc, 3);
+        bp::Params bpp;
+        bpp.voice = (int) getParam ("bpvoice"); bpp.midFreq = (int) getParam ("bpmidf"); bpp.blend = getParam ("bpblend") / 100.0f;
+        bpp.gain = getParam ("gain"); bpp.bass = getParam ("bass"); bpp.mid = getParam ("mid"); bpp.treble = getParam ("treble");
+        bpp.presence = getParam ("presence"); bpp.master = getParam ("master"); bpp.sag = getParam ("sag") / 100.0f; bpp.bright = getParam ("bright") > 0.5f;
+        bassAmp.setParams (bpp);
         ap.gain = getParam ("gain"); ap.bass = getParam ("bass"); ap.mid = getParam ("mid"); ap.treble = getParam ("treble");
         ap.presence = getParam ("presence"); ap.master = getParam ("master"); ap.sag = getParam ("sag") / 100.0f; ap.bright = getParam ("bright") > 0.5f ? 1.0f : 0.0f;
         ampE.setParams (ap);
@@ -301,7 +316,8 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
                 x[i] = v * eqLevel;
             }
         // ---- amp ----
-        if (! capAmp) ampE.process (sub);
+        if (bassPick) bassAmp.process (x, m);
+        else if (! capAmp) ampE.process (sub);
         else
         {
             for (int i = 0; i < m; ++i) x[i] *= capIn;
@@ -370,14 +386,14 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             }
         }
     }
-    uiInPeak.store (inPk); uiOutPeak.store (outPk); uiGate.store (gateGain); uiHeat.store (capAmp ? 0.5f : ampE.uiHeat.load());
+    uiInPeak.store (inPk); uiOutPeak.store (outPk); uiGate.store (gateGain); uiHeat.store (capAmp || bassPick ? 0.5f : ampE.uiHeat.load());
     const double secs = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0);
     uiCpu.store ((float) (secs / ((double) n / sr)));
 }
 
 void VelvetAmpAudioProcessor::updateLatency()
 {
-    const int lat = juce::roundToInt (driveAmp[(size_t) activeQuality].latencySamples()) + ampNam.latency() + pedalNam.latency() + cab.getLatency();
+    const int lat = juce::roundToInt ((int) getParam ("amp") == kBassPick ? bassAmp.latencySamples() : driveAmp[(size_t) activeQuality].latencySamples()) + ampNam.latency() + pedalNam.latency() + cab.getLatency();
     if (lat != lastLatency) { lastLatency = lat; setLatencySamples (lat); }
 }
 
@@ -386,11 +402,11 @@ void VelvetAmpAudioProcessor::updateCab (bool force)
     if (! prepared) return;
     const int c = (int) getParam ("cab"), mic = (int) getParam ("mic");
     const float pos = getParam ("micpos") / 100.0f, dist = getParam ("micdist") / 100.0f;
-    const juce::String key = c == 4 ? "user:" + userIR.getFullPathName()
+    const juce::String key = c == kUserCab ? "user:" + userIR.getFullPathName()
                                     : juce::String (c) + "/" + juce::String (mic) + "/" + juce::String (pos, 2) + "/" + juce::String (dist, 2) + "/" + juce::String (sr);
     if (! force && key == lastCabKey) return;
     lastCabKey = key;
-    if (c == 4)
+    if (c == kUserCab)
     {
         if (userIR.existsAsFile())
             cab.loadImpulseResponse (userIR, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::yes, 0, juce::dsp::Convolution::Normalise::yes);
@@ -400,14 +416,27 @@ void VelvetAmpAudioProcessor::updateCab (bool force)
     cabReady.store (true);
 }
 
-void VelvetAmpAudioProcessor::timerCallback() { updateCab (false); updateLatency(); }
+void VelvetAmpAudioProcessor::timerCallback()
+{
+    // pick a matching speaker when switching between guitar amps and the BassPick bass amp
+    const int amp = (int) getParam ("amp"), c = (int) getParam ("cab");
+    if (lastAmpSeen >= 0 && amp != lastAmpSeen)
+    {
+        const bool bassCab = c == 4 || c == 5;
+        if (amp == kBassPick && c < 4) setParam ("cab", 4.0f);
+        else if (amp != kBassPick && lastAmpSeen == kBassPick && bassCab) setParam ("cab", 2.0f);
+    }
+    lastAmpSeen = amp;
+    updateCab (false);
+    updateLatency();
+}
 
 void VelvetAmpAudioProcessor::loadAmpCapture (const juce::String& id)
 {
     if (auto* c = lib.find (id))
     {
         ampNam.load (c->file, c->id, c->name, c->outDb, c->cab);
-        setParam ("amp", 4.0f);
+        setParam ("amp", (float) kCapture);
     }
 }
 
@@ -425,7 +454,7 @@ void VelvetAmpAudioProcessor::loadUserIR (const juce::File& f)
 {
     if (! f.existsAsFile()) return;
     userIR = f;
-    setParam ("cab", 4.0f);
+    setParam ("cab", (float) kUserCab);
     updateCab (true);
 }
 

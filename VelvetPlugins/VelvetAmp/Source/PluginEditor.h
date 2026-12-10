@@ -26,8 +26,9 @@ private:
     vav::AmpFace face;
     vav::ChainStrip chain;
     vav::TunerView tunerView;
-    Seg inputSeg, qualitySeg, ampSeg, cabSeg, micSeg;
-    K input, tight, gate, gateRel, gain, bass, mid, treble, presence, master, sag, micPos, micDist, out;
+    Seg inputSeg, qualitySeg, ampSeg, cabSeg, micSeg, bassVoiceSeg, bassMidSeg;
+    bool bassShown = false;
+    K input, tight, gate, gateRel, gain, bass, mid, treble, presence, master, sag, micPos, micDist, out, bassBlend;
     vav::PowerToggle gatePower, cabPower;
     vav::Stompbox drivePedal, eqPedal, chorusPedal, delayPedal, reverbPedal;
     void paintCables (juce::Graphics&, std::initializer_list<juce::Component*> pedals);

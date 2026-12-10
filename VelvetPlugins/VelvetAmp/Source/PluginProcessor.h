@@ -6,6 +6,7 @@
 #include "CabDesigner.h"
 #include "DelayEngine.h"
 #include "ChorusEngine.h"
+#include "BassPick.h"
 #include "ReverbEngine.h"
 #include "NamSlot.h"
 #include "CaptureLibrary.h"
@@ -40,7 +41,8 @@ public:
     void setStateInformation (const void*, int) override;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray pedalNames, ampNames, cabNames, micNames, delayModes, reverbModes, qualityNames, inputNames, chorusModes;
+    static const juce::StringArray pedalNames, ampNames, cabNames, micNames, delayModes, reverbModes, qualityNames, inputNames, chorusModes, bassVoices, bassMidFreqs;
+    static constexpr int kBassPick = 4, kCapture = 5, kUserCab = 6;
 
     juce::AudioProcessorValueTreeState apvts;
     float getParam (const char* id) const;
@@ -65,6 +67,7 @@ private:
     void timerCallback() override;    // cab IR rebuilds + latency updates (message thread)
     void updateCab (bool force);
     void updateLatency();
+    int lastAmpSeen = -1;
 
     va::CaptureLibrary lib;
     va::NamSlot ampNam, pedalNam;
@@ -73,6 +76,7 @@ private:
     juce::dsp::Convolution cab;
     dl::Engine delay;
     ch::Engine chorus;
+    bp::Engine bassAmp;
     std::array<dv::SVF, 7> geq;
     vrev::ReverbEngine reverb;
     dv::SVF eqBass, eqMid, eqTreble, eqPresence, tightHp;
