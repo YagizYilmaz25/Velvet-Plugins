@@ -20,7 +20,7 @@ jobs:
         run: cmake -B build
 
       - name: Build plugins
-        run: cmake --build build --config Release --target VelvetReverb_VST3 VelvetEQ_VST3 VelvetHalfTime_VST3 VelvetSidechain_VST3 VelvetDelay_VST3 VelvetChorus_VST3 VelvetSampler_VST3 VelvetLayer_VST3 VelvetPiano_VST3
+        run: cmake --build build --config Release --target VelvetReverb_VST3 VelvetEQ_VST3 VelvetHalfTime_VST3 VelvetSidechain_VST3 VelvetDelay_VST3 VelvetChorus_VST3 VelvetSampler_VST3 VelvetLayer_VST3 VelvetPiano_VST3 VelvetDrive_VST3
 
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
@@ -46,6 +46,7 @@ jobs:
             VelvetPlugins/build/VelvetSampler/VelvetSampler_artefacts/Release/VST3/
             VelvetPlugins/build/VelvetLayer/VelvetLayer_artefacts/Release/VST3/
             VelvetPlugins/build/VelvetPiano/VelvetPiano_artefacts/Release/VST3/
+            VelvetPlugins/build/VelvetDrive/VelvetDrive_artefacts/Release/VST3/
 
       - name: Publish as a GitHub Release (easy download link)
         uses: softprops/action-gh-release@v2

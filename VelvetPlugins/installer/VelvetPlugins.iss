@@ -2,7 +2,7 @@
 ; Built automatically by .github/workflows/build.yml after the VST3 plugins are compiled.
 
 #define AppName "Velvet Plugins"
-#define AppVersion "1.1.0"
+#define AppVersion "1.2.0"
 #define Publisher "Velvet Audio"
 
 [Setup]
@@ -42,6 +42,7 @@ Name: "delay";     Description: "Velvet Delay";     Types: full custom
 Name: "chorus";    Description: "Velvet Chorus";    Types: full custom
 Name: "sampler";   Description: "Velvet Sampler";   Types: full custom
 Name: "layer";     Description: "Velvet Layer";     Types: full custom
+Name: "drive";     Description: "Velvet Drive";     Types: full custom
 Name: "piano";     Description: "Velvet Piano (+ 60 MB piano samples)"; Types: full custom
 
 [Files]
@@ -55,6 +56,7 @@ Source: "..\build\VelvetChorus\VelvetChorus_artefacts\Release\VST3\Velvet Chorus
 Source: "..\build\VelvetSampler\VelvetSampler_artefacts\Release\VST3\Velvet Sampler.vst3\*";    DestDir: "{commoncf64}\VST3\Velvet Sampler.vst3";   Components: sampler;   Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetLayer\VelvetLayer_artefacts\Release\VST3\Velvet Layer.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Layer.vst3";     Components: layer;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetPiano\VelvetPiano_artefacts\Release\VST3\Velvet Piano.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Piano.vst3";     Components: piano;     Flags: recursesubdirs ignoreversion
+Source: "..\build\VelvetDrive\VelvetDrive_artefacts\Release\VST3\Velvet Drive.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Drive.vst3";     Components: drive;     Flags: recursesubdirs ignoreversion
 ; piano sample library (read by the plugin from C:\ProgramData\Velvet Audio\Velvet Piano)
 Source: "..\VelvetPiano\PianoData\*"; DestDir: "{commonappdata}\Velvet Audio\Velvet Piano"; Components: piano; Flags: recursesubdirs ignoreversion
 Source: "license.txt"; DestDir: "{app}"; Flags: ignoreversion
@@ -69,6 +71,7 @@ Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Chorus.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Sampler.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Layer.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Piano.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Drive.vst3"
 Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Piano"
 
 [Messages]
