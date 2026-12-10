@@ -223,6 +223,7 @@ public:
             title = proc.ampSlot().getName().isNotEmpty() ? proc.ampSlot().getName() : juce::String ("Choose a capture");
             if (auto* c = proc.library().find (proc.ampSlot().getId())) sub = "Capture by " + (c->author.isNotEmpty() ? c->author : juce::String ("you")) + "  |  " + c->category;
             if (proc.ampSlot().isLoading()) sub = "Loading...";
+            else if (proc.ampSlot().error().isNotEmpty()) sub = proc.ampSlot().error();
         }
         else { title = "Velvet " + VelvetAmpAudioProcessor::ampNames[amp]; sub = "Velvet tube amp model"; }
         juce::StringArray onPedals;

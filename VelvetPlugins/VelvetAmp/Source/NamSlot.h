@@ -12,6 +12,13 @@
 #include <memory>
 #include <vector>
 #include "NAM/get_dsp.h"
+#include "NAM/model_config.h"
+#include "NAM/wavenet/model.h"
+#include "NAM/lstm.h"
+#include "NAM/convnet.h"
+#include "NAM/linear.h"
+#include "NAM/sequential.h"
+#include "NAM/container.h"
 #include "NAM/dsp.h"
 #include "NAM/activations.h"
 // constants the resampler expects from the iPlug2 framework it was taken from
@@ -37,7 +44,27 @@ public:
         juce::String id, name;
     };
 
-    NamSlot() { nam::activations::Activation::enable_fast_tanh(); startTimerHz (4); }
+    NamSlot() { ensureParsers(); nam::activations::Activation::enable_fast_tanh(); startTimerHz (4); }
+
+    // NAM registers each architecture from a static object in its own .cpp file. In a static library
+    // (the plugin's shared code) MSVC drops object files nothing refers to, so those registrations never
+    // ran on Windows and every capture failed with "no config parser". Register them here explicitly.
+    static void ensureParsers()
+    {
+        static const bool done = []
+        {
+            auto& r = nam::ConfigParserRegistry::instance();
+            auto add = [&r] (const char* name, nam::ConfigParserFunction f) { if (! r.has (name)) r.registerParser (name, std::move (f)); };
+            add ("WaveNet", nam::wavenet::create_config);
+            add ("LSTM", nam::lstm::create_config);
+            add ("ConvNet", nam::convnet::create_config);
+            add ("Linear", nam::linear::create_config);
+            add ("Sequential", nam::sequential::create_config);
+            add ("SlimmableContainer", nam::container::create_config);
+            return true;
+        }();
+        juce::ignoreUnused (done);
+    }
     ~NamSlot() override { stopTimer(); pool.removeAllJobs (true, 4000); delete pending.exchange (nullptr); delete current; delete retired.exchange (nullptr); }
 
     void prepare (double hostRate, int maxBlock)
@@ -75,6 +102,7 @@ public:
                 // target loudness: a hard-picked note should come out around -18 dBFS
                 m->normGain = juce::Decibels::decibelsToGain (juce::jlimit (-24.0f, 24.0f, -18.0f - outDb));
                 m->cabIncluded = cab; m->id = id; m->name = name;
+                const juce::ScopedLock sl (errLock); lastError.clear();
             }
             catch (const std::exception& e)
             {
