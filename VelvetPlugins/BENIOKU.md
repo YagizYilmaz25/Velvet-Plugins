@@ -1,4 +1,13 @@
-# Velvet Plugins – 9 eklenti tek pakette
+# Velvet Audio – ücretsiz eklentiler + Velvet Hub
+
+**Yeni:** Her şey ücretsiz ve **Velvet Hub** üzerinden dağıtılıyor. Kullanıcı yalnızca `Velvet-Hub-Setup.exe`'yi indirir,
+istediği eklentiyi Hub'dan kurar. Yayınlama ayarı için `VelvetHub/KURULUM.md`'ye bak (herkese açık `Velvet-Audio` deposu + `RELEASES_TOKEN`).
+
+Eklentiler: Reverb, EQ, HalfTime, Sidechain, Delay, Chorus, Sampler, Layer, Piano, Drive, Amp (program + VST3).
+
+---
+
+## Eski notlar (tek paket)
 
 İçindekiler: **Velvet Reverb**, **Velvet EQ**, **Velvet Ud** (enstrüman), **Velvet HalfTime**, **Velvet Sidechain**, **Velvet Delay**, **Velvet Chorus**, **Velvet Sampler** (enstrüman), **Velvet Layer**.
 Her klasörde o eklentinin kendi KURULUM.md dosyası (kontrollerin açıklaması) var.

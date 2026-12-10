@@ -1,17 +1,21 @@
-Velvet Plugins - Lisans / License
+Velvet Audio - Lisans / License
 
-TR: Bu yazılım, satın alan kişiye kişisel ve ticari müzik prodüksiyonunda kullanım hakkı verir.
-Yazılımın kendisinin kopyalanması, yeniden dağıtılması veya satılması yasaktır.
-Yazılım "olduğu gibi" sunulur; olası zararlardan geliştirici sorumlu tutulamaz.
+TR: Velvet Audio eklentileri ve Velvet Hub ücretsizdir.
+- Kişisel ve ticari müzik prodüksiyonunda (şarkı, beat, film, oyun, yayın) özgürce kullanabilirsin.
+  Ürettiğin müzik tamamen senindir; Velvet Audio'ya atıf zorunlu değildir.
+- Kurulum dosyalarını değiştirmeden, ücretsiz olarak başkalarıyla paylaşabilirsin.
+- Yazılımı satmak, ücretli bir paketin parçası yapmak ya da değiştirip kendi ürünün gibi dağıtmak yasaktır.
+- Velvet Amp ile gelen amfi kayıtları NAM topluluğundan alınmış olup GPL v3 lisanslıdır
+  (bkz. Captures\COPYING.txt ve CREDITS.txt). Amfi ve pedal adları yalnızca kaydedilen cihazı tanımlar.
+- Yazılım "olduğu gibi" sunulur; olası zararlardan geliştirici sorumlu tutulamaz.
 
-EN: This software grants the purchaser the right to use it in personal and commercial music production.
-Copying, redistributing or reselling the software itself is prohibited.
-The software is provided "as is", without warranty of any kind.
+EN: Velvet Audio plugins and Velvet Hub are free.
+- Use them freely for personal and commercial music production. The music you make is yours; no credit required.
+- You may share the unmodified installers with others free of charge.
+- You may not sell the software, bundle it into a paid product, or redistribute modified copies as your own.
+- The amp captures shipped with Velvet Amp come from the NAM community and are licensed under GPL v3
+  (see Captures\COPYING.txt and CREDITS.txt). Amp and pedal names only identify the device that was captured.
+- The software is provided "as is", without warranty of any kind.
 
-VST is a trademark of Steinberg Media Technologies GmbH.
-
-Velvet Piano sample credits / Örnek ses kaynakları:
-  Grand piano samples: "Salamander Grand Piano V3" by Alexander Holm,
-  licensed under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
-  The samples were trimmed and converted to 16-bit by Velvet Audio.
-  Upright piano samples: "Upright Piano KW" by FreePats, CC0 1.0 (public domain).
+ASIO is a registered trademark of Steinberg Media Technologies GmbH.
+VST is a registered trademark of Steinberg Media Technologies GmbH.

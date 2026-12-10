@@ -1,9 +1,43 @@
 ; Velvet Plugins – Windows installer (Inno Setup 6)
 ; Built automatically by .github/workflows/build.yml after the VST3 plugins are compiled.
 
-#define AppName "Velvet Plugins"
+#define AppName "Velvet Audio - All Plugins (offline)"
 #define AppVersion "1.3.1"
 #define Publisher "Velvet Audio"
+; per-product versions (passed by the workflow from versions.json) so Velvet Hub recognises this install
+#ifndef V_reverb
+  #define V_reverb "1.0.0"
+#endif
+#ifndef V_eq
+  #define V_eq "1.0.0"
+#endif
+#ifndef V_halftime
+  #define V_halftime "1.0.0"
+#endif
+#ifndef V_sidechain
+  #define V_sidechain "1.0.0"
+#endif
+#ifndef V_delay
+  #define V_delay "1.0.0"
+#endif
+#ifndef V_chorus
+  #define V_chorus "1.0.0"
+#endif
+#ifndef V_sampler
+  #define V_sampler "1.0.0"
+#endif
+#ifndef V_layer
+  #define V_layer "1.0.0"
+#endif
+#ifndef V_piano
+  #define V_piano "1.0.0"
+#endif
+#ifndef V_drive
+  #define V_drive "1.0.0"
+#endif
+#ifndef V_amp
+  #define V_amp "1.0.0"
+#endif
 
 [Setup]
 AppId={{6F1C2B8E-5D7A-4C1B-9E3F-0A7D2C4B9E11}
@@ -76,6 +110,19 @@ Name: "{autodesktop}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"; Components: 
 
 [Run]
 Filename: "{app}\Velvet Amp.exe"; Description: "Velvet Amp'i şimdi aç / Launch Velvet Amp"; Components: amp; Flags: nowait postinstall skipifsilent unchecked
+
+[Registry]
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\reverb"; ValueType: string; ValueName: "Version"; ValueData: "{#V_reverb}"; Components: reverb; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\eq"; ValueType: string; ValueName: "Version"; ValueData: "{#V_eq}"; Components: eq; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\halftime"; ValueType: string; ValueName: "Version"; ValueData: "{#V_halftime}"; Components: halftime; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\sidechain"; ValueType: string; ValueName: "Version"; ValueData: "{#V_sidechain}"; Components: sidechain; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\delay"; ValueType: string; ValueName: "Version"; ValueData: "{#V_delay}"; Components: delay; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\chorus"; ValueType: string; ValueName: "Version"; ValueData: "{#V_chorus}"; Components: chorus; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\sampler"; ValueType: string; ValueName: "Version"; ValueData: "{#V_sampler}"; Components: sampler; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\layer"; ValueType: string; ValueName: "Version"; ValueData: "{#V_layer}"; Components: layer; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\piano"; ValueType: string; ValueName: "Version"; ValueData: "{#V_piano}"; Components: piano; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\drive"; ValueType: string; ValueName: "Version"; ValueData: "{#V_drive}"; Components: drive; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\amp"; ValueType: string; ValueName: "Version"; ValueData: "{#V_amp}"; Components: amp; Flags: uninsdeletekey
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Reverb.vst3"

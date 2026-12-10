@@ -1,4 +1,4 @@
-name: Build Velvet Plugins (Windows VST3 + Setup.exe)
+name: Build Velvet Audio (plugins, per-product installers, Velvet Hub)
 
 on:
   push:
@@ -6,6 +6,10 @@ on:
 
 permissions:
   contents: write
+
+env:
+  # fine-grained token with Contents: read/write on the PUBLIC repo YagizYilmaz25/Velvet-Audio
+  RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
 
 jobs:
   build:
@@ -20,18 +24,32 @@ jobs:
         run: cmake -B build
 
       - name: Build plugins
-        run: cmake --build build --config Release --target VelvetReverb_VST3 VelvetEQ_VST3 VelvetHalfTime_VST3 VelvetSidechain_VST3 VelvetDelay_VST3 VelvetChorus_VST3 VelvetSampler_VST3 VelvetLayer_VST3 VelvetPiano_VST3 VelvetDrive_VST3 VelvetAmp_VST3 VelvetAmp_Standalone
+        run: cmake --build build --config Release --target VelvetReverb_VST3 VelvetEQ_VST3 VelvetHalfTime_VST3 VelvetSidechain_VST3 VelvetDelay_VST3 VelvetChorus_VST3 VelvetSampler_VST3 VelvetLayer_VST3 VelvetPiano_VST3 VelvetDrive_VST3 VelvetAmp_VST3 VelvetAmp_Standalone VelvetHub
 
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
 
-      - name: Build installer (Velvet Plugins Setup.exe)
-        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\VelvetPlugins.iss'
+      - name: Build installers (one per product + Velvet Hub + all-in-one)
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          $v = Get-Content installer\versions.json -Raw | ConvertFrom-Json
+          $ids = "reverb","eq","halftime","sidechain","delay","chorus","sampler","layer","piano","drive","amp"
+          foreach ($id in $ids) {
+            & $iscc /Q "/DProd=$id" "/DVer=$($v.$id)" installer\Product.iss
+            if ($LASTEXITCODE -ne 0) { throw "installer for $id failed" }
+          }
+          & $iscc /Q "/DVer=$($v.hub)" installer\VelvetHub.iss
+          if ($LASTEXITCODE -ne 0) { throw "hub installer failed" }
+          $defs = $ids | ForEach-Object { "/DV_$_=$($v.$_)" }
+          & $iscc /Q @defs installer\VelvetPlugins.iss
+          if ($LASTEXITCODE -ne 0) { throw "all-in-one installer failed" }
+          & installer\make_manifest.ps1 -Tag "v1.0.${{ github.run_number }}"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Velvet-Plugins-Setup
-          path: VelvetPlugins/dist/Velvet Plugins Setup.exe
+          name: Velvet-Audio-Installers
+          path: VelvetPlugins/dist/
 
       - uses: actions/upload-artifact@v4
         with:
@@ -55,5 +73,21 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: Velvet Plugins 1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          body: "Windows kurulum dosyasi: Velvet Plugins Setup.exe dosyasini indir ve calistir."
-          files: VelvetPlugins/dist/Velvet Plugins Setup.exe
+          body: "Velvet-Hub-Setup.exe: Velvet Hub'i kur, eklentileri oradan sec. Velvet Plugins Setup.exe: hepsi tek dosyada (internetsiz kurulum)."
+          files: |
+            VelvetPlugins/dist/*.exe
+            VelvetPlugins/dist/manifest.json
+
+      - name: Publish to the public download repo (what Velvet Hub reads)
+        if: ${{ env.RELEASES_TOKEN != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: YagizYilmaz25/Velvet-Audio
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: v1.0.${{ github.run_number }}
+          name: Velvet Audio 1.0.${{ github.run_number }}
+          make_latest: true
+          body: "Velvet Audio - ucretsiz. Velvet-Hub-Setup.exe dosyasini indir, eklentileri Velvet Hub'dan kur."
+          files: |
+            VelvetPlugins/dist/*.exe
+            VelvetPlugins/dist/manifest.json

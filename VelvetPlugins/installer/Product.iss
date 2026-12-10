@@ -1,0 +1,108 @@
+; Velvet Audio – single-product installer, used by Velvet Hub (Inno Setup 6).
+; Built by GitHub Actions:  ISCC /DProd=reverb /DVer=1.0.0 Product.iss
+; Every product writes HKLM\SOFTWARE\Velvet Audio\Products\<id>\Version so Velvet Hub can see it.
+
+#ifndef Prod
+  #define Prod "reverb"
+#endif
+#ifndef Ver
+  #define Ver "1.0.0"
+#endif
+
+#if Prod == "reverb"
+  #define PName "Velvet Reverb"
+  #define Dir "VelvetReverb"
+#elif Prod == "eq"
+  #define PName "Velvet EQ"
+  #define Dir "VelvetEQ"
+#elif Prod == "halftime"
+  #define PName "Velvet HalfTime"
+  #define Dir "VelvetHalfTime"
+#elif Prod == "sidechain"
+  #define PName "Velvet Sidechain"
+  #define Dir "VelvetSidechain"
+#elif Prod == "delay"
+  #define PName "Velvet Delay"
+  #define Dir "VelvetDelay"
+#elif Prod == "chorus"
+  #define PName "Velvet Chorus"
+  #define Dir "VelvetChorus"
+#elif Prod == "sampler"
+  #define PName "Velvet Sampler"
+  #define Dir "VelvetSampler"
+#elif Prod == "layer"
+  #define PName "Velvet Layer"
+  #define Dir "VelvetLayer"
+#elif Prod == "piano"
+  #define PName "Velvet Piano"
+  #define Dir "VelvetPiano"
+#elif Prod == "drive"
+  #define PName "Velvet Drive"
+  #define Dir "VelvetDrive"
+#elif Prod == "amp"
+  #define PName "Velvet Amp"
+  #define Dir "VelvetAmp"
+#else
+  #error Unknown product
+#endif
+
+[Setup]
+AppId=VelvetAudio.{#Prod}
+AppName={#PName}
+AppVersion={#Ver}
+AppVerName={#PName} {#Ver}
+AppPublisher=Velvet Audio
+DefaultDirName={autopf}\Velvet Audio
+DisableDirPage=yes
+DefaultGroupName=Velvet Audio
+DisableProgramGroupPage=yes
+DisableWelcomePage=yes
+DisableReadyPage=yes
+UsePreviousAppDir=no
+UninstallFilesDir={app}\Uninstall\{#Prod}
+OutputDir=..\dist
+OutputBaseFilename={#Dir}-Setup
+Compression=lzma2/max
+SolidCompression=yes
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+PrivilegesRequired=admin
+WizardStyle=modern
+UninstallDisplayName={#PName}
+CloseApplications=yes
+LicenseFile=license.txt
+
+[Languages]
+Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Files]
+Source: "..\build\{#Dir}\{#Dir}_artefacts\Release\VST3\{#PName}.vst3\*"; DestDir: "{commoncf64}\VST3\{#PName}.vst3"; Flags: recursesubdirs ignoreversion
+#if Prod == "piano"
+Source: "..\VelvetPiano\PianoData\*"; DestDir: "{commonappdata}\Velvet Audio\Velvet Piano"; Flags: recursesubdirs ignoreversion
+#endif
+#if Prod == "amp"
+Source: "..\build\VelvetAmp\VelvetAmp_artefacts\Release\Standalone\Velvet Amp.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\VelvetAmp\Captures\*"; DestDir: "{commonappdata}\Velvet Audio\Velvet Amp\Captures"; Flags: recursesubdirs ignoreversion
+Source: "..\VelvetAmp\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; DestName: "Velvet Amp - Third Party Notices.txt"; Flags: ignoreversion
+Source: "..\VelvetAmp\KURULUM.md"; DestDir: "{app}"; DestName: "Velvet Amp - Kurulum.txt"; Flags: ignoreversion
+#endif
+Source: "license.txt"; DestDir: "{app}"; DestName: "Velvet Audio - Lisans.txt"; Flags: ignoreversion
+
+#if Prod == "amp"
+[Icons]
+Name: "{group}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"
+Name: "{autodesktop}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"
+#endif
+
+[Registry]
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\{#Prod}"; ValueType: string; ValueName: "Version"; ValueData: "{#Ver}"; Flags: uninsdeletekey
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{commoncf64}\VST3\{#PName}.vst3"
+#if Prod == "piano"
+Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Piano"
+#endif
+#if Prod == "amp"
+Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Amp"
+#endif

@@ -1,0 +1,303 @@
+#pragma once
+// Velvet Hub – catalogue, manifest, installed-version detection, download + install queue.
+
+#include <juce_gui_extra/juce_gui_extra.h>
+#include <juce_cryptography/juce_cryptography.h>
+#include <atomic>
+#include <deque>
+#include <functional>
+
+#if JUCE_WINDOWS
+ #include <windows.h>
+ #include <shellapi.h>
+#endif
+
+namespace hub
+{
+// Where the hub looks for the list of products. Releases of the public repo carry
+// manifest.json plus one small Setup.exe per product (built by GitHub Actions).
+inline juce::String manifestUrl()
+{
+    const auto env = juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_MANIFEST", {});
+    return env.isNotEmpty() ? env : juce::String ("https://github.com/YagizYilmaz25/Velvet-Audio/releases/latest/download/manifest.json");
+}
+inline juce::String hubVersion() { return "1.0.0"; }
+
+//==============================================================================
+inline int compareVersions (const juce::String& a, const juce::String& b)
+{
+    auto pa = juce::StringArray::fromTokens (a, ".", ""), pb = juce::StringArray::fromTokens (b, ".", "");
+    for (int i = 0; i < juce::jmax (pa.size(), pb.size()); ++i)
+    {
+        const int x = i < pa.size() ? pa[i].getIntValue() : 0, y = i < pb.size() ? pb[i].getIntValue() : 0;
+        if (x != y) return x < y ? -1 : 1;
+    }
+    return 0;
+}
+
+inline juce::String formatSize (juce::int64 bytes)
+{
+    if (bytes <= 0) return {};
+    if (bytes < 1024 * 1024) return juce::String (juce::jmax<juce::int64> (1, bytes / 1024)) + " KB";
+    return (bytes < 10 * 1024 * 1024 ? juce::String ((double) bytes / (1024.0 * 1024.0), 1) : juce::String (juce::roundToInt ((double) bytes / (1024.0 * 1024.0)))) + " MB";
+}
+
+//==============================================================================
+struct Product
+{
+    juce::String id, name, category, tagline, vst3;   // vst3 = bundle folder name, used to detect a copy installed by the all-in-one setup
+    juce::uint32 colour = 0xff808080;
+    juce::int64 approxSize = 0;
+
+    // from the manifest
+    juce::String latest, url, sha256;
+    juce::int64 size = 0;
+
+    // on this computer
+    juce::String installed;          // "" = not installed, "?" = found but no version recorded
+    bool hasUninstaller = false;
+
+    // job state (message thread)
+    enum class State { idle, queued, downloading, installing, uninstalling, failed };
+    State state = State::idle;
+    juce::String message;
+    std::shared_ptr<std::atomic<float>> progress = std::make_shared<std::atomic<float>> (0.0f);
+
+    bool isInstalled() const { return installed.isNotEmpty(); }
+    bool updateAvailable() const { return isInstalled() && latest.isNotEmpty() && (installed == "?" || compareVersions (installed, latest) < 0); }
+    bool busy() const { return state == State::queued || state == State::downloading || state == State::installing || state == State::uninstalling; }
+    juce::int64 displaySize() const { return size > 0 ? size : approxSize; }
+};
+
+inline std::vector<Product> catalogue()
+{
+    auto mb = [] (int n) { return (juce::int64) n * 1024 * 1024; };
+    return {
+        { "amp",       "Velvet Amp",       "Gitar",      juce::String::fromUTF8 ("Amfi programı: 231 gerçek amfi ve pedal kaydı (NAM), pedalbord, kabin, ASIO ile canlı çalma."), "Velvet Amp.vst3",       0xfff2b544, mb (110) },
+        { "drive",     "Velvet Drive",     "Gitar",      juce::String::fromUTF8 ("Overdrive / distortion / fuzz pedalı, tüplü amfi ve kabin. Tek eklentide gitar sesi."),            "Velvet Drive.vst3",     0xffd9822b, mb (6) },
+        { "piano",     "Velvet Piano",     juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Grand, duvar piyanosu, soft ve lo-fi piyano. Gerçek piyano örnekleri."),                           "Velvet Piano.vst3",     0xffe8e1d0, mb (70) },
+        { "sampler",   "Velvet Sampler",   juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Sesi sürükle bırak, dilimle, klavyeyle çal. Klasik ve dilim modları."),                           "Velvet Sampler.vst3",   0xff6fd0ff, mb (6) },
+        { "reverb",    "Velvet Reverb",    "Efekt",      juce::String::fromUTF8 ("16 hatlı FDN ve plate reverb: oda, salon, plate, ducking."),                                       "Velvet Reverb.vst3",    0xff8f7cff, mb (5) },
+        { "eq",        "Velvet EQ",        "Efekt",      juce::String::fromUTF8 ("8 bantlı profesyonel EQ, canlı analizör ve M/S."),                                                 "Velvet EQ.vst3",        0xff4fd1a5, mb (5) },
+        { "delay",     "Velvet Delay",     "Efekt",      "Tape, BBD, dijital ve diffuse delay. Ping-pong, ducking, freeze.",                               "Velvet Delay.vst3",     0xff2fb3b8, mb (5) },
+        { "chorus",    "Velvet Chorus",    "Efekt",      "Juno I / II, Dimension, Ensemble ve Wide chorus.",                                                 "Velvet Chorus.vst3",    0xff4f9fd0, mb (5) },
+        { "sidechain", "Velvet Sidechain", "Efekt",      juce::String::fromUTF8 ("Eğri çizerek sidechain pompası; tetikleyiciler ve çok bantlı mod."),                              "Velvet Sidechain.vst3", 0xffff6b8a, mb (5) },
+        { "halftime",  "Velvet HalfTime",  "Efekt",      juce::String::fromUTF8 ("Tempoya kilitli yarı hız: tape ya da perdeyi koruyan mod."),                                       "Velvet HalfTime.vst3",  0xffffa35c, mb (5) },
+        { "layer",     "Velvet Layer",     "Efekt",      juce::String::fromUTF8 ("Sese uyumlu armonik katmanlar ekler: genişlik, doku, hareket."),                                   "Velvet Layer.vst3",     0xffb48cff, mb (5) },
+    };
+}
+
+//==============================================================================
+// Installed-version detection. Every Velvet installer (single product or all-in-one) writes
+// HKLM\SOFTWARE\Velvet Audio\Products\<id>\Version; a VST3 folder without that value counts as "?".
+inline juce::File vst3Folder()
+{
+   #if JUCE_WINDOWS
+    return juce::File (juce::SystemStats::getEnvironmentVariable ("CommonProgramW6432", "C:\\Program Files\\Common Files")).getChildFile ("VST3");
+   #else
+    return juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile (".vst3");
+   #endif
+}
+
+inline juce::String appIdFor (const juce::String& id) { return "VelvetAudio." + id; }
+
+inline void detectInstalled (Product& p)
+{
+   #if JUCE_WINDOWS
+    const juce::String key = "HKEY_LOCAL_MACHINE\\SOFTWARE\\Velvet Audio\\Products\\" + p.id + "\\Version";
+    p.installed = juce::WindowsRegistry::getValue (key, {});
+    const juce::String un = "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + appIdFor (p.id) + "_is1\\UninstallString";
+    p.hasUninstaller = juce::WindowsRegistry::getValue (un, {}).isNotEmpty();
+   #else
+    // development builds: a JSON file stands in for the registry
+    p.installed = {};
+    p.hasUninstaller = false;
+    const juce::File fake (juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_FAKE_STATE", {}));
+    const auto state = fake.existsAsFile() ? juce::JSON::parse (fake) : juce::var();
+    if (auto* o = state.getDynamicObject())
+        if (o->hasProperty (p.id)) { p.installed = o->getProperty (p.id).toString(); p.hasUninstaller = true; }
+   #endif
+    if (p.installed.isEmpty() && vst3Folder().getChildFile (p.vst3).exists()) p.installed = "?";
+}
+
+inline juce::String uninstallCommand (const Product& p)
+{
+   #if JUCE_WINDOWS
+    return juce::WindowsRegistry::getValue ("HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + appIdFor (p.id) + "_is1\\UninstallString", {}).unquoted();
+   #else
+    juce::ignoreUnused (p);
+    return {};
+   #endif
+}
+
+//==============================================================================
+struct Manifest
+{
+    bool ok = false;
+    juce::String error, release, hubLatest, hubUrl;
+    struct Entry { juce::String version, url, sha256; juce::int64 size = 0; };
+    std::map<juce::String, Entry> entries;
+
+    static Manifest parse (const juce::String& text)
+    {
+        Manifest m;
+        auto v = juce::JSON::parse (text);
+        auto* o = v.getDynamicObject();
+        if (o == nullptr) { m.error = juce::String::fromUTF8 ("manifest okunamadı"); return m; }
+        m.release = o->getProperty ("release").toString();
+        if (auto* h = o->getProperty ("hub").getDynamicObject()) { m.hubLatest = h->getProperty ("version").toString(); m.hubUrl = h->getProperty ("url").toString(); }
+        if (auto* arr = o->getProperty ("products").getArray())
+            for (auto& e : *arr)
+                if (auto* po = e.getDynamicObject())
+                    m.entries[po->getProperty ("id").toString()] = { po->getProperty ("version").toString(), po->getProperty ("url").toString(),
+                                                                       po->getProperty ("sha256").toString().toLowerCase(), (juce::int64) po->getProperty ("size") };
+        m.ok = ! m.entries.empty();
+        if (! m.ok) m.error = juce::String::fromUTF8 ("manifest boş");
+        return m;
+    }
+};
+
+inline juce::File dataDir()
+{
+    auto d = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Velvet Audio").getChildFile ("Velvet Hub");
+    d.createDirectory();
+    return d;
+}
+inline juce::File downloadDir()
+{
+    auto d = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("VelvetHub");
+    d.createDirectory();
+    return d;
+}
+
+// Blocking download with progress (0..1). Returns an error message or {} on success.
+inline juce::String download (const juce::String& url, const juce::File& dest, std::atomic<float>& progress, const std::atomic<bool>& cancel)
+{
+    int status = 0;
+    juce::StringPairArray headers;
+    auto opts = juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)
+                    .withConnectionTimeoutMs (20000).withNumRedirectsToFollow (10)
+                    .withStatusCode (&status).withResponseHeaders (&headers)
+                    .withExtraHeaders ("User-Agent: VelvetHub/" + hubVersion());
+    auto in = juce::URL (url).createInputStream (opts);
+    if (in == nullptr) return juce::String::fromUTF8 ("bağlantı kurulamadı");
+    if (status != 0 && status >= 400) return juce::String::fromUTF8 ("sunucu hatası (") + juce::String (status) + ")";
+    dest.deleteFile();
+    juce::FileOutputStream out (dest);
+    if (! out.openedOk()) return juce::String::fromUTF8 ("dosya yazılamadı");
+    const auto total = in->getTotalLength();
+    juce::HeapBlock<char> buf (1 << 16);
+    juce::int64 done = 0;
+    for (;;)
+    {
+        if (cancel.load()) return "iptal edildi";
+        const int n = in->read (buf.get(), 1 << 16);
+        if (n < 0) return "indirme kesildi";
+        if (n == 0) { if (in->isExhausted() || total <= 0 || done >= total) break; juce::Thread::sleep (5); continue; }
+        if (! out.write (buf.get(), (size_t) n)) return "disk dolu olabilir";
+        done += n;
+        if (total > 0) progress.store ((float) ((double) done / (double) total));
+    }
+    out.flush();
+    if (total > 0 && done < total) return juce::String::fromUTF8 ("indirme yarım kaldı");
+    return {};
+}
+
+//==============================================================================
+// Runs a list of commands with administrator rights: the hub starts a second copy of itself
+// elevated (one UAC prompt for the whole batch) which runs each installer and writes exit codes.
+struct ElevatedBatch
+{
+    struct Cmd { juce::String id, exe, args; };
+
+    // returns per-id exit codes (-1 = could not run); error set if the batch could not start at all
+    static std::map<juce::String, int> run (const std::vector<Cmd>& cmds, juce::String& error)
+    {
+        std::map<juce::String, int> result;
+        auto dir = downloadDir();
+        auto listFile = dir.getChildFile ("batch.txt"), resFile = dir.getChildFile ("batch_result.txt");
+        juce::String list;
+        for (auto& c : cmds) list << c.id << "\t" << c.exe << "\t" << c.args << "\n";
+        listFile.replaceWithText (list);
+        resFile.deleteFile();
+       #if JUCE_WINDOWS
+        const auto self = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getFullPathName();
+        const juce::String params = "--run-batch \"" + listFile.getFullPathName() + "\" \"" + resFile.getFullPathName() + "\"";
+        SHELLEXECUTEINFOW sei {};
+        sei.cbSize = sizeof (sei);
+        sei.fMask = SEE_MASK_NOCLOSEPROCESS;
+        sei.lpVerb = L"runas";
+        const wchar_t* wFile = self.toWideCharPointer();
+        const wchar_t* wParams = params.toWideCharPointer();
+        sei.lpFile = wFile;
+        sei.lpParameters = wParams;
+        sei.nShow = SW_HIDE;
+        if (! ShellExecuteExW (&sei) || sei.hProcess == nullptr)
+        {
+            error = GetLastError() == ERROR_CANCELLED ? juce::String::fromUTF8 ("yönetici izni verilmedi") : juce::String::fromUTF8 ("kurulum başlatılamadı");
+            return result;
+        }
+        WaitForSingleObject (sei.hProcess, INFINITE);
+        CloseHandle (sei.hProcess);
+       #else
+        runBatchFile (listFile, resFile);   // development: no elevation
+       #endif
+        for (auto& line : juce::StringArray::fromLines (resFile.loadFileAsString()))
+            if (line.contains ("\t")) result[line.upToFirstOccurrenceOf ("\t", false, false)] = line.fromFirstOccurrenceOf ("\t", false, false).getIntValue();
+        return result;
+    }
+
+    // executed inside the elevated copy
+    static void runBatchFile (const juce::File& listFile, const juce::File& resFile)
+    {
+        juce::String res;
+        for (auto& line : juce::StringArray::fromLines (listFile.loadFileAsString()))
+        {
+            auto parts = juce::StringArray::fromTokens (line, "\t", "");
+            if (parts.size() < 2) continue;
+            int code = -1;
+           #if JUCE_WINDOWS
+            juce::String cmd = "\"" + parts[1] + "\" " + (parts.size() > 2 ? parts[2] : juce::String());
+            STARTUPINFOW si {}; si.cb = sizeof (si);
+            PROCESS_INFORMATION pi {};
+            const wchar_t* wide = cmd.toWideCharPointer();
+            std::vector<wchar_t> mutableCmd (wide, wide + wcslen (wide) + 1);
+            if (CreateProcessW (nullptr, mutableCmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
+            {
+                WaitForSingleObject (pi.hProcess, INFINITE);
+                DWORD ec = 1; GetExitCodeProcess (pi.hProcess, &ec); code = (int) ec;
+                CloseHandle (pi.hProcess); CloseHandle (pi.hThread);
+            }
+           #else
+            // simulate: record the product as installed / removed in the fake state file
+            const juce::File fake (juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_FAKE_STATE", {}));
+            if (fake.getFullPathName().isNotEmpty())
+            {
+                auto v = fake.existsAsFile() ? juce::JSON::parse (fake) : juce::var (new juce::DynamicObject());
+                if (auto* o = v.getDynamicObject())
+                {
+                    if (parts[2].contains ("UNINSTALL")) o->removeProperty (parts[0]);
+                    else o->setProperty (parts[0], parts[2].fromFirstOccurrenceOf ("VER=", false, false).upToFirstOccurrenceOf (" ", false, false));
+                    fake.replaceWithText (juce::JSON::toString (v));
+                }
+            }
+            code = 0;
+           #endif
+            res << parts[0] << "\t" << code << "\n";
+            resFile.replaceWithText (res);
+        }
+    }
+};
+
+inline juce::String installerArgs (const Product& p)
+{
+    juce::ignoreUnused (p);
+    return "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CLOSEAPPLICATIONS"
+         #if ! JUCE_WINDOWS
+           + juce::String (" VER=") + p.latest
+         #endif
+        ;
+}
+
+inline void openFolder (const juce::File& f) { if (f.exists()) f.startAsProcess(); else f.getParentDirectory().startAsProcess(); }
+} // namespace hub
