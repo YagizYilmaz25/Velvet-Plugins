@@ -3,7 +3,7 @@ param([string]$Tag, [string]$Repo = "YagizYilmaz25/Velvet-Audio")
 $ErrorActionPreference = "Stop"
 $versions = Get-Content "$PSScriptRoot\versions.json" -Raw | ConvertFrom-Json
 $dirs = @{ reverb="VelvetReverb"; eq="VelvetEQ"; halftime="VelvetHalfTime"; sidechain="VelvetSidechain"; delay="VelvetDelay";
-           chorus="VelvetChorus"; sampler="VelvetSampler"; layer="VelvetLayer"; piano="VelvetPiano"; drive="VelvetDrive"; amp="VelvetAmp" }
+           chorus="VelvetChorus"; sampler="VelvetSampler"; layer="VelvetLayer"; piano="VelvetPiano"; drive="VelvetDrive"; amp="VelvetAmp"; drummer="VelvetDrummer" }
 $base = "https://github.com/$Repo/releases/download/$Tag/"
 $dist = Join-Path $PSScriptRoot "..\dist"
 $products = @()

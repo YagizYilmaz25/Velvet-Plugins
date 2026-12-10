@@ -42,6 +42,10 @@
 #elif Prod == "amp"
   #define PName "Velvet Amp"
   #define Dir "VelvetAmp"
+#elif Prod == "drummer"
+  #define PName "Velvet Drummer"
+  #define Dir "VelvetDrummer"
+  #define AppOnly
 #else
   #error Unknown product
 #endif
@@ -77,7 +81,12 @@ Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
+#ifdef AppOnly
+Source: "..\build\{#Dir}\{#Dir}_artefacts\Release\{#PName}.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\{#Dir}\KURULUM.md"; DestDir: "{app}"; DestName: "{#PName} - Kurulum.txt"; Flags: ignoreversion
+#else
 Source: "..\build\{#Dir}\{#Dir}_artefacts\Release\VST3\{#PName}.vst3\*"; DestDir: "{commoncf64}\VST3\{#PName}.vst3"; Flags: recursesubdirs ignoreversion
+#endif
 #if Prod == "piano"
 Source: "..\VelvetPiano\PianoData\*"; DestDir: "{commonappdata}\Velvet Audio\Velvet Piano"; Flags: recursesubdirs ignoreversion
 #endif
@@ -89,17 +98,19 @@ Source: "..\VelvetAmp\KURULUM.md"; DestDir: "{app}"; DestName: "Velvet Amp - Kur
 #endif
 Source: "license.txt"; DestDir: "{app}"; DestName: "Velvet Audio - Lisans.txt"; Flags: ignoreversion
 
-#if Prod == "amp"
+#if Prod == "amp" || Prod == "drummer"
 [Icons]
-Name: "{group}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"
-Name: "{autodesktop}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"
+Name: "{group}\{#PName}"; Filename: "{app}\{#PName}.exe"
+Name: "{autodesktop}\{#PName}"; Filename: "{app}\{#PName}.exe"
 #endif
 
 [Registry]
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\{#Prod}"; ValueType: string; ValueName: "Version"; ValueData: "{#PVer}"; Flags: uninsdeletekey
 
 [UninstallDelete]
+#ifndef AppOnly
 Type: filesandordirs; Name: "{commoncf64}\VST3\{#PName}.vst3"
+#endif
 #if Prod == "piano"
 Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Piano"
 #endif

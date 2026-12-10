@@ -191,6 +191,21 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
         g.setColour (juce::Colour (0xffff4a3d)); g.fillEllipse (juce::Rectangle<float> (6, 6).withCentre ({ cx, body.getCentreY() + s * 0.02f }));
         g.setColour (c.darker (0.5f)); g.fillEllipse (juce::Rectangle<float> (s * 0.14f, s * 0.14f).withCentre ({ cx, body.getBottom() - s * 0.12f }));
     }
+    else if (id == "drummer")
+    {
+        // bass drum front + two sticks + a row of hits
+        auto drum = juce::Rectangle<float> (s * 0.55f, s * 0.55f).withCentre ({ cx - s * 0.25f, cy + s * 0.02f });
+        g.setColour (juce::Colours::black.withAlpha (0.3f)); g.fillEllipse (drum.translated (0, 3));
+        g.setColour (ink); g.fillEllipse (drum);
+        g.setColour (c.darker (0.6f)); g.drawEllipse (drum.reduced (s * 0.05f), 3.0f);
+        g.fillEllipse (juce::Rectangle<float> (s * 0.12f, s * 0.12f).withCentre (drum.getCentre()));
+        for (int k = 0; k < 8; ++k)
+        {
+            const float h = s * (k % 4 == 0 ? 0.42f : k % 2 == 0 ? 0.28f : 0.16f);
+            g.setColour (ink.withAlpha (k % 4 == 0 ? 1.0f : 0.7f));
+            g.fillRoundedRectangle (juce::Rectangle<float> (s * 0.045f, h).withCentre ({ cx + s * 0.12f + k * s * 0.085f, cy }), 2.0f);
+        }
+    }
     else if (id == "amp")
     {
         auto body = juce::Rectangle<float> (s * 1.1f, s * 0.66f).withCentre ({ cx, cy });
