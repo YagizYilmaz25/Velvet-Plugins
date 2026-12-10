@@ -1,0 +1,38 @@
+name: Publish latest release to the public Velvet-Audio repo
+
+# Copies the newest release of this (private) repo to YagizYilmaz25/Velvet-Audio without rebuilding.
+# Runs when installer/publish-trigger.txt changes, or by hand from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - VelvetPlugins/installer/publish-trigger.txt
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download newest release of this repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          mkdir dist && cd dist
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY"
+          ls -la
+      - name: Publish to Velvet-Audio
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          cd dist
+          if gh release view "$TAG" -R YagizYilmaz25/Velvet-Audio >/dev/null 2>&1; then
+            gh release upload "$TAG" -R YagizYilmaz25/Velvet-Audio --clobber *
+          else
+            gh release create "$TAG" -R YagizYilmaz25/Velvet-Audio --latest \
+              --title "Velvet Audio ${TAG#v}" \
+              --notes "Velvet Audio - ücretsiz. Velvet-Hub-Setup.exe dosyasını indir, eklentileri Velvet Hub'dan kur. İnternetsiz kurulum: Velvet.Plugins.Setup.exe" *
+          fi
