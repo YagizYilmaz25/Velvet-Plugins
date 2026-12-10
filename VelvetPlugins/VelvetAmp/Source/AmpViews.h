@@ -136,7 +136,7 @@ private:
         if (row < 0 || row >= (int) shown.size()) return;
         const auto& e = shown[(size_t) row];
         if (e.kind == 0) proc.setParam ("amp", (float) e.index);
-        else if (e.kind == 1) proc.setParam ("pedal", (float) e.index);
+        else if (e.kind == 1) { proc.setParam ("pedal", (float) e.index); proc.setParam ("pedalon", 1.0f); }
         else if (e.category == "Pedal") proc.loadPedalCapture (e.id);
         else proc.loadAmpCapture (e.id);
         list.repaint();
@@ -145,9 +145,10 @@ private:
     bool isLoaded (const Entry& e) const
     {
         const int amp = (int) proc.getParam ("amp"), pedal = (int) proc.getParam ("pedal");
+        const bool pedalOn = proc.getParam ("pedalon") > 0.5f;
         if (e.kind == 0) return amp == e.index;
-        if (e.kind == 1) return pedal == e.index;
-        if (e.category == "Pedal") return pedal == 4 && proc.pedalSlot().getId() == e.id;
+        if (e.kind == 1) return pedalOn && pedal == e.index;
+        if (e.category == "Pedal") return pedalOn && pedal == 3 && proc.pedalSlot().getId() == e.id;
         return amp == 4 && proc.ampSlot().getId() == e.id;
     }
 
@@ -162,7 +163,7 @@ private:
             const char* amps[4] = { "Velvet Clean", "Velvet Crunch", "Velvet Lead", "Velvet Modern" };
             const char* peds[3] = { "Velvet Overdrive", "Velvet Distortion", "Velvet Fuzz" };
             for (int i = 0; i < 4; ++i) if (match (amps[i])) shown.push_back ({ 0, i, {}, amps[i], "Velvet", "Amp", false });
-            for (int i = 0; i < 3; ++i) if (match (peds[i])) shown.push_back ({ 1, i + 1, {}, peds[i], "Velvet", "Pedal", false });
+            for (int i = 0; i < 3; ++i) if (match (peds[i])) shown.push_back ({ 1, i, {}, peds[i], "Velvet", "Pedal", false });
         }
         for (const auto& c : proc.library().all())
         {
@@ -224,8 +225,13 @@ public:
             if (proc.ampSlot().isLoading()) sub = "Loading...";
         }
         else { title = "Velvet " + VelvetAmpAudioProcessor::ampNames[amp]; sub = "Velvet tube amp model"; }
-        juce::String pedalLine = pedal == 0 ? juce::String ("No pedal") : pedal == 4 ? "Pedal: " + (proc.pedalSlot().getName().isNotEmpty() ? proc.pedalSlot().getName() : juce::String ("choose a capture"))
-                                                                            : "Pedal: Velvet " + VelvetAmpAudioProcessor::pedalNames[pedal];
+        juce::StringArray onPedals;
+        if (proc.getParam ("pedalon") > 0.5f) onPedals.add (pedal == 3 ? (proc.pedalSlot().getName().isNotEmpty() ? proc.pedalSlot().getName() : juce::String ("pedal capture")) : "Velvet " + VelvetAmpAudioProcessor::pedalNames[pedal]);
+        if (proc.getParam ("eqon") > 0.5f) onPedals.add ("EQ");
+        if (proc.getParam ("choon") > 0.5f) onPedals.add ("Chorus");
+        if (proc.getParam ("dlyon") > 0.5f) onPedals.add ("Delay");
+        if (proc.getParam ("revon") > 0.5f) onPedals.add ("Reverb");
+        juce::String pedalLine = onPedals.isEmpty() ? juce::String ("No pedals on") : "Pedals: " + onPedals.joinIntoString (" > ");
         g.setColour (accentA);
         g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
         g.drawText ("AMP", left.removeFromTop (16.0f), juce::Justification::centredLeft);
@@ -379,37 +385,275 @@ public:
         selected = i; repaint();
         if (onSelect) onSelect (i);
     }
-    static constexpr int kN = 7;
+    static constexpr int kN = 6;
 
 private:
     bool isOn (int i) const
     {
         switch (i)
         {
-            case 1: return (int) proc.getParam ("pedal") != 0;
+            case 1: return proc.getParam ("pedalon") > 0.5f || proc.getParam ("eqon") > 0.5f;
             case 3: return proc.getParam ("cabon") > 0.5f && ! proc.cabIsBypassedByCapture();
-            case 4: return proc.getParam ("dlyon") > 0.5f;
-            case 5: return proc.getParam ("revon") > 0.5f;
+            case 4: return proc.getParam ("choon") > 0.5f || proc.getParam ("dlyon") > 0.5f || proc.getParam ("revon") > 0.5f;
             default: return true;
         }
     }
     juce::String detail (int i) const
     {
+        auto on = [this] (const char* id) { return proc.getParam (id) > 0.5f; };
         switch (i)
         {
-            case 0: return proc.getParam ("gateon") > 0.5f ? "Gate on" : "Gate off";
-            case 1: { const int p = (int) proc.getParam ("pedal"); return p == 4 ? proc.pedalSlot().getName() : VelvetAmpAudioProcessor::pedalNames[p]; }
+            case 0: return on ("gateon") ? "Gate on" : "Gate off";
+            case 1:
+            {
+                juce::StringArray a;
+                if (on ("pedalon")) { const int p = (int) proc.getParam ("pedal"); a.add (p == 3 ? proc.pedalSlot().getName() : VelvetAmpAudioProcessor::pedalNames[p]); }
+                if (on ("eqon")) a.add ("EQ");
+                return a.isEmpty() ? juce::String ("All off") : a.joinIntoString (" + ");
+            }
             case 2: { const int a = (int) proc.getParam ("amp"); return a == 4 ? proc.ampSlot().getName() : "Velvet " + VelvetAmpAudioProcessor::ampNames[a]; }
             case 3: return proc.cabIsBypassedByCapture() ? juce::String ("In capture") : ((int) proc.getParam ("cab") == 4 ? proc.getUserIRName() : VelvetAmpAudioProcessor::cabNames[(int) proc.getParam ("cab")]);
-            case 4: return VelvetAmpAudioProcessor::delayModes[(int) proc.getParam ("dlymode")];
-            case 5: return VelvetAmpAudioProcessor::reverbModes[(int) proc.getParam ("revmode")];
+            case 4:
+            {
+                juce::StringArray a;
+                if (on ("choon")) a.add ("Chorus"); if (on ("dlyon")) a.add ("Delay"); if (on ("revon")) a.add ("Reverb");
+                return a.isEmpty() ? juce::String ("All off") : a.joinIntoString (" + ");
+            }
             default: return juce::String (proc.getParam ("out"), 1) + " dB";
         }
     }
     void timerCallback() override { repaint(); }
     VelvetAmpAudioProcessor& proc;
     int selected = 2;
-    const char* names[kN] = { "INPUT", "PEDAL", "AMP", "CABINET", "DELAY", "REVERB", "OUTPUT" };
+    const char* names[kN] = { "INPUT", "PEDALS", "AMP", "CABINET", "FX LOOP", "OUTPUT" };
+};
+
+
+//==============================================================================
+// A guitar effect pedal: metal enclosure, knobs on top, name plate, LED, footswitch.
+class PedalKnobLnF : public juce::LookAndFeel_V4
+{
+public:
+    void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float a0, float a1, juce::Slider&) override
+    {
+        const float d = (float) juce::jmin (w, h) - 6.0f;
+        const auto r = juce::Rectangle<float> (d, d).withCentre ({ (float) x + (float) w * 0.5f, (float) y + (float) h * 0.5f });
+        g.setColour (juce::Colours::black.withAlpha (0.35f));
+        g.fillEllipse (r.translated (0.0f, 2.5f));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3a3a3a), r.getX(), r.getY(), juce::Colour (0xff0d0d0d), r.getX(), r.getBottom(), false));
+        g.fillEllipse (r);
+        // knurled edge
+        g.setColour (juce::Colours::white.withAlpha (0.07f));
+        for (int i = 0; i < 24; ++i)
+        {
+            const float ang = juce::MathConstants<float>::twoPi * (float) i / 24.0f;
+            g.drawLine (r.getCentreX() + std::cos (ang) * d * 0.43f, r.getCentreY() + std::sin (ang) * d * 0.43f,
+                        r.getCentreX() + std::cos (ang) * d * 0.5f, r.getCentreY() + std::sin (ang) * d * 0.5f, 1.0f);
+        }
+        g.setColour (juce::Colour (0xff1b1b1b));
+        g.fillEllipse (r.reduced (d * 0.12f));
+        const float ang = a0 + pos * (a1 - a0);
+        const auto c = r.getCentre();
+        g.setColour (juce::Colours::white);
+        g.drawLine (c.x + std::sin (ang) * d * 0.12f, c.y - std::cos (ang) * d * 0.12f, c.x + std::sin (ang) * d * 0.4f, c.y - std::cos (ang) * d * 0.4f, 2.4f);
+    }
+    void drawLinearSlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float, float, juce::Slider::SliderStyle, juce::Slider&) override
+    {
+        const float cx = (float) x + (float) w * 0.5f;
+        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.fillRoundedRectangle (cx - 2.5f, (float) y, 5.0f, (float) h, 2.5f);
+        g.setColour (juce::Colours::black.withAlpha (0.25f));
+        g.drawHorizontalLine (juce::roundToInt ((float) y + (float) h * 0.5f), cx - 9.0f, cx + 9.0f);
+        auto cap = juce::Rectangle<float> (18.0f, 11.0f).withCentre ({ cx, pos });
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff505050), cap.getX(), cap.getY(), juce::Colour (0xff111111), cap.getX(), cap.getBottom(), false));
+        g.fillRoundedRectangle (cap, 2.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.8f));
+        g.drawHorizontalLine (juce::roundToInt (cap.getCentreY()), cap.getX() + 3.0f, cap.getRight() - 3.0f);
+    }
+};
+
+class Stompbox : public juce::Component, private juce::Timer
+{
+public:
+    Stompbox (VelvetAmpAudioProcessor& p, const juce::String& title, juce::Colour body, const char* onParamId)
+        : proc (p), name (title), colour (body), onId (onParamId)
+    {
+        setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        startTimerHz (15);
+    }
+    ~Stompbox() override { stopTimer(); for (auto* s : sliders) s->setLookAndFeel (nullptr); }
+
+    std::function<juce::String()> subtitle;
+    std::function<juce::Colour()> colourFn;
+    std::function<juce::String()> titleFn;
+
+    void addKnob (const char* id, const juce::String& label, bool isSelector = false, juce::StringArray choices = {})
+    {
+        auto* s = sliders.add (new juce::Slider (juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox));
+        s->setLookAndFeel (&lnf);
+        s->setRotaryParameters (juce::MathConstants<float>::pi * 1.25f, juce::MathConstants<float>::pi * 2.75f, true);
+        s->setPopupDisplayEnabled (true, true, nullptr);
+        addAndMakeVisible (s);
+        attachments.add (new juce::AudioProcessorValueTreeState::SliderAttachment (proc.apvts, id, *s));
+        labels.add (label); selector.add (isSelector); choiceNames.add (choices.joinIntoString ("|")); vertical.add (false); paramIds.add (id);
+    }
+    void addFader (const char* id, const juce::String& label)
+    {
+        auto* s = sliders.add (new juce::Slider (juce::Slider::LinearVertical, juce::Slider::NoTextBox));
+        s->setLookAndFeel (&lnf);
+        s->setPopupDisplayEnabled (true, true, nullptr);
+        addAndMakeVisible (s);
+        attachments.add (new juce::AudioProcessorValueTreeState::SliderAttachment (proc.apvts, id, *s));
+        labels.add (label); selector.add (false); choiceNames.add ({}); vertical.add (true); paramIds.add (id);
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        const bool on = proc.getParam (onId) > 0.5f;
+        if (colourFn) colour = colourFn();
+        auto b = getLocalBounds().toFloat().reduced (4.0f);
+        // shadow + enclosure
+        g.setColour (juce::Colours::black.withAlpha (0.45f));
+        g.fillRoundedRectangle (b.translated (0.0f, 5.0f), 14.0f);
+        g.setGradientFill (juce::ColourGradient (colour.brighter (0.25f), b.getX(), b.getY(), colour.darker (0.45f), b.getX(), b.getBottom(), false));
+        g.fillRoundedRectangle (b, 14.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.25f));
+        g.drawRoundedRectangle (b.reduced (1.0f), 13.0f, 1.2f);
+        // screws
+        for (auto pt : { b.getTopLeft() + juce::Point<float> (12, 12), b.getTopRight() + juce::Point<float> (-12, 12),
+                         b.getBottomLeft() + juce::Point<float> (12, -12), b.getBottomRight() + juce::Point<float> (-12, -12) })
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillEllipse (juce::Rectangle<float> (8, 8).withCentre (pt));
+            g.setColour (juce::Colours::white.withAlpha (0.35f)); g.drawLine (pt.x - 2.5f, pt.y - 2.5f, pt.x + 2.5f, pt.y + 2.5f, 1.0f);
+        }
+        const auto ink = colour.getPerceivedBrightness() > 0.6f ? juce::Colour (0xff1a1a1a) : juce::Colours::white;
+        // knob labels / selector value
+        for (int i = 0; i < sliders.size(); ++i)
+        {
+            const auto sb = sliders[i]->getBounds().toFloat();
+            g.setColour (ink.withAlpha (0.85f));
+            g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+            if (vertical[i])
+            {
+                g.drawText (labels[i], juce::Rectangle<float> (sb.getX() - 8.0f, sb.getBottom() + 2.0f, sb.getWidth() + 16.0f, 12.0f), juce::Justification::centred);
+                continue;
+            }
+            g.drawText (labels[i], juce::Rectangle<float> (sb.getX() - 10.0f, sb.getBottom() - 2.0f, sb.getWidth() + 20.0f, 13.0f), juce::Justification::centred);
+            if (selector[i])
+            {
+                const auto names = juce::StringArray::fromTokens (choiceNames[i], "|", "");
+                const int idx = juce::jlimit (0, juce::jmax (0, names.size() - 1), (int) proc.getParam (paramIds[i].toRawUTF8()));
+                g.setFont (juce::FontOptions (9.5f));
+                g.setColour (ink.withAlpha (0.7f));
+                g.drawText (names[idx].toUpperCase(), juce::Rectangle<float> (sb.getX() - 16.0f, sb.getBottom() + 10.0f, sb.getWidth() + 32.0f, 12.0f), juce::Justification::centred);
+            }
+        }
+        // name plate
+        auto plate = namePlate();
+        g.setColour (juce::Colours::black.withAlpha (0.18f));
+        g.fillRoundedRectangle (plate, 6.0f);
+        g.setColour (ink);
+        g.setFont (juce::FontOptions (juce::jmin (22.0f, plate.getHeight() * 0.45f), juce::Font::bold));
+        if (titleFn) name = titleFn();
+        g.drawText (name, plate.withTrimmedBottom (plate.getHeight() * 0.38f), juce::Justification::centredBottom);
+        g.setFont (juce::FontOptions (10.0f));
+        g.setColour (ink.withAlpha (0.7f));
+        const juce::String sub = subtitle ? subtitle() : juce::String ("VELVET AUDIO");
+        g.drawFittedText (sub, plate.withTrimmedTop (plate.getHeight() * 0.62f).toNearestInt().reduced (6, 0), juce::Justification::centredTop, 1);
+        // LED
+        auto led = ledBounds();
+        if (on)
+        {
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xffff3b30).withAlpha (0.6f), led.getCentreX(), led.getCentreY(), juce::Colour (0x00ff3b30), led.getCentreX() + 16.0f, led.getCentreY(), true));
+            g.fillEllipse (led.expanded (12.0f));
+        }
+        g.setColour (on ? juce::Colour (0xffff4a3d) : juce::Colour (0xff3a1210));
+        g.fillEllipse (led);
+        g.setColour (juce::Colours::white.withAlpha (on ? 0.7f : 0.2f));
+        g.fillEllipse (led.reduced (led.getWidth() * 0.3f).translated (-1.0f, -1.0f));
+        // footswitch
+        auto fs = footswitch();
+        g.setColour (juce::Colours::black.withAlpha (0.4f));
+        g.fillEllipse (fs.expanded (6.0f).translated (0.0f, 2.0f));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffe8e8e8), fs.getX(), fs.getY(), juce::Colour (0xff6d6d6d), fs.getX(), fs.getBottom(), false));
+        g.fillEllipse (fs.expanded (6.0f));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffbdbdbd), fs.getX(), fs.getY(), juce::Colour (0xff4a4a4a), fs.getX(), fs.getBottom(), false));
+        g.fillEllipse (pressed ? fs.reduced (2.0f) : fs);
+        g.setColour (juce::Colours::black.withAlpha (0.35f));
+        g.drawEllipse (fs, 1.0f);
+    }
+
+    void resized() override
+    {
+        auto b = getLocalBounds().reduced (18, 18);
+        const int faders = [this] { int n = 0; for (auto v : vertical) n += v ? 1 : 0; return n; }();
+        const int knobs = sliders.size() - faders;
+        // knobs: one or two rows across the top
+        const int perRow = knobs <= 3 ? knobs : (knobs + 1) / 2;
+        const int rows = knobs == 0 ? 0 : (knobs + perRow - 1) / perRow;
+        const int knobSize = juce::jlimit (36, 62, b.getWidth() / juce::jmax (1, perRow) - 14);
+        int k = 0;
+        for (int r = 0; r < rows; ++r)
+        {
+            auto row = b.removeFromTop (knobSize + 26);
+            const int inRow = juce::jmin (perRow, knobs - r * perRow);
+            const int w = row.getWidth() / juce::jmax (1, inRow);
+            auto cells = row.withSizeKeepingCentre (w * inRow, row.getHeight());
+            for (int c = 0; c < inRow; ++c)
+            {
+                while (k < sliders.size() && vertical[k]) ++k;
+                if (k < sliders.size()) sliders[k++]->setBounds (cells.removeFromLeft (w).withSizeKeepingCentre (knobSize, knobSize).translated (0, -6));
+            }
+        }
+        if (faders > 0)
+        {
+            auto fr = b.removeFromTop (juce::jmin (150, b.getHeight() / 2));
+            const int w = fr.getWidth() / faders;
+            int f = 0;
+            for (int i = 0; i < sliders.size(); ++i)
+                if (vertical[i]) sliders[i]->setBounds (fr.withX (fr.getX() + w * f++).withWidth (w).reduced (w / 2 - 10, 0).withTrimmedBottom (14));
+        }
+        plateArea = b.toFloat();
+    }
+
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (! footswitch().expanded (10.0f).contains (e.position)) return;
+        pressed = true; repaint();
+        if (auto* p = proc.apvts.getParameter (onId))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (p->getValue() > 0.5f ? 0.0f : 1.0f);
+            p->endChangeGesture();
+        }
+    }
+    void mouseUp (const juce::MouseEvent&) override { pressed = false; repaint(); }
+
+private:
+    juce::Rectangle<float> namePlate() const
+    {
+        auto a = plateArea;
+        const float fsH = juce::jmin (64.0f, a.getHeight() * 0.42f);
+        a.removeFromBottom (fsH + 26.0f);
+        return a.withSizeKeepingCentre (a.getWidth() - 12.0f, juce::jmin (a.getHeight(), 64.0f));
+    }
+    juce::Rectangle<float> ledBounds() const { const auto p = namePlate(); return juce::Rectangle<float> (12.0f, 12.0f).withCentre ({ p.getCentreX(), p.getBottom() + 12.0f }); }
+    juce::Rectangle<float> footswitch() const
+    {
+        const float d = juce::jmin (52.0f, plateArea.getWidth() * 0.4f);
+        return juce::Rectangle<float> (d, d).withCentre ({ plateArea.getCentreX(), plateArea.getBottom() - d * 0.5f - 4.0f });
+    }
+    void timerCallback() override { repaint(); }
+
+    VelvetAmpAudioProcessor& proc;
+    juce::String name; juce::Colour colour; const char* onId;
+    PedalKnobLnF lnf;
+    juce::OwnedArray<juce::Slider> sliders;
+    juce::OwnedArray<juce::AudioProcessorValueTreeState::SliderAttachment> attachments;
+    juce::StringArray labels, choiceNames, paramIds;
+    juce::Array<bool> selector, vertical;
+    juce::Rectangle<float> plateArea;
+    bool pressed = false;
 };
 
 //==============================================================================

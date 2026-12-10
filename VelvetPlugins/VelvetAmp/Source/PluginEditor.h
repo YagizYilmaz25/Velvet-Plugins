@@ -11,10 +11,10 @@ public:
     ~VelvetAmpAudioProcessorEditor() override;
     void paint (juce::Graphics&) override;
     void resized() override;
+    void showPanel (int i);
 
 private:
     void timerCallback() override;
-    void showPanel (int i);
     using K = velvet::LabeledKnob;
     using APVTS = juce::AudioProcessorValueTreeState;
     using Seg = velvet::ui::SegmentedControl;
@@ -26,10 +26,11 @@ private:
     vav::AmpFace face;
     vav::ChainStrip chain;
     vav::TunerView tunerView;
-    Seg inputSeg, qualitySeg, pedalSeg, ampSeg, cabSeg, micSeg, dlySeg, revSeg;
-    K input, tight, gate, gateRel, pDrive, pTone, pLevel, pBias, gain, bass, mid, treble, presence, master, sag,
-      micPos, micDist, dlyTime, dlyFb, dlyTone, dlyMix, revDecay, revMix, out;
-    vav::PowerToggle gatePower, cabPower, dlyPower, revPower;
+    Seg inputSeg, qualitySeg, ampSeg, cabSeg, micSeg;
+    K input, tight, gate, gateRel, gain, bass, mid, treble, presence, master, sag, micPos, micDist, out;
+    vav::PowerToggle gatePower, cabPower;
+    vav::Stompbox drivePedal, eqPedal, chorusPedal, delayPedal, reverbPedal;
+    void paintCables (juce::Graphics&, std::initializer_list<juce::Component*> pedals);
     juce::TextButton brightButton { "BRIGHT" }, cabAutoButton { "AUTO BYPASS" }, loadIrButton { "LOAD IR" }, tunerMuteButton { "MUTE WHILE TUNING" };
     std::vector<std::unique_ptr<APVTS::ButtonAttachment>> attachments;
     std::unique_ptr<juce::FileChooser> chooser;

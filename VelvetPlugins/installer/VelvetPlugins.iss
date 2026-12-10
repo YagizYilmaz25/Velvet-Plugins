@@ -2,7 +2,7 @@
 ; Built automatically by .github/workflows/build.yml after the VST3 plugins are compiled.
 
 #define AppName "Velvet Plugins"
-#define AppVersion "1.3.0"
+#define AppVersion "1.3.1"
 #define Publisher "Velvet Audio"
 
 [Setup]

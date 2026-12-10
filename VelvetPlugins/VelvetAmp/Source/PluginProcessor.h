@@ -5,6 +5,7 @@
 #include "DriveEngine.h"
 #include "CabDesigner.h"
 #include "DelayEngine.h"
+#include "ChorusEngine.h"
 #include "ReverbEngine.h"
 #include "NamSlot.h"
 #include "CaptureLibrary.h"
@@ -39,7 +40,7 @@ public:
     void setStateInformation (const void*, int) override;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray pedalNames, ampNames, cabNames, micNames, delayModes, reverbModes, qualityNames, inputNames;
+    static const juce::StringArray pedalNames, ampNames, cabNames, micNames, delayModes, reverbModes, qualityNames, inputNames, chorusModes;
 
     juce::AudioProcessorValueTreeState apvts;
     float getParam (const char* id) const;
@@ -67,10 +68,12 @@ private:
 
     va::CaptureLibrary lib;
     va::NamSlot ampNam, pedalNam;
-    std::array<dv::Engine, 3> drive;   // Velvet pedals / amps at 4x, 8x, 16x
+    std::array<dv::Engine, 3> drivePedal, driveAmp;   // Velvet drive pedal and Velvet amp, each at 4x / 8x / 16x
     int activeQuality = 1;
     juce::dsp::Convolution cab;
     dl::Engine delay;
+    ch::Engine chorus;
+    std::array<dv::SVF, 7> geq;
     vrev::ReverbEngine reverb;
     dv::SVF eqBass, eqMid, eqTreble, eqPresence, tightHp;
     juce::AudioBuffer<float> mono, stereo, wet;
@@ -81,7 +84,7 @@ private:
     juce::File userIR;
     std::atomic<bool> cabReady { false };
     int currentPreset = 0, lastLatency = -1;
-    float smoothedOut = 1.0f, smoothedIn = 1.0f;
+    float smoothedOut = 1.0f, smoothedIn = 1.0f, chorusFade = 0.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetAmpAudioProcessor)
 };

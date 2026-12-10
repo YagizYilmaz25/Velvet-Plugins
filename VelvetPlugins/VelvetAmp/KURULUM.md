@@ -7,7 +7,8 @@ FL Studio içinde **VST3 eklenti** olarak çalışır.
 - **235 ton:** 231 gerçek amfi ve pedal kaydı (Neural Amp Modeler) ve 4 Velvet amfi modeli. Kayıtlar NAM topluluğundan,
   otomatik kalite taramasından geçirildi (kararlılık, gürültü, tekrarlar elendi). Her kaydın sesi aynı seviyeye
   getirildi; tarayıcıda gezerken ses patlamaz.
-- **Pedal yuvası:** Velvet Overdrive / Distortion / Fuzz ya da pedal kayıtları (Klon, TS9, HM-2, SD-1, OD808...).
+- **Pedalbord (amfiden önce):** Drive pedalı (Velvet Overdrive / Distortion / Fuzz ya da Klon, TS9, HM-2, SD-1, OD808... pedal kayıtları) ve 7 bantlı Velvet grafik EQ pedalı.
+- **FX loop (kabinden sonra, stereo):** Velvet Chorus, Velvet Delay ve Velvet Reverb pedalları. Her pedal gerçek bir pedal gibi görünür: knoblar, LED ve basılan ayak anahtarı.
 - **Kabin:** 4 kabin, 3 mikrofon, konum ve uzaklık; ya da kendi IR dosyan. Kabini zaten içinde olan kayıtlarda
   kabin bölümü otomatik kapanır (AUTO BYPASS).
 - **Gate, akort aleti (TUNER), Delay, Reverb.** 16 hazır rig.
@@ -25,7 +26,8 @@ Ayarları sonradan değiştirmek için pencerenin sol üstündeki **Options → 
 
 ## Kullanım
 - Soldaki **TONE BROWSER**: Clean / Crunch / High Gain / Pedal sekmeleri ya da arama. Tıkla, yüklensin.
-- Ortadaki zincir: **INPUT → PEDAL → AMP → CABINET → DELAY → REVERB → OUTPUT**. Bir bloğa tıkla, ayarları altta açılır.
+- Ortadaki zincir: **INPUT → PEDALS → AMP → CABINET → FX LOOP → OUTPUT**. Bir bloğa tıkla, ayarları altta açılır.
+- PEDALS ve FX LOOP'ta pedalı açıp kapatmak için alttaki **ayak anahtarına** tıkla (LED yanar). Drive pedalında **TYPE** knobu türü değiştirir.
 - Kayıt (capture) seçiliyken **GAIN** kaydı ne kadar sert sürdüğünü, BASS/MIDDLE/TREBLE/PRESENCE amfi sonrası
   EQ'yu, **MASTER** çıkış seviyesini ayarlar.
 - **Kendi kayıtların:** TONE3000'den indirdiğin .nam dosyalarını **Belgeler\Velvet Amp\Captures** klasörüne koy
