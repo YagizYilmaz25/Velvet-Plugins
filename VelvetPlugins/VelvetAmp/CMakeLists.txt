@@ -59,6 +59,7 @@ target_compile_definitions(VelvetAmp PUBLIC
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     NAM_SAMPLE_FLOAT
+    NOMINMAX
     JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1
 )
 
@@ -75,12 +76,13 @@ if (WIN32 AND ASIO_SDK_DIR)
     message(STATUS "Velvet Amp: ASIO enabled (${ASIO_SDK_DIR})")
 endif()
 
+# The neural network runs ~4x faster with AVX2 (any Intel since 2013 / AMD Ryzen).
+# It is set for the whole target, not just the NAM sources: Eigen types must have the same
+# alignment in every translation unit.
 if (MSVC)
-    target_compile_options(VelvetAmp PRIVATE /utf-8 /bigobj)
-    # the neural network runs ~4x faster with AVX2 (any Intel since 2013 / AMD Ryzen)
-    set_source_files_properties(${NAM_SOURCES} PROPERTIES COMPILE_OPTIONS "/arch:AVX2;/O2")
+    target_compile_options(VelvetAmp PRIVATE /utf-8 /bigobj /arch:AVX2)
 else()
-    set_source_files_properties(${NAM_SOURCES} PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-O3")
+    target_compile_options(VelvetAmp PRIVATE -mavx2 -mfma)
 endif()
 
 target_link_libraries(VelvetAmp
