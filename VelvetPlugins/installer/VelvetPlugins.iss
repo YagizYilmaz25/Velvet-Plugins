@@ -2,7 +2,7 @@
 ; Built automatically by .github/workflows/build.yml after the VST3 plugins are compiled.
 
 #define AppName "Velvet Plugins"
-#define AppVersion "1.2.0"
+#define AppVersion "1.3.0"
 #define Publisher "Velvet Audio"
 
 [Setup]
@@ -42,6 +42,7 @@ Name: "delay";     Description: "Velvet Delay";     Types: full custom
 Name: "chorus";    Description: "Velvet Chorus";    Types: full custom
 Name: "sampler";   Description: "Velvet Sampler";   Types: full custom
 Name: "layer";     Description: "Velvet Layer";     Types: full custom
+Name: "amp";       Description: "Velvet Amp (program + VST3 + 231 amp captures, ~100 MB)"; Types: full custom
 Name: "drive";     Description: "Velvet Drive";     Types: full custom
 Name: "piano";     Description: "Velvet Piano (+ 60 MB piano samples)"; Types: full custom
 
@@ -57,9 +58,24 @@ Source: "..\build\VelvetSampler\VelvetSampler_artefacts\Release\VST3\Velvet Samp
 Source: "..\build\VelvetLayer\VelvetLayer_artefacts\Release\VST3\Velvet Layer.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Layer.vst3";     Components: layer;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetPiano\VelvetPiano_artefacts\Release\VST3\Velvet Piano.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Piano.vst3";     Components: piano;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetDrive\VelvetDrive_artefacts\Release\VST3\Velvet Drive.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Drive.vst3";     Components: drive;     Flags: recursesubdirs ignoreversion
+Source: "..\build\VelvetAmp\VelvetAmp_artefacts\Release\VST3\Velvet Amp.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Amp.vst3";       Components: amp;       Flags: recursesubdirs ignoreversion
+Source: "..\build\VelvetAmp\VelvetAmp_artefacts\Release\Standalone\Velvet Amp.exe";        DestDir: "{app}";                                     Components: amp;       Flags: ignoreversion
+Source: "..\VelvetAmp\Captures\*";                DestDir: "{commonappdata}\Velvet Audio\Velvet Amp\Captures"; Components: amp; Flags: recursesubdirs ignoreversion
+Source: "..\VelvetAmp\THIRD-PARTY-NOTICES.txt";    DestDir: "{app}"; DestName: "Velvet Amp - Third Party Notices.txt"; Components: amp; Flags: ignoreversion
+Source: "..\VelvetAmp\KURULUM.md";                 DestDir: "{app}"; DestName: "Velvet Amp - Kurulum.txt"; Components: amp; Flags: ignoreversion
 ; piano sample library (read by the plugin from C:\ProgramData\Velvet Audio\Velvet Piano)
 Source: "..\VelvetPiano\PianoData\*"; DestDir: "{commonappdata}\Velvet Audio\Velvet Piano"; Components: piano; Flags: recursesubdirs ignoreversion
 Source: "license.txt"; DestDir: "{app}"; Flags: ignoreversion
+
+[Tasks]
+Name: "desktopicon"; Description: "Velvet Amp masaüstü kısayolu / desktop shortcut"; Components: amp
+
+[Icons]
+Name: "{group}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"; Components: amp
+Name: "{autodesktop}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"; Components: amp; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\Velvet Amp.exe"; Description: "Velvet Amp'i şimdi aç / Launch Velvet Amp"; Components: amp; Flags: nowait postinstall skipifsilent unchecked
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Reverb.vst3"
@@ -72,6 +88,8 @@ Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Sampler.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Layer.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Piano.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Drive.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Amp.vst3"
+Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Amp"
 Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Piano"
 
 [Messages]

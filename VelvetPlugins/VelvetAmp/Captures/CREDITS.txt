@@ -1,0 +1,20 @@
+Velvet Amp – bundled amp and pedal captures
+
+These Neural Amp Modeler captures were made and shared by the NAM community and are distributed
+unchanged under the GNU General Public License v3 (see COPYING.txt). Source: https://github.com/pelennor2170/NAM_models
+Velvet Audio selected them after automatic quality screening (stability, noise floor, duplicates).
+Product names are trademarks of their owners and only describe the gear that was captured; no endorsement is implied.
+
+George B: 11 captures
+Helga B: 36 captures
+Jason Z: 9 captures
+Keith B: 8 captures
+Luis R: 1 captures
+Mikhail K: 5 captures
+Peter N: 7 captures
+Phillipe P: 39 captures
+Roman A: 4 captures
+Sascha S: 10 captures
+Tim R: 54 captures
+Tom C: 1 captures
+Tudor N: 46 captures

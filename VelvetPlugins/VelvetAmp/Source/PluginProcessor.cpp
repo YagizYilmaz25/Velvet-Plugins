@@ -1,0 +1,418 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+#include "Common.h"
+
+const juce::StringArray VelvetAmpAudioProcessor::pedalNames   { "Off", "Overdrive", "Distortion", "Fuzz", "Capture" };
+const juce::StringArray VelvetAmpAudioProcessor::ampNames     { "Clean", "Crunch", "Lead", "Modern", "Capture" };
+const juce::StringArray VelvetAmpAudioProcessor::cabNames     { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "User IR" };
+const juce::StringArray VelvetAmpAudioProcessor::micNames     { "Dynamic", "Ribbon", "Condenser" };
+const juce::StringArray VelvetAmpAudioProcessor::delayModes   { "Digital", "Tape", "Analog", "Diffuse" };
+const juce::StringArray VelvetAmpAudioProcessor::reverbModes  { "Room", "Chamber", "Hall", "Plate" };
+const juce::StringArray VelvetAmpAudioProcessor::qualityNames { "4x", "8x", "16x" };
+const juce::StringArray VelvetAmpAudioProcessor::inputNames   { "Input 1", "Input 2", "1 + 2" };
+
+namespace
+{
+    struct RigPreset
+    {
+        const char* name;
+        std::vector<std::pair<const char*, float>> values;
+        const char* ampCapture = nullptr;     // words matched against capture names
+        const char* pedalCapture = nullptr;
+    };
+
+    const std::vector<RigPreset>& rigPresets()
+    {
+        static const std::vector<RigPreset> list {
+            { "Velvet Crunch",            {} },
+            { "Twin Clean",               { { "amp", 4 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 4 }, { "revon", 1 }, { "revmix", 22 }, { "gate", -75 } }, "TwinVerb Norm Bright" },
+            { "AC15 Top Boost",           { { "amp", 4 }, { "cab", 1 }, { "revon", 1 }, { "revmode", 0 }, { "revmix", 15 } }, "VOXAC15 TopBoost" },
+            { "British Crunch",           { { "amp", 4 }, { "cab", 2 } }, "JCM2000 Crunch" },
+            { "JCM900 Lead",              { { "amp", 4 }, { "cab", 2 }, { "dlyon", 1 }, { "dlyms", 380 }, { "dlymix", 18 } }, "JCM90050WDualVerbChBG12" },
+            { "5150 Metal",               { { "amp", 4 }, { "cab", 3 }, { "gate", -55 } }, "5150 BlockLetter Boosted" },
+            { "6505+ Red + Drive",        { { "amp", 4 }, { "cab", 3 }, { "gate", -55 } }, "6505+ Red MXR Drive" },
+            { "Mark III Lead",            { { "amp", 4 }, { "cab", 3 }, { "dlyon", 1 }, { "dlyms", 420 }, { "dlymix", 20 } }, "III Red 805" },
+            { "Splawn Rock",              { { "amp", 4 }, { "cab", 2 } }, "Splawn Gear 2" },
+            { "Magnatone Pushed",         { { "amp", 4 }, { "cab", 1 }, { "revon", 1 }, { "revmix", 15 } }, "Magnatone Pushed TS9" },
+            { "Swedish HM-2",             { { "amp", 4 }, { "pedal", 4 }, { "cab", 2 }, { "gate", -55 } }, "JCM2000 Crunch", "HM-2 SWEDE" },
+            { "Klone into Twin",          { { "amp", 4 }, { "pedal", 4 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 3.5f }, { "revon", 1 }, { "revmix", 18 } }, "TwinVerb Vibrato Bright", "Klone plus BB medGain" },
+            { "Ambient Clean",            { { "amp", 4 }, { "cab", 1 }, { "mic", 1 }, { "dlyon", 1 }, { "dlymode", 1 }, { "dlyms", 460 }, { "dlyfb", 50 }, { "dlymix", 30 },
+                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 5.5f }, { "revmix", 40 } }, "Magnatone Ch1 Norm" },
+            { "Velvet Modern Metal",      { { "amp", 3 }, { "gain", 6.5f }, { "tight", 110 }, { "pedal", 1 }, { "pdrive", 0 }, { "plevel", 6 }, { "mid", 4 }, { "treble", 6.5f }, { "cab", 3 }, { "gate", -55 } } },
+            { "Velvet Blues",             { { "amp", 1 }, { "gain", 4 }, { "pedal", 1 }, { "pdrive", 35 }, { "plevel", 4 }, { "cab", 0 }, { "revon", 1 }, { "revmix", 15 } } },
+            { "Bass DI Preamp",           { { "amp", 4 }, { "cabon", 0 }, { "gateon", 0 } }, "DP3X" },
+        };
+        return list;
+    }
+}
+
+VelvetAmpAudioProcessor::VelvetAmpAudioProcessor()
+    : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true)
+                                       .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts (*this, nullptr, "PARAMETERS", createLayout())
+{
+    lib.scan();
+    startTimerHz (15);
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout VelvetAmpAudioProcessor::createLayout()
+{
+    std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
+    using Range = juce::NormalisableRange<float>;
+    using Attr = juce::AudioParameterFloatAttributes;
+    auto add = [&] (auto p) { params.push_back (std::move (p)); };
+    auto pct = Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " %"; });
+    auto db = Attr().withStringFromValueFunction ([] (float v, int) { return (v > 0 ? "+" : "") + juce::String (v, 1) + " dB"; });
+    auto ten = Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1); });
+    auto ms = Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " ms"; });
+    auto onOff = [&] (const char* id, const char* name, bool def) { add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, def)); };
+    auto choice = [&] (const char* id, const char* name, const juce::StringArray& c, int def) { add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id, 1 }, name, c, def)); };
+    auto flt = [&] (const char* id, const char* name, Range r, float def, Attr a) { add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, 1 }, name, r, def, a)); };
+
+    choice ("inch", "Input Channel", inputNames, 0);
+    flt ("input", "Input", Range (-24.0f, 24.0f, 0.1f), 0.0f, db);
+    flt ("tight", "Tight", velvet::logRange (20.0f, 400.0f), 20.0f,
+         Attr().withStringFromValueFunction ([] (float v, int) { return v <= 20.5f ? juce::String ("Off") : juce::String (juce::roundToInt (v)) + " Hz"; }));
+    onOff ("gateon", "Gate On", true);
+    flt ("gate", "Gate Threshold", Range (-90.0f, -20.0f, 0.1f), -64.0f, db);
+    flt ("gaterel", "Gate Release", velvet::logRange (10.0f, 1000.0f), 120.0f, ms);
+    onOff ("tunermute", "Mute While Tuning", false);
+
+    choice ("pedal", "Pedal", pedalNames, 0);
+    flt ("pdrive", "Pedal Drive", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
+    flt ("ptone", "Pedal Tone", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
+    flt ("plevel", "Pedal Level", Range (-24.0f, 12.0f, 0.1f), 0.0f, db);
+    flt ("pbias", "Fuzz Bias", Range (0.0f, 100.0f, 0.1f), 0.0f, pct);
+
+    choice ("amp", "Amp", ampNames, 1);
+    for (auto [id, name] : { std::pair { "gain", "Gain" }, { "bass", "Bass" }, { "mid", "Middle" }, { "treble", "Treble" }, { "presence", "Presence" }, { "master", "Master" } })
+        flt (id, name, Range (0.0f, 10.0f, 0.01f), 5.0f, ten);
+    flt ("sag", "Sag", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
+    onOff ("bright", "Bright", false);
+
+    onOff ("cabon", "Cab On", true);
+    onOff ("cabauto", "Auto Cab Bypass", true);
+    choice ("cab", "Cabinet", cabNames, 2);
+    choice ("mic", "Microphone", micNames, 0);
+    flt ("micpos", "Mic Position", Range (0.0f, 100.0f, 0.1f), 30.0f, pct);
+    flt ("micdist", "Mic Distance", Range (0.0f, 100.0f, 0.1f), 20.0f,
+         Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v * 0.3f)) + " cm"; }));
+
+    onOff ("dlyon", "Delay On", false);
+    choice ("dlymode", "Delay Mode", delayModes, 1);
+    flt ("dlyms", "Delay Time", velvet::logRange (40.0f, 1500.0f), 380.0f, ms);
+    flt ("dlyfb", "Delay Feedback", Range (0.0f, 95.0f, 0.1f), 35.0f, pct);
+    flt ("dlytone", "Delay Tone", velvet::logRange (1500.0f, 16000.0f), 6000.0f,
+         Attr().withStringFromValueFunction ([] (float v, int) { return velvet::hzText (v); }));
+    flt ("dlymix", "Delay Mix", Range (0.0f, 100.0f, 0.1f), 20.0f, pct);
+
+    onOff ("revon", "Reverb On", false);
+    choice ("revmode", "Reverb Mode", reverbModes, 2);
+    flt ("revdecay", "Reverb Decay", velvet::logRange (0.3f, 12.0f), 2.2f,
+         Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " s"; }));
+    flt ("revmix", "Reverb Mix", Range (0.0f, 100.0f, 0.1f), 20.0f, pct);
+
+    flt ("out", "Output", Range (-24.0f, 12.0f, 0.1f), 0.0f, db);
+    choice ("quality", "Quality", qualityNames, 1);
+    return { params.begin(), params.end() };
+}
+
+float VelvetAmpAudioProcessor::getParam (const char* id) const
+{
+    if (auto* p = apvts.getRawParameterValue (id)) return p->load();
+    return 0.0f;
+}
+
+void VelvetAmpAudioProcessor::setParam (const char* id, float v)
+{
+    if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v));
+}
+
+void VelvetAmpAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+{
+    sr = sampleRate; maxBlock = juce::jlimit (16, 2048, samplesPerBlock);
+    for (int q = 0; q < 3; ++q) drive[(size_t) q].prepare (sr, maxBlock, q + 2);
+    activeQuality = juce::jlimit (0, 2, (int) getParam ("quality"));
+    ampNam.prepare (sr, maxBlock);
+    pedalNam.prepare (sr, maxBlock);
+    cab.prepare ({ sr, (juce::uint32) maxBlock, 1 });
+    cab.reset();
+    delay.prepare (sr);
+    reverb.prepare (sr);
+    tuner.prepare (sr);
+    mono.setSize (1, maxBlock); stereo.setSize (2, maxBlock); wet.setSize (2, maxBlock);
+    gateGains.assign ((size_t) maxBlock, 1.0f);
+    cleanCopy.assign ((size_t) maxBlock, 0.0f);
+    for (auto* f : { &eqBass, &eqMid, &eqTreble, &eqPresence, &tightHp }) f->reset();
+    prepared = true;
+    updateCab (true);
+    updateLatency();
+}
+
+bool VelvetAmpAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+{
+    const auto in = layouts.getMainInputChannelSet(), out = layouts.getMainOutputChannelSet();
+    if (out != juce::AudioChannelSet::stereo() && out != juce::AudioChannelSet::mono()) return false;
+    return in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo();
+}
+
+bool VelvetAmpAudioProcessor::cabIsBypassedByCapture() const
+{
+    return getParam ("cabauto") > 0.5f && (int) getParam ("amp") == 4 && ampNam.hasModel() && ampNam.cabIncluded();
+}
+
+void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    juce::ScopedNoDenormals noDenormals;
+    const auto t0 = juce::Time::getHighResolutionTicks();
+    const int n = buffer.getNumSamples();
+    const int nIn = getTotalNumInputChannels(), nOut = getTotalNumOutputChannels();
+    const int pedalSrc = (int) getParam ("pedal"), ampSrc = (int) getParam ("amp");
+
+    const int q = juce::jlimit (0, 2, (int) getParam ("quality"));
+    if (q != activeQuality) { activeQuality = q; drive[(size_t) q].reset(); }
+    auto& dvE = drive[(size_t) activeQuality];
+
+    // ---- parameters for the Velvet pedal/amp engine (its own gate and dry mix are not used) ----
+    dv::Params dp;
+    dp.inputDb = 0.0f; dp.tightHz = 20.0f; dp.gateOn = false; dp.mix = 1.0f; dp.outDb = 0.0f;
+    dp.pedal = pedalSrc >= 1 && pedalSrc <= 3 ? pedalSrc : 0;
+    dp.pDrive = getParam ("pdrive") / 100.0f; dp.pTone = getParam ("ptone") / 100.0f; dp.pLevelDb = getParam ("plevel"); dp.pBias = getParam ("pbias") / 100.0f;
+    dp.ampOn = ampSrc <= 3; dp.amp = juce::jmin (ampSrc, 3);
+    dp.gain = getParam ("gain"); dp.bass = getParam ("bass"); dp.mid = getParam ("mid"); dp.treble = getParam ("treble");
+    dp.presence = getParam ("presence"); dp.master = getParam ("master"); dp.sag = getParam ("sag") / 100.0f; dp.bright = getParam ("bright") > 0.5f ? 1.0f : 0.0f;
+    dvE.setParams (dp);
+
+    // capture tone controls (post-amp EQ when the amp is a capture)
+    const bool capAmp = ampSrc == 4;
+    const float fsF = (float) sr;
+    eqBass.set (dv::SVF::LowShelf, 120.0f, 0.7f, capAmp ? (getParam ("bass") - 5.0f) * 2.0f : 0.0f, fsF);
+    eqMid.set (dv::SVF::Bell, 700.0f, 0.8f, capAmp ? (getParam ("mid") - 5.0f) * 2.0f : 0.0f, fsF);
+    eqTreble.set (dv::SVF::HighShelf, 3000.0f, 0.7f, capAmp ? (getParam ("treble") - 5.0f) * 2.0f : 0.0f, fsF);
+    eqPresence.set (dv::SVF::HighShelf, 6500.0f, 0.7f, capAmp ? (getParam ("presence") - 5.0f) * 1.6f : 0.0f, fsF);
+    tightHp.set (dv::SVF::HP, juce::jmax (20.0f, getParam ("tight")), 0.7071f, 0.0f, fsF);
+
+    // delay / reverb parameters
+    dl::Params dl; dl.mode = (int) getParam ("dlymode"); dl.sync = false; dl.msL = dl.msR = getParam ("dlyms"); dl.link = true;
+    dl.feedback = getParam ("dlyfb") / 100.0f; dl.highCutHz = getParam ("dlytone"); dl.lowCutHz = 120.0f; dl.mix = getParam ("dlyon") > 0.5f ? getParam ("dlymix") / 100.0f : 0.0f;
+    dl.stereo = 2; dl.width = 1.0f; dl.mod = 0.3f;
+    delay.setParams (dl);
+    vrev::Params rp; rp.mode = (int) getParam ("revmode"); rp.decaySec = getParam ("revdecay"); rp.size = 0.55f; rp.predelayMs = 18.0f; rp.lowCutHz = 150.0f; rp.highCutHz = 9000.0f;
+    reverb.setParams (rp);
+    const bool revOn = getParam ("revon") > 0.5f; const float revMix = getParam ("revmix") / 100.0f;
+    const bool dlyOn = getParam ("dlyon") > 0.5f;
+    const bool cabOn = getParam ("cabon") > 0.5f && cabReady.load() && ! cabIsBypassedByCapture();
+    const bool tunerMute = getParam ("tunermute") > 0.5f;
+
+    const float inGain = juce::Decibels::decibelsToGain (getParam ("input"));
+    const float outTarget = juce::Decibels::decibelsToGain (getParam ("out"));
+    const float capIn = juce::Decibels::decibelsToGain ((getParam ("gain") - 5.0f) * 2.4f);
+    const float capOut = juce::Decibels::decibelsToGain ((getParam ("master") - 5.0f) * 2.0f);
+    const float pedIn = juce::Decibels::decibelsToGain ((getParam ("pdrive") - 50.0f) * 0.24f);
+    const float pedOut = juce::Decibels::decibelsToGain (getParam ("plevel"));
+    const int inch = (int) getParam ("inch");
+
+    // gate constants
+    const float gateThr = juce::Decibels::decibelsToGain (getParam ("gate"));
+    const bool gateOn = getParam ("gateon") > 0.5f;
+    const float gateRel = std::exp (-1.0f / (0.001f * juce::jmax (5.0f, getParam ("gaterel")) * fsF));
+    const float gateAtk = std::exp (-1.0f / (0.0008f * fsF)), envRel = std::exp (-1.0f / (0.012f * fsF));
+    const int holdLen = (int) (0.04 * sr);
+
+    float inPk = 0.0f, outPk = 0.0f;
+    for (int s0 = 0; s0 < n; s0 += maxBlock)
+    {
+        const int m = juce::jmin (maxBlock, n - s0);
+        float* x = mono.getWritePointer (0);
+        // ---- input: pick channel(s) ----
+        for (int i = 0; i < m; ++i)
+        {
+            const float a = buffer.getSample (0, s0 + i);
+            const float b = nIn > 1 ? buffer.getSample (1, s0 + i) : a;
+            const float v = (inch == 0 || nIn < 2) ? a : (inch == 1 ? b : 0.5f * (a + b));
+            x[i] = tightHp.process (v * inGain);
+            inPk = juce::jmax (inPk, std::abs (x[i]));
+        }
+        tuner.push (x, m);
+        std::copy (x, x + m, cleanCopy.begin());
+        // gate detector keyed from the clean input
+        for (int i = 0; i < m; ++i)
+        {
+            const float a = std::abs (x[i]);
+            gateEnv = a > gateEnv ? a : gateEnv * envRel;
+            if (! gateOn) gateOpen = true;
+            else if (gateOpen) { if (gateEnv < gateThr * 0.5f) { if (++gateHold > holdLen) gateOpen = false; } else gateHold = 0; }
+            else if (gateEnv > gateThr) { gateOpen = true; gateHold = 0; }
+            const float tg = gateOpen ? 1.0f : 0.0f;
+            gateGain = tg + (gateGain - tg) * (tg > gateGain ? gateAtk : gateRel);
+            gateGains[(size_t) i] = gateGain;
+        }
+        // ---- pedal capture ----
+        if (pedalSrc == 4)
+        {
+            for (int i = 0; i < m; ++i) x[i] *= pedIn;
+            if (pedalNam.process (x, m)) for (int i = 0; i < m; ++i) x[i] *= pedOut;
+        }
+        // ---- Velvet pedal + amp (oversampled); skipped when only captures are in use ----
+        if (! (capAmp && ! (pedalSrc >= 1 && pedalSrc <= 3)))
+        {
+            juce::AudioBuffer<float> sub (mono.getArrayOfWritePointers(), 1, 0, m);
+            dvE.process (sub);
+        }
+        // ---- amp capture ----
+        if (capAmp)
+        {
+            for (int i = 0; i < m; ++i) x[i] *= capIn;
+            if (ampNam.process (x, m))
+                for (int i = 0; i < m; ++i)
+                    x[i] = eqPresence.process (eqTreble.process (eqMid.process (eqBass.process (x[i])))) * capOut;
+            else
+                for (int i = 0; i < m; ++i) x[i] = 0.0f;   // no capture loaded yet: stay silent rather than send the raw DI
+        }
+        for (int i = 0; i < m; ++i) x[i] *= gateGains[(size_t) i];
+        if (tunerMute) for (int i = 0; i < m; ++i) x[i] = 0.0f;
+        // ---- cabinet ----
+        if (cabOn)
+        {
+            juce::dsp::AudioBlock<float> blk (mono.getArrayOfWritePointers(), 1, (size_t) m);
+            juce::dsp::ProcessContextReplacing<float> ctx (blk);
+            cab.process (ctx);
+        }
+        // ---- stereo FX ----
+        float* L = stereo.getWritePointer (0); float* R = stereo.getWritePointer (1);
+        for (int i = 0; i < m; ++i) L[i] = R[i] = x[i];
+        if (dlyOn) delay.process (L, R, m, dl::BlockInfo {});
+        if (revOn)
+        {
+            reverb.process (L, R, wet.getWritePointer (0), wet.getWritePointer (1), m);
+            const float* wl = wet.getReadPointer (0); const float* wr = wet.getReadPointer (1);
+            for (int i = 0; i < m; ++i) { L[i] += wl[i] * revMix * 0.9f; R[i] += wr[i] * revMix * 0.9f; }
+        }
+        const float k = 1.0f - std::exp (-1.0f / (0.03f * fsF));
+        for (int i = 0; i < m; ++i)
+        {
+            smoothedOut += (outTarget - smoothedOut) * k;
+            L[i] *= smoothedOut; R[i] *= smoothedOut;
+            // transparent safety limiter above -1 dBFS (the audio interface never clips)
+            for (float* v : { &L[i], &R[i] })
+            {
+                const float a = std::abs (*v);
+                if (a > 0.89f) *v = std::copysign (0.89f + 0.11f * std::tanh ((a - 0.89f) / 0.11f), *v);
+            }
+            outPk = juce::jmax (outPk, std::abs (L[i]), std::abs (R[i]));
+        }
+        for (int c = 0; c < nOut; ++c) buffer.copyFrom (c, s0, stereo, juce::jmin (c, 1), 0, m);
+        // scope: last kScope samples (clean input vs. output), shifted in
+        {
+            const int sN = juce::jmin (m, dv::kScope);
+            for (int i = 0; i < dv::kScope - sN; ++i) { uiScopeIn[(size_t) i].store (uiScopeIn[(size_t) (i + sN)].load()); uiScopeOut[(size_t) i].store (uiScopeOut[(size_t) (i + sN)].load()); }
+            for (int i = 0; i < sN; ++i)
+            {
+                const int j = m - sN + i;
+                uiScopeIn[(size_t) (dv::kScope - sN + i)].store (cleanCopy[(size_t) j]);
+                uiScopeOut[(size_t) (dv::kScope - sN + i)].store (L[j]);
+            }
+        }
+    }
+    uiInPeak.store (inPk); uiOutPeak.store (outPk); uiGate.store (gateGain); uiHeat.store (dvE.uiHeat.load());
+    const double secs = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0);
+    uiCpu.store ((float) (secs / ((double) n / sr)));
+}
+
+void VelvetAmpAudioProcessor::updateLatency()
+{
+    const int lat = juce::roundToInt (drive[(size_t) activeQuality].latencySamples()) + ampNam.latency() + pedalNam.latency() + cab.getLatency();
+    if (lat != lastLatency) { lastLatency = lat; setLatencySamples (lat); }
+}
+
+void VelvetAmpAudioProcessor::updateCab (bool force)
+{
+    if (! prepared) return;
+    const int c = (int) getParam ("cab"), mic = (int) getParam ("mic");
+    const float pos = getParam ("micpos") / 100.0f, dist = getParam ("micdist") / 100.0f;
+    const juce::String key = c == 4 ? "user:" + userIR.getFullPathName()
+                                    : juce::String (c) + "/" + juce::String (mic) + "/" + juce::String (pos, 2) + "/" + juce::String (dist, 2) + "/" + juce::String (sr);
+    if (! force && key == lastCabKey) return;
+    lastCabKey = key;
+    if (c == 4)
+    {
+        if (userIR.existsAsFile())
+            cab.loadImpulseResponse (userIR, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::yes, 0, juce::dsp::Convolution::Normalise::yes);
+    }
+    else
+        cab.loadImpulseResponse (dv::designCab (c, mic, pos, dist, sr), sr, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
+    cabReady.store (true);
+}
+
+void VelvetAmpAudioProcessor::timerCallback() { updateCab (false); updateLatency(); }
+
+void VelvetAmpAudioProcessor::loadAmpCapture (const juce::String& id)
+{
+    if (auto* c = lib.find (id))
+    {
+        ampNam.load (c->file, c->id, c->name, c->outDb, c->cab);
+        setParam ("amp", 4.0f);
+    }
+}
+
+void VelvetAmpAudioProcessor::loadPedalCapture (const juce::String& id)
+{
+    if (auto* c = lib.find (id))
+    {
+        pedalNam.load (c->file, c->id, c->name, c->outDb, false);
+        setParam ("pedal", 4.0f);
+    }
+}
+
+void VelvetAmpAudioProcessor::loadUserIR (const juce::File& f)
+{
+    if (! f.existsAsFile()) return;
+    userIR = f;
+    setParam ("cab", 4.0f);
+    updateCab (true);
+}
+
+int VelvetAmpAudioProcessor::getNumPrograms() { return (int) rigPresets().size(); }
+const juce::String VelvetAmpAudioProcessor::getProgramName (int i) { return rigPresets()[(size_t) juce::jlimit (0, getNumPrograms() - 1, i)].name; }
+
+void VelvetAmpAudioProcessor::setCurrentProgram (int i)
+{
+    currentPreset = juce::jlimit (0, getNumPrograms() - 1, i);
+    const auto& rp = rigPresets()[(size_t) currentPreset];
+    const float quality = getParam ("quality"), inch = getParam ("inch"), input = getParam ("input");
+    velvet::FactoryPreset fp { rp.name, {} };
+    for (const auto& v : rp.values) fp.values.push_back ({ v.first, v.second });
+    velvet::applyFactoryPreset (*this, apvts, fp);
+    setParam ("quality", quality); setParam ("inch", inch); setParam ("input", input);   // these belong to the user's setup, not the preset
+    if (rp.ampCapture != nullptr) { const auto id = lib.findByName (rp.ampCapture); if (id.isNotEmpty()) loadAmpCapture (id); }
+    if (rp.pedalCapture != nullptr) { const auto id = lib.findByName (rp.pedalCapture, "Pedal"); if (id.isNotEmpty()) loadPedalCapture (id); }
+}
+
+juce::AudioProcessorEditor* VelvetAmpAudioProcessor::createEditor() { return new VelvetAmpAudioProcessorEditor (*this); }
+
+void VelvetAmpAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    auto state = apvts.copyState();
+    state.setProperty ("preset", currentPreset, nullptr);
+    state.setProperty ("ampCapture", ampNam.getId(), nullptr);
+    state.setProperty ("pedalCapture", pedalNam.getId(), nullptr);
+    state.setProperty ("userIR", userIR.getFullPathName(), nullptr);
+    std::unique_ptr<juce::XmlElement> xml (state.createXml());
+    copyXmlToBinary (*xml, destData);
+}
+
+void VelvetAmpAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
+{
+    std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary (data, sizeInBytes));
+    if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
+    apvts.replaceState (juce::ValueTree::fromXml (*xml));
+    currentPreset = (int) apvts.state.getProperty ("preset", 0);
+    const juce::String a = apvts.state.getProperty ("ampCapture", "").toString(), p = apvts.state.getProperty ("pedalCapture", "").toString();
+    if (auto* c = lib.find (a)) ampNam.load (c->file, c->id, c->name, c->outDb, c->cab);
+    if (auto* c = lib.find (p)) pedalNam.load (c->file, c->id, c->name, c->outDb, false);
+    const juce::String ir = apvts.state.getProperty ("userIR", "").toString();
+    userIR = ir.isNotEmpty() ? juce::File (ir) : juce::File();
+    lastCabKey.clear();
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new VelvetAmpAudioProcessor(); }

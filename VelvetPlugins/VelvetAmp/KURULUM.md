@@ -1,0 +1,41 @@
+# Velvet Amp – Kurulum ve Kullanım
+
+Gitarını ses kartına tak, bilgisayarın amfi olsun. Hem **tek başına çalışan program** (Velvet Amp.exe) hem de
+FL Studio içinde **VST3 eklenti** olarak çalışır.
+
+## İçinde ne var
+- **235 ton:** 231 gerçek amfi ve pedal kaydı (Neural Amp Modeler) ve 4 Velvet amfi modeli. Kayıtlar NAM topluluğundan,
+  otomatik kalite taramasından geçirildi (kararlılık, gürültü, tekrarlar elendi). Her kaydın sesi aynı seviyeye
+  getirildi; tarayıcıda gezerken ses patlamaz.
+- **Pedal yuvası:** Velvet Overdrive / Distortion / Fuzz ya da pedal kayıtları (Klon, TS9, HM-2, SD-1, OD808...).
+- **Kabin:** 4 kabin, 3 mikrofon, konum ve uzaklık; ya da kendi IR dosyan. Kabini zaten içinde olan kayıtlarda
+  kabin bölümü otomatik kapanır (AUTO BYPASS).
+- **Gate, akort aleti (TUNER), Delay, Reverb.** 16 hazır rig.
+
+## İlk açılış (Velvet Amp.exe)
+1. Başlat menüsü → **Velvet Amp**. İlk açılışta ses ayarları penceresi açılır.
+2. **Audio device type:** ses kartının **ASIO** sürücüsünü seç (Focusrite USB ASIO, Behringer UMC ASIO vb.).
+   ASIO yoksa **Windows Audio (Exclusive Mode)** seç.
+3. **Input:** gitarın takılı olduğu giriş (genelde Input 1). **Output:** kulaklık / hoparlör çıkışı.
+4. **Sample rate: 48000 Hz** (kayıtlar 48 kHz'de yapıldı; başka hızda da çalışır, otomatik çevrilir).
+5. **Buffer size: 64 ya da 128** (düşük = daha az gecikme; cızırtı olursa 256 yap).
+6. Ses kartında **INST / Hi-Z** düğmesi varsa aç. Programda INPUT bloğunda girişi seç ve sert çaldığında
+   IN göstergesi ortaya gelecek şekilde INPUT'u ayarla.
+Ayarları sonradan değiştirmek için pencerenin sol üstündeki **Options → Audio/MIDI Settings**.
+
+## Kullanım
+- Soldaki **TONE BROWSER**: Clean / Crunch / High Gain / Pedal sekmeleri ya da arama. Tıkla, yüklensin.
+- Ortadaki zincir: **INPUT → PEDAL → AMP → CABINET → DELAY → REVERB → OUTPUT**. Bir bloğa tıkla, ayarları altta açılır.
+- Kayıt (capture) seçiliyken **GAIN** kaydı ne kadar sert sürdüğünü, BASS/MIDDLE/TREBLE/PRESENCE amfi sonrası
+  EQ'yu, **MASTER** çıkış seviyesini ayarlar.
+- **Kendi kayıtların:** TONE3000'den indirdiğin .nam dosyalarını **Belgeler\Velvet Amp\Captures** klasörüne koy
+  (tarayıcıdaki OPEN MY CAPTURES FOLDER), sonra **RESCAN**. "User" sekmesinde çıkarlar.
+
+## Gereksinimler
+Windows 10/11 64-bit, **AVX2 destekli işlemci** (Intel 4. nesil / 2013 ve sonrası, AMD Ryzen ve sonrası).
+Kayıt başına işlemci kullanımı genelde %2–5.
+
+## Lisanslar
+Kayıtlar GPL v3 ile dağıtılır (Captures\COPYING.txt, CREDITS.txt). Amfi/pedal adları yalnızca kaydedilen cihazı
+tanımlar; markaların sahipleri bu ürünle ilişkili değildir. Diğer bileşenler: THIRD-PARTY-NOTICES.txt.
+ASIO is a registered trademark of Steinberg Media Technologies GmbH.

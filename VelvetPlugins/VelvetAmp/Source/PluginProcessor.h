@@ -1,0 +1,87 @@
+#pragma once
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_dsp/juce_dsp.h>
+#include "DriveEngine.h"
+#include "CabDesigner.h"
+#include "DelayEngine.h"
+#include "ReverbEngine.h"
+#include "NamSlot.h"
+#include "CaptureLibrary.h"
+#include "Tuner.h"
+
+class VelvetAmpAudioProcessor : public juce::AudioProcessor, private juce::Timer
+{
+public:
+    VelvetAmpAudioProcessor();
+    ~VelvetAmpAudioProcessor() override { stopTimer(); }
+
+    void prepareToPlay (double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return false; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 4.0; }
+
+    int getNumPrograms() override;
+    int getCurrentProgram() override { return currentPreset; }
+    void setCurrentProgram (int) override;
+    const juce::String getProgramName (int) override;
+    void changeProgramName (int, const juce::String&) override {}
+
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+
+    static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
+    static const juce::StringArray pedalNames, ampNames, cabNames, micNames, delayModes, reverbModes, qualityNames, inputNames;
+
+    juce::AudioProcessorValueTreeState apvts;
+    float getParam (const char* id) const;
+    void setParam (const char* id, float plainValue);
+
+    // ---- captures ----
+    va::CaptureLibrary& library() { return lib; }
+    void loadAmpCapture (const juce::String& id);     // also switches the amp to "Capture"
+    void loadPedalCapture (const juce::String& id);   // also switches the pedal to "Capture"
+    va::NamSlot& ampSlot() { return ampNam; }
+    va::NamSlot& pedalSlot() { return pedalNam; }
+    void loadUserIR (const juce::File& f);
+    juce::String getUserIRName() const { return userIR.existsAsFile() ? userIR.getFileNameWithoutExtension() : juce::String(); }
+    bool cabIsBypassedByCapture() const;
+
+    // ---- UI feedback ----
+    va::Tuner tuner;
+    std::array<std::atomic<float>, dv::kScope> uiScopeIn {}, uiScopeOut {};
+    std::atomic<float> uiInPeak { 0 }, uiOutPeak { 0 }, uiGate { 1 }, uiHeat { 0 }, uiCpu { 0 };
+
+private:
+    void timerCallback() override;    // cab IR rebuilds + latency updates (message thread)
+    void updateCab (bool force);
+    void updateLatency();
+
+    va::CaptureLibrary lib;
+    va::NamSlot ampNam, pedalNam;
+    std::array<dv::Engine, 3> drive;   // Velvet pedals / amps at 4x, 8x, 16x
+    int activeQuality = 1;
+    juce::dsp::Convolution cab;
+    dl::Engine delay;
+    vrev::ReverbEngine reverb;
+    dv::SVF eqBass, eqMid, eqTreble, eqPresence, tightHp;
+    juce::AudioBuffer<float> mono, stereo, wet;
+    std::vector<float> gateGains, cleanCopy;
+    float gateEnv = 0.0f, gateGain = 0.0f; bool gateOpen = false; int gateHold = 0;
+    double sr = 48000.0; int maxBlock = 512; bool prepared = false;
+    juce::String lastCabKey;
+    juce::File userIR;
+    std::atomic<bool> cabReady { false };
+    int currentPreset = 0, lastLatency = -1;
+    float smoothedOut = 1.0f, smoothedIn = 1.0f;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetAmpAudioProcessor)
+};

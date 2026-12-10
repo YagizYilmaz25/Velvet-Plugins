@@ -1,0 +1,18 @@
+Velvet Amp – third-party components
+
+Neural Amp Modeler Core (https://github.com/sdatkinson/NeuralAmpModelerCore)
+  Copyright (c) 2023 Steven Atkinson – MIT License (ThirdParty/NAM/LICENSE-NeuralAmpModelerCore.txt)
+
+AudioDSPTools / ResamplingContainer (https://github.com/sdatkinson/AudioDSPTools)
+  MIT License; contains code from iPlug 2 and Cockos WDL (zlib-style licenses) – ThirdParty/ResamplingContainer
+
+nlohmann/json (https://github.com/nlohmann/json) – Copyright (c) 2013-2026 Niels Lohmann – MIT License
+
+Eigen (https://eigen.tuxfamily.org, source: https://gitlab.com/libeigen/eigen) – Mozilla Public License 2.0
+
+JUCE (https://juce.com) – used under the JUCE license terms
+
+Bundled captures (Captures folder): NAM community captures, GNU GPL v3 – see Captures/COPYING.txt and
+Captures/CREDITS.txt. Source: https://github.com/pelennor2170/NAM_models
+
+ASIO is a registered trademark of Steinberg Media Technologies GmbH.
