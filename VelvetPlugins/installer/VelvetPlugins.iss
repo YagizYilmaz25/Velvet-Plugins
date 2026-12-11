@@ -41,6 +41,9 @@
 #ifndef V_drummer
   #define V_drummer "1.0.0"
 #endif
+#ifndef V_mixdoc
+  #define V_mixdoc "1.0.0"
+#endif
 
 [Setup]
 AppId={{6F1C2B8E-5D7A-4C1B-9E3F-0A7D2C4B9E11}
@@ -81,6 +84,7 @@ Name: "sampler";   Description: "Velvet Sampler";   Types: full custom
 Name: "layer";     Description: "Velvet Layer";     Types: full custom
 Name: "amp";       Description: "Velvet Amp (program + VST3 + 231 amp captures, ~100 MB)"; Types: full custom
 Name: "drummer";   Description: "Velvet Drummer (program: writes a drum part for your song)"; Types: full custom
+Name: "mixdoc";    Description: "Velvet Mix Doktoru (program: checks your mix / master and suggests fixes)"; Types: full custom
 Name: "drive";     Description: "Velvet Drive";     Types: full custom
 Name: "piano";     Description: "Velvet Piano (+ 60 MB piano samples)"; Types: full custom
 
@@ -103,6 +107,8 @@ Source: "..\VelvetAmp\THIRD-PARTY-NOTICES.txt";    DestDir: "{app}"; DestName: "
 Source: "..\VelvetAmp\KURULUM.md";                 DestDir: "{app}"; DestName: "Velvet Amp - Kurulum.txt"; Components: amp; Flags: ignoreversion
 Source: "..\build\VelvetDrummer\VelvetDrummer_artefacts\Release\Velvet Drummer.exe"; DestDir: "{app}"; Components: drummer; Flags: ignoreversion
 Source: "..\VelvetDrummer\KURULUM.md"; DestDir: "{app}"; DestName: "Velvet Drummer - Kurulum.txt"; Components: drummer; Flags: ignoreversion
+Source: "..\build\VelvetMixDoc\VelvetMixDoc_artefacts\Release\Velvet Mix Doktoru.exe"; DestDir: "{app}"; Components: mixdoc; Flags: ignoreversion
+Source: "..\VelvetMixDoc\KURULUM.md"; DestDir: "{app}"; DestName: "Velvet Mix Doktoru - Kurulum.txt"; Components: mixdoc; Flags: ignoreversion
 ; piano sample library (read by the plugin from C:\ProgramData\Velvet Audio\Velvet Piano)
 Source: "..\VelvetPiano\PianoData\*"; DestDir: "{commonappdata}\Velvet Audio\Velvet Piano"; Components: piano; Flags: recursesubdirs ignoreversion
 Source: "license.txt"; DestDir: "{app}"; Flags: ignoreversion
@@ -113,6 +119,7 @@ Name: "desktopicon"; Description: "Velvet Amp masaüstü kısayolu / desktop sho
 [Icons]
 Name: "{group}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"; Components: amp
 Name: "{group}\Velvet Drummer"; Filename: "{app}\Velvet Drummer.exe"; Components: drummer
+Name: "{group}\Velvet Mix Doktoru"; Filename: "{app}\Velvet Mix Doktoru.exe"; Components: mixdoc
 Name: "{autodesktop}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"; Components: amp; Tasks: desktopicon
 
 [Run]
@@ -131,6 +138,7 @@ Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\piano"; ValueType: string;
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\drive"; ValueType: string; ValueName: "Version"; ValueData: "{#V_drive}"; Components: drive; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\amp"; ValueType: string; ValueName: "Version"; ValueData: "{#V_amp}"; Components: amp; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\drummer"; ValueType: string; ValueName: "Version"; ValueData: "{#V_drummer}"; Components: drummer; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\mixdoc"; ValueType: string; ValueName: "Version"; ValueData: "{#V_mixdoc}"; Components: mixdoc; Flags: uninsdeletekey
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Reverb.vst3"

@@ -191,6 +191,24 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
         g.setColour (juce::Colour (0xffff4a3d)); g.fillEllipse (juce::Rectangle<float> (6, 6).withCentre ({ cx, body.getCentreY() + s * 0.02f }));
         g.setColour (c.darker (0.5f)); g.fillEllipse (juce::Rectangle<float> (s * 0.14f, s * 0.14f).withCentre ({ cx, body.getBottom() - s * 0.12f }));
     }
+    else if (id == "mixdoc")
+    {
+        // spectrum bars with a target line and a tick
+        const int nb = 12;
+        for (int k = 0; k < nb; ++k)
+        {
+            const float t = (float) k / (nb - 1);
+            const float h = s * (0.18f + 0.38f * std::exp (-std::pow ((t - 0.25f) * 3.0f, 2.0f)) + 0.12f * std::sin (k * 1.7f) * 0.5f + 0.06f);
+            g.setColour (ink.withAlpha (0.55f + 0.4f * t));
+            g.fillRoundedRectangle (juce::Rectangle<float> (s * 0.05f, h).withPosition (cx - s * 0.62f + k * s * 0.085f, cy + s * 0.3f - h), 2.0f);
+        }
+        juce::Path tgt; tgt.startNewSubPath (cx - s * 0.64f, cy - s * 0.02f); tgt.quadraticTo (cx - s * 0.3f, cy - s * 0.32f, cx + s * 0.4f, cy + s * 0.12f);
+        stroke (tgt, 2.5f, juce::Colour (0xfff2b544));
+        auto ring = juce::Rectangle<float> (s * 0.34f, s * 0.34f).withCentre ({ cx + s * 0.62f, cy - s * 0.12f });
+        g.setColour (ink); g.fillEllipse (ring);
+        juce::Path tick; tick.startNewSubPath (ring.getX() + ring.getWidth() * 0.27f, ring.getCentreY()); tick.lineTo (ring.getX() + ring.getWidth() * 0.45f, ring.getBottom() - ring.getHeight() * 0.28f); tick.lineTo (ring.getRight() - ring.getWidth() * 0.24f, ring.getY() + ring.getHeight() * 0.3f);
+        stroke (tick, 3.0f, c.darker (0.8f));
+    }
     else if (id == "drummer")
     {
         // bass drum front + two sticks + a row of hits
@@ -295,7 +313,8 @@ public:
         g.drawText (p.name, body.removeFromTop (24.0f), juce::Justification::centredLeft);
         g.setFont (juce::FontOptions (11.5f));
         g.setColour (c.brighter (0.3f).withAlpha (0.9f));
-        juce::String meta = p.category == juce::String::fromUTF8 ("Enstrüman") ? juce::String::fromUTF8 ("ENSTRÜMAN") : p.category == "Gitar" ? juce::String::fromUTF8 ("GİTAR") : p.category.toUpperCase();
+        juce::String meta = p.category == juce::String::fromUTF8 ("Enstrüman") ? juce::String::fromUTF8 ("ENSTRÜMAN") : p.category == "Gitar" ? juce::String::fromUTF8 ("GİTAR")
+                          : p.category == juce::String::fromUTF8 ("Araç") ? juce::String::fromUTF8 ("ARAÇ") : p.category.toUpperCase();
         if (p.displaySize() > 0) meta << "   " << hub::formatSize (p.displaySize());
         if (p.latest.isNotEmpty()) meta << "   v" << p.latest;
         g.drawText (meta, body.removeFromTop (18.0f), juce::Justification::centredLeft);

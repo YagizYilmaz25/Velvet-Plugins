@@ -86,7 +86,7 @@ public:
         {
             g.setFont (juce::FontOptions (15.0f));
             g.setColour (juce::Colours::white.withAlpha (0.45f));
-            g.drawText (filter == 5 ? juce::String::fromUTF8 ("Her şey güncel.") : juce::String::fromUTF8 ("Burada henüz bir şey yok."), viewport.getBounds(), juce::Justification::centred);
+            g.drawText (filter == 6 ? juce::String::fromUTF8 ("Her şey güncel.") : juce::String::fromUTF8 ("Burada henüz bir şey yok."), viewport.getBounds(), juce::Justification::centred);
         }
     }
 
@@ -141,8 +141,9 @@ private:
             case 1: return p.category == "Efekt";
             case 2: return p.category == juce::String::fromUTF8 ("Enstrüman");
             case 3: return p.category == "Gitar";
-            case 4: return p.isInstalled();
-            case 5: return p.updateAvailable();
+            case 4: return p.category == juce::String::fromUTF8 ("Araç");
+            case 5: return p.isInstalled();
+            case 6: return p.updateAvailable();
             default: return true;
         }
     }
@@ -159,8 +160,7 @@ private:
             missing += (! p.isInstalled() && ! p.busy()) ? 1 : 0;
         }
         for (int i = 0; i < filters.size(); ++i) filters[i]->setSelected (i == filter);
-        filters[5]->badge = upd;
-        filters[4]->badge = 0;
+        filters[6]->badge = upd;
         installAll.setEnabled (missing > 0 && manifest.ok);
         installAll.setButtonText (missing > 0 ? "Hepsini kur (" + juce::String (missing) + ")" : juce::String ("Hepsi kurulu"));
         updateAll.setEnabled (upd > 0);
@@ -396,7 +396,7 @@ private:
     juce::OwnedArray<hubui::ProductCard> cards;
     juce::Component grid;
     juce::Viewport viewport;
-    const juce::String filterNames[6] = { juce::String::fromUTF8 ("Tümü"), "Efektler", juce::String::fromUTF8 ("Enstrümanlar"), "Gitar", "Kurulu olanlar", juce::String::fromUTF8 ("Güncellemeler") };
+    const juce::String filterNames[7] = { juce::String::fromUTF8 ("Tümü"), "Efektler", juce::String::fromUTF8 ("Enstrümanlar"), "Gitar", juce::String::fromUTF8 ("Araçlar"), "Kurulu olanlar", juce::String::fromUTF8 ("Güncellemeler") };
     juce::OwnedArray<hubui::SideButton> filters;
     hubui::AccentButton installAll { "Hepsini kur" }, hubUpdate { juce::String::fromUTF8 ("Güncelle") };
     hubui::GhostButton updateAll { juce::String::fromUTF8 ("Güncellemeleri kur") }, openVst { juce::String::fromUTF8 ("VST3 klasörünü aç") }, refreshButton { juce::String::fromUTF8 ("YENİLE") };

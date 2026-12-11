@@ -46,6 +46,10 @@
   #define PName "Velvet Drummer"
   #define Dir "VelvetDrummer"
   #define AppOnly
+#elif Prod == "mixdoc"
+  #define PName "Velvet Mix Doktoru"
+  #define Dir "VelvetMixDoc"
+  #define AppOnly
 #else
   #error Unknown product
 #endif
@@ -98,7 +102,7 @@ Source: "..\VelvetAmp\KURULUM.md"; DestDir: "{app}"; DestName: "Velvet Amp - Kur
 #endif
 Source: "license.txt"; DestDir: "{app}"; DestName: "Velvet Audio - Lisans.txt"; Flags: ignoreversion
 
-#if Prod == "amp" || Prod == "drummer"
+#if Prod == "amp" || Prod == "drummer" || Prod == "mixdoc"
 [Icons]
 Name: "{group}\{#PName}"; Filename: "{app}\{#PName}.exe"
 Name: "{autodesktop}\{#PName}"; Filename: "{app}\{#PName}.exe"
