@@ -4,7 +4,7 @@
 
 using namespace vdu;
 
-static juce::String versionString() { return "1.0.0"; }
+static juce::String versionString() { return "1.1.0"; }
 
 //==============================================================================
 class MainComponent : public juce::AudioAppComponent, public juce::FileDragAndDropTarget, private juce::Timer
@@ -48,6 +48,8 @@ public:
         swing.fmt = [] (double v) { return v < 0.02 ? TR ("Türe göre") : juce::String (juce::roundToInt (v * 100)) + " %"; };
         swing.s.setValue (0.0, juce::dontSendNotification);
         for (auto* t : { &introTacet, &endHit }) { addAndMakeVisible (t); t->onClick = [this] { scheduleRegenerate(); }; }
+        addAndMakeVisible (lofiToggle); lofiToggle.setColour (juce::ToggleButton::textColourId, text);
+        lofiToggle.setTooltip (TR ("Önizleme bateri sesine plak tozu: boğuk tizler, hafif çıtırtı. MIDI'yi etkilemez."));
         endHit.setToggleState (true, juce::dontSendNotification);
         for (auto* t : { &introTacet, &endHit }) { t->setColour (juce::ToggleButton::textColourId, text); }
         addAndMakeVisible (variationButton);
@@ -99,6 +101,7 @@ public:
     {
         deviceRate = sampleRate;
         kit.prepare (sampleRate);
+        lofi.prepare (sampleRate);
         for (auto& i : interp) i.reset();
         scratchL.resize (8192); scratchR.resize (8192);
     }
@@ -138,6 +141,7 @@ public:
         {
             std::fill (scratchL.begin(), scratchL.begin() + n, 0.0f); std::fill (scratchR.begin(), scratchR.begin() + n, 0.0f);
             kit.render (*ns, t0, scratchL.data(), scratchR.data(), n, (float) drumVol.getValue() * 0.9f);
+            if (lofiToggle.getToggleState()) lofi.process (scratchL.data(), scratchR.data(), n);
             for (int i = 0; i < n; ++i) { L[i] += scratchL[(size_t) i]; if (R) R[i] += scratchR[(size_t) i]; }
         }
         for (int i = 0; i < n; ++i) { L[i] = std::tanh (L[i]); if (R) R[i] = std::tanh (R[i]); }
@@ -210,10 +214,11 @@ public:
         for (auto* k : { &complexity, &fills, &humanize, &follow, &swing }) k->setBounds (knobs.removeFromLeft (94));
         bp.removeFromLeft (10);
         auto opts = bp.removeFromLeft (190);
-        introTacet.setBounds (opts.removeFromTop (34));
-        endHit.setBounds (opts.removeFromTop (34));
-        opts.removeFromTop (10);
-        variationButton.setBounds (opts.removeFromTop (42));
+        introTacet.setBounds (opts.removeFromTop (30));
+        endHit.setBounds (opts.removeFromTop (30));
+        lofiToggle.setBounds (opts.removeFromTop (30));
+        opts.removeFromTop (6);
+        variationButton.setBounds (opts.removeFromTop (40));
         bp.removeFromLeft (20);
         auto tr = bp.removeFromLeft (260);
         auto tbtn = tr.removeFromTop (52);
@@ -367,6 +372,7 @@ private:
     {
         const bool meterChanges = vdr::genres()[(size_t) g].eighthsPerBar != vdr::genres()[(size_t) genre].eighthsPerBar;
         genre = g;
+        lofiToggle.setToggleState (vdr::genres()[(size_t) g].lofi, juce::dontSendNotification);
         if (meterChanges && song.getNumSamples() > 0) { reanalyse(); return; }
         regenerate();
     }
@@ -468,8 +474,9 @@ private:
                          .getChildFile (juce::File::createLegalFileName (exportName()) + ".wav");
         chooser = std::make_unique<juce::FileChooser> (TR ("Bateri sesini kaydet (WAV)"), start, "*.wav");
         const double len = songLength + 3.0;
+        const bool dusty = lofiToggle.getToggleState();
         chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
-                              [n, len] (const juce::FileChooser& fc)
+                              [n, len, dusty] (const juce::FileChooser& fc)
         {
             auto f = fc.getResult().withFileExtension ("wav");
             if (fc.getResult() == juce::File()) return;
@@ -478,6 +485,7 @@ private:
             juce::AudioBuffer<float> b (2, (int) (len * sr)); b.clear();
             for (int i = 0; i < b.getNumSamples(); i += 4096)
                 k.render (*n, i / sr, b.getWritePointer (0, i), b.getWritePointer (1, i), juce::jmin (4096, b.getNumSamples() - i), 0.8f);
+            if (dusty) { vdr::LofiFx fx; fx.prepare (sr); fx.process (b.getWritePointer (0), b.getWritePointer (1), b.getNumSamples()); }
             for (int c = 0; c < 2; ++c) { auto* d = b.getWritePointer (c); for (int i = 0; i < b.getNumSamples(); ++i) d[i] = std::tanh (d[i]); }
             f.deleteFile();
             std::unique_ptr<juce::OutputStream> os (f.createOutputStream().release());
@@ -528,7 +536,9 @@ private:
     juce::OwnedArray<juce::TextButton> genreButtons;
     Knob complexity { TR ("KARMAŞIKLIK"), 0.5 }, fills { TR ("ATAK / FILL"), 0.6 }, humanize { TR ("İNSAN HİSSİ"), 0.35 },
          follow { TR ("ŞARKIYI TAKİP"), 0.4 }, swing { "SWING", 0.0 };
-    juce::ToggleButton introTacet { TR ("Girişte bateri susmalı") }, endHit { TR ("Bitiş vuruşu") }, soloDrums { TR ("Sadece bateriyi dinle") };
+    juce::ToggleButton introTacet { TR ("Girişte bateri susmalı") }, endHit { TR ("Bitiş vuruşu") }, soloDrums { TR ("Sadece bateriyi dinle") },
+                       lofiToggle { TR ("Plak sesi (lo-fi önizleme)") };
+    vdr::LofiFx lofi;
     juce::TextButton variationButton { TR ("Başka bir varyasyon") }, playButton { TR ("Çal") }, toStartButton { TR ("|<") };
     juce::Slider songVol, drumVol;
     DragMidi dragMidi;

@@ -188,4 +188,39 @@ private:
     uint32_t seed = 12345;
     std::map<int, Shot> shots;
 };
+//==============================================================================
+// "Vinyl" colour for the preview: dull top end, soft tape-like saturation, light crackle.
+class LofiFx
+{
+public:
+    void prepare (double sampleRate) { sr = sampleRate; lpL = lpR = lp2L = lp2R = 0; }
+    void process (float* L, float* R, int n, float amount = 1.0f)
+    {
+        if (amount <= 0.0f) return;
+        const float k = 1.0f - std::exp (-2.0f * 3.14159265f * 4200.0f / (float) sr);
+        const float hpK = 1.0f - std::exp (-2.0f * 3.14159265f * 70.0f / (float) sr);
+        for (int i = 0; i < n; ++i)
+        {
+            float l = L[i], r = R[i];
+            lpL += (l - lpL) * k; lp2L += (lpL - lp2L) * k;
+            lpR += (r - lpR) * k; lp2R += (lpR - lp2R) * k;
+            float wl = std::tanh (lp2L * 1.8f) * 0.62f, wr = std::tanh (lp2R * 1.8f) * 0.62f;
+            hpL += (wl - hpL) * hpK; hpR += (wr - hpR) * hpK;
+            wl -= hpL * 0.6f; wr -= hpR * 0.6f;   // thin the very low end a bit, like a sampled break
+            // crackle: sparse clicks of random size
+            seed = seed * 1664525u + 1013904223u;
+            const float u = (float) (seed >> 8) / 16777216.0f;
+            float c = 0.0f;
+            if (u < 18.0f / (float) sr) { seed = seed * 1664525u + 1013904223u; c = ((float) (seed >> 8) / 16777216.0f - 0.5f) * 0.12f; }
+            hiss = hiss * 0.6f + (((float) ((seed >> 4) & 0xFFFF) / 65536.0f) - 0.5f) * 0.4f;
+            const float n0 = c + hiss * 0.004f;
+            L[i] = l + (wl + n0 - l) * amount;
+            R[i] = r + (wr + n0 - r) * amount;
+        }
+    }
+private:
+    double sr = 48000;
+    float lpL = 0, lpR = 0, lp2L = 0, lp2R = 0, hpL = 0, hpR = 0, hiss = 0;
+    uint32_t seed = 991;
+};
 } // namespace vdr

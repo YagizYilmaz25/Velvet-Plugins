@@ -58,6 +58,9 @@ struct Genre
     int crashPitch = Crash;
     bool jazzComping = false;     // random snare/kick comping instead of fixed backbeat
     bool kickFollow = true;       // "follow the song" allowed
+    float layBackMs = 0.0f;       // snare/clap played this much behind the grid (hats half of it)
+    int velOffset = 0;            // softer / harder overall
+    bool lofi = false;            // preview kit sounds dusty (vinyl) by default
 };
 
 inline const std::vector<Genre>& genres()
@@ -148,6 +151,22 @@ inline const std::vector<Genre>& genres()
             G.bigFills = { { { { Snare, "........x.x.xxxx" }, { HatClosed, "........3333...." } }, 2 } };
             v.push_back (G);
         }
+        // ------------------------------------------------------------------ Trip-Hop (Bristol: slow, laid back, sparse, dusty)
+        {
+            Genre G { "Trip-Hop", "Hip-hop", 8, 0.0f, 0.3f };
+            G.layBackMs = 22.0f; G.velOffset = -14; G.lofi = true;
+            G.lvl[0] = { { { { HatClosed, "x...x...x...x..." }, { Kick, "x..............." } } } };
+            G.lvl[1] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.........x....." }, { Snare, "....x.......x..." } } } };
+            G.lvl[2] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x......x..x....." }, { Snare, "....X..g....X..." } } },
+                         { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.........x..x.." }, { Snare, "....X.......X.g." } } } };
+            G.lvl[3] = { { { { HatClosed, "x.xgx.xgx.xgx.xo" }, { Kick, "x......x..x....." }, { Snare, "....X..g.g..X..." }, { Shaker, "..x...x...x...x." } } },
+                         { { { HatClosed, "x.xgx.xgx.xgx.xg" }, { Kick, "x.x.......x..x.." }, { Snare, "....X..g....X.g." }, { Shaker, "..x...x...x...x." } } } };
+            G.smallFills = { { { { Snare, "............g.gx" } }, 1 },
+                             { { { Snare, "..............gX" }, { Kick, "............x..." } }, 1 } };
+            G.bigFills = { { { { Snare, "........g...x.gX" }, { TomFloor, "..........x....." }, { Kick, "........x......." } }, 2 } };
+            G.crashPitch = Crash;
+            v.push_back (G);
+        }
         // ------------------------------------------------------------------ Funk
         {
             Genre G { "Funk", "Funk / Latin / Türk", 8, 0.0f, 0.2f };
@@ -213,6 +232,7 @@ public:
         const int steps = A.eighthsPerBar * 2;
         const float sw8 = o.swing >= 0 ? o.swing : G.swing8;
         const float sw16 = o.swing >= 0 ? o.swing * 0.6f : G.swing16;
+        layBack = G.layBackMs; velOffset = G.velOffset;
 
         for (size_t si = 0; si < A.sections.size(); ++si)
         {
@@ -269,7 +289,9 @@ public:
                 if (G.kickFollow && o.follow > 0.01f && level >= 1) followKick (A, bar, steps, fillFromStep, o, sw8, sw16);
 
                 // section start: crash + kick (not on the very first bar of a quiet intro)
-                if (b == 0 && (level >= 2 || (si > 0 && S.label == "Chorus")))
+                const bool wantCrash = G.lofi ? (si > 0 && S.label == "Chorus")              // understated styles: only into a chorus
+                                              : (level >= 2 || (si > 0 && S.label == "Chorus"));
+                if (b == 0 && wantCrash)
                 {
                     removeAt (bar, 0.0f, { HatClosed, HatOpen, Ride });
                     add (A, bar, 0, G.crashPitch, 112, o, sw8, sw16, steps);
@@ -322,10 +344,12 @@ private:
     {
         const double s = swung (step, sw8, sw16);
         double t = A.stepTime (bar, s);
-        const bool cymbal = pitch == HatClosed || pitch == HatOpen || pitch == Ride || pitch == HatPedal;
+        const bool cymbal = pitch == HatClosed || pitch == HatOpen || pitch == Ride || pitch == HatPedal || pitch == Shaker;
         t += gauss() * o.humanize * (cymbal ? 0.004 : 0.007);
-        if (pitch == Kick || pitch == Snare) t += 0.0;
-        int v = vel + (int) std::lround (gauss() * o.humanize * 9.0);
+        // "laid back": the backbeat sits behind the grid, hats a little less
+        if (pitch == Snare || pitch == Clap || pitch == SideStick) t += layBack * 0.001;
+        else if (cymbal) t += layBack * 0.0005;
+        int v = vel + velOffset + (int) std::lround (gauss() * o.humanize * 9.0);
         notes.push_back ({ std::max (0.0, t), pitch, std::clamp (v, 1, 127), pitch == Crash || pitch == Crash2 ? 1.2 : 0.1, bar, (float) step });
     }
 
@@ -427,6 +451,8 @@ private:
 
     std::vector<Note> notes;
     std::mt19937 rng;
+    float layBack = 0.0f;
+    int velOffset = 0;
 };
 
 //==============================================================================

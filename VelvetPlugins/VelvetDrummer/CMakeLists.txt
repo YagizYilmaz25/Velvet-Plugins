@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetDrummer VERSION 1.0.0)
+project(VelvetDrummer VERSION 1.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,7 +16,7 @@ FetchContent_MakeAvailable(JUCE)
 juce_add_gui_app(VelvetDrummer
     PRODUCT_NAME  "Velvet Drummer"
     COMPANY_NAME  "Velvet Audio"
-    VERSION       1.0.0)
+    VERSION       1.1.0)
 
 target_sources(VelvetDrummer PRIVATE Source/Main.cpp)
 
