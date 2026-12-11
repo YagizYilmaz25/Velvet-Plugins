@@ -71,7 +71,7 @@ jobs:
   # put [mac] in the commit message, or start the workflow by hand (Actions > Run workflow).
   mac:
     if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[mac]') }}
-    runs-on: macos-14
+    runs-on: macos-15
     defaults:
       run:
         working-directory: VelvetPlugins
