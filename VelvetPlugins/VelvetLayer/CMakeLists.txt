@@ -1,6 +1,15 @@
 cmake_minimum_required(VERSION 3.22)
 project(VelvetLayer VERSION 1.0.0)
 
+# AU only exists on macOS
+if (NOT DEFINED VELVET_FORMATS)
+    if (APPLE)
+        set(VELVET_FORMATS VST3 AU Standalone)
+    else()
+        set(VELVET_FORMATS VST3 Standalone)
+    endif()
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -17,8 +26,11 @@ juce_add_plugin(VelvetLayer
     COMPANY_NAME              "Velvet"
     PLUGIN_MANUFACTURER_CODE  Vlvt
     PLUGIN_CODE               Vly1
-    FORMATS                   VST3 Standalone
+    FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Layer"
+    BUNDLE_ID                 com.velvetaudio.velvetlayer
+    MICROPHONE_PERMISSION_ENABLED TRUE
+    MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."
     IS_SYNTH                  FALSE
     NEEDS_MIDI_INPUT          FALSE
     NEEDS_MIDI_OUTPUT         FALSE

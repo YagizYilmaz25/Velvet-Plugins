@@ -279,6 +279,7 @@ private:
     }
 
     hub::Product* find (const juce::String& id) { for (auto& p : products) if (p.id == id) return &p; return nullptr; }
+    static juce::String vst3Of (const juce::String& id) { for (auto& p : hub::catalogue()) if (p.id == id) return p.vst3; return {}; }
 
     void setState (const juce::String& id, hub::Product::State s, const juce::String& msg = {})
     {
@@ -314,12 +315,17 @@ private:
                 if (j.uninstall)
                 {
                     hub::Product tmp; tmp.id = j.id;
+                    tmp.vst3 = vst3Of (j.id);
                     auto un = hub::uninstallCommand (tmp);
-                   #if ! JUCE_WINDOWS
+                   #if ! JUCE_WINDOWS && ! JUCE_MAC
                     un = "/bin/true";
                    #endif
                     if (un.isEmpty()) { setState (j.id, hub::Product::State::failed, juce::String::fromUTF8 ("Bu kopya Velvet Plugins Setup ile kurulmuş; Windows Ayarlar > Uygulamalar'dan kaldır")); continue; }
+                   #if JUCE_MAC
+                    cmds.push_back ({ j.id, "/bin/sh", "-c " + hub::shellQuote (un) });
+                   #else
                     cmds.push_back ({ j.id, un, juce::String ("/VERYSILENT /SUPPRESSMSGBOXES /NORESTART") + kUninstallTag });
+                   #endif
                     setState (j.id, hub::Product::State::uninstalling);
                     continue;
                 }
@@ -335,7 +341,11 @@ private:
                 }
                 j.progress->store (1.0f);
                 hub::Product tmp; tmp.latest = j.version;
+               #if JUCE_MAC
+                cmds.push_back ({ j.id, "/usr/sbin/installer", hub::installerArgs (tmp, dest) });
+               #else
                 cmds.push_back ({ j.id, dest.getFullPathName(), hub::installerArgs (tmp) });
+               #endif
                 setState (j.id, hub::Product::State::installing);
             }
             if (cmds.empty()) continue;
@@ -369,13 +379,21 @@ private:
         hubThread = std::make_unique<FnThread> ("hubupdate", [safe, url, this]
         {
             std::atomic<float> prog { 0.0f };
+           #if JUCE_MAC
+            auto dest = hub::downloadDir().getChildFile ("Velvet-Hub-mac.pkg");
+           #else
             auto dest = hub::downloadDir().getChildFile ("Velvet-Hub-Setup.exe");
+           #endif
             const auto err = hub::download (url, dest, prog, cancel);
             juce::MessageManager::callAsync ([safe, err, dest]
             {
                 if (safe == nullptr) return;
                 if (err.isNotEmpty()) { safe->hubUpdate.setEnabled (true); safe->hubUpdate.setButtonText (juce::String::fromUTF8 ("Güncelleme indirilemedi, tekrar dene")); return; }
+               #if JUCE_MAC
+                dest.startAsProcess();   // opens macOS Installer
+               #else
                 dest.startAsProcess ("/SILENT /SP- /CLOSEAPPLICATIONS");
+               #endif
                 juce::JUCEApplication::quit();
             });
         });

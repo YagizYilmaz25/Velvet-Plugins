@@ -21,7 +21,7 @@ inline juce::String manifestUrl()
     const auto env = juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_MANIFEST", {});
     return env.isNotEmpty() ? env : juce::String ("https://github.com/YagizYilmaz25/Velvet-Audio/releases/latest/download/manifest.json");
 }
-inline juce::String hubVersion() { return "1.2.0"; }
+inline juce::String hubVersion() { return "1.3.0"; }
 
 //==============================================================================
 inline int compareVersions (const juce::String& a, const juce::String& b)
@@ -74,7 +74,7 @@ inline std::vector<Product> catalogue()
     auto mb = [] (int n) { return (juce::int64) n * 1024 * 1024; };
     return {
         { "amp",       "Velvet Amp",       "Gitar",      juce::String::fromUTF8 ("Amfi programı: 231 gerçek amfi ve pedal kaydı (NAM), BassPick bas amfisi, pedalbord, kabin, ASIO ile canlı çalma."), "Velvet Amp.vst3",       0xfff2b544, mb (110) },
-        { "mixdoc",    "Velvet Mix Doktoru", juce::String::fromUTF8 ("Araç"), juce::String::fromUTF8 ("Şarkını dinler, mix ve master eksiklerini bulur, nasıl düzelteceğini anlatır: LUFS, frekans, stereo, referans."), "", 0xff6fd0ff, mb (8) },
+        { "mixdoc",    "Velvet Lens",        juce::String::fromUTF8 ("Araç"), juce::String::fromUTF8 ("Şarkını dinler, mix ve master eksiklerini bulur, nasıl düzelteceğini anlatır: LUFS, frekans, stereo, referans."), "", 0xff6fd0ff, mb (8) },
         { "drummer",   "Velvet Drummer",   juce::String::fromUTF8 ("Araç"), juce::String::fromUTF8 ("Şarkını dinler, seçtiğin türde bateri yazar (MIDI): jazz, pop, rock, trap, funk, roman..."), "", 0xffff7a8a, mb (8) },
         { "drive",     "Velvet Drive",     "Gitar",      juce::String::fromUTF8 ("Overdrive / distortion / fuzz pedalı, tüplü amfi ve kabin. Tek eklentide gitar sesi."),            "Velvet Drive.vst3",     0xffd9822b, mb (6) },
         { "piano",     "Velvet Piano",     juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Grand, duvar piyanosu, soft ve lo-fi piyano. Gerçek piyano örnekleri."),                           "Velvet Piano.vst3",     0xffe8e1d0, mb (70) },
@@ -96,12 +96,26 @@ inline juce::File vst3Folder()
 {
    #if JUCE_WINDOWS
     return juce::File (juce::SystemStats::getEnvironmentVariable ("CommonProgramW6432", "C:\\Program Files\\Common Files")).getChildFile ("VST3");
+   #elif JUCE_MAC
+    return juce::File ("/Library/Audio/Plug-Ins/VST3");
    #else
     return juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile (".vst3");
    #endif
 }
 
 inline juce::String appIdFor (const juce::String& id) { return "VelvetAudio." + id; }
+
+// macOS: where the .pkg of each product puts things
+inline juce::File macVersionFile (const juce::String& id) { return juce::File ("/Library/Application Support/Velvet Audio/Products").getChildFile (id + ".version"); }
+inline juce::String macAppName (const juce::String& id)
+{
+    if (id == "amp") return "Velvet Amp";
+    if (id == "drummer") return "Velvet Drummer";
+    if (id == "mixdoc") return "Velvet Lens";
+    if (id == "hub") return "Velvet Hub";
+    return {};
+}
+inline juce::String shellQuote (const juce::String& s) { return "'" + s.replace ("'", "'\\''") + "'"; }
 
 inline void detectInstalled (Product& p)
 {
@@ -110,6 +124,12 @@ inline void detectInstalled (Product& p)
     p.installed = juce::WindowsRegistry::getValue (key, {});
     const juce::String un = "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + appIdFor (p.id) + "_is1\\UninstallString";
     p.hasUninstaller = juce::WindowsRegistry::getValue (un, {}).isNotEmpty();
+   #elif JUCE_MAC
+    // every Velvet .pkg writes /Library/Application Support/Velvet Audio/Products/<id>.version
+    const auto vf = macVersionFile (p.id);
+    p.installed = vf.existsAsFile() ? vf.loadFileAsString().trim() : juce::String();
+    p.hasUninstaller = vf.existsAsFile();
+    if (p.installed.isEmpty() && macAppName (p.id).isNotEmpty() && juce::File ("/Applications").getChildFile (macAppName (p.id) + ".app").exists()) p.installed = "?";
    #else
     // development builds: a JSON file stands in for the registry
     p.installed = {};
@@ -126,6 +146,22 @@ inline juce::String uninstallCommand (const Product& p)
 {
    #if JUCE_WINDOWS
     return juce::WindowsRegistry::getValue ("HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + appIdFor (p.id) + "_is1\\UninstallString", {}).unquoted();
+   #elif JUCE_MAC
+    // a shell command (run as admin) that removes everything the product's .pkg installed
+    juce::StringArray paths;
+    if (p.vst3.isNotEmpty())
+    {
+        paths.add ("/Library/Audio/Plug-Ins/VST3/" + p.vst3);
+        paths.add ("/Library/Audio/Plug-Ins/Components/" + p.vst3.upToLastOccurrenceOf (".vst3", false, false) + ".component");
+    }
+    if (macAppName (p.id).isNotEmpty()) paths.add ("/Applications/" + macAppName (p.id) + ".app");
+    if (p.id == "piano") paths.add ("/Library/Velvet Audio/Velvet Piano");
+    if (p.id == "amp") paths.add ("/Library/Velvet Audio/Velvet Amp");
+    paths.add (macVersionFile (p.id).getFullPathName());
+    juce::String cmd = "rm -rf";
+    for (auto& s : paths) cmd << " " << shellQuote (s);
+    cmd << "; pkgutil --forget com.velvetaudio." << p.id << " >/dev/null 2>&1; true";
+    return cmd;
    #else
     juce::ignoreUnused (p);
     return {};
@@ -137,7 +173,7 @@ struct Manifest
 {
     bool ok = false;
     juce::String error, release, hubLatest, hubUrl;
-    struct Entry { juce::String version, url, sha256; juce::int64 size = 0; };
+    struct Entry { juce::String version, url, sha256; juce::int64 size = 0; };   // for this platform
     std::map<juce::String, Entry> entries;
 
     static Manifest parse (const juce::String& text)
@@ -147,12 +183,30 @@ struct Manifest
         auto* o = v.getDynamicObject();
         if (o == nullptr) { m.error = juce::String::fromUTF8 ("manifest okunamadı"); return m; }
         m.release = o->getProperty ("release").toString();
-        if (auto* h = o->getProperty ("hub").getDynamicObject()) { m.hubLatest = h->getProperty ("version").toString(); m.hubUrl = h->getProperty ("url").toString(); }
+        if (auto* h = o->getProperty ("hub").getDynamicObject())
+        {
+            m.hubLatest = h->getProperty ("version").toString();
+           #if JUCE_MAC
+            m.hubUrl = h->getProperty ("macUrl").toString();
+           #else
+            m.hubUrl = h->getProperty ("url").toString();
+           #endif
+        }
         if (auto* arr = o->getProperty ("products").getArray())
             for (auto& e : *arr)
                 if (auto* po = e.getDynamicObject())
+                {
+                   #if JUCE_MAC
+                    // macOS: the "mac" object holds the .pkg (missing = no Mac build of that product yet)
+                    auto* mo = po->getProperty ("mac").getDynamicObject();
+                    if (mo == nullptr) continue;
+                    m.entries[po->getProperty ("id").toString()] = { mo->getProperty ("version").toString(), mo->getProperty ("url").toString(),
+                                                                       mo->getProperty ("sha256").toString().toLowerCase(), (juce::int64) mo->getProperty ("size") };
+                   #else
                     m.entries[po->getProperty ("id").toString()] = { po->getProperty ("version").toString(), po->getProperty ("url").toString(),
                                                                        po->getProperty ("sha256").toString().toLowerCase(), (juce::int64) po->getProperty ("size") };
+                   #endif
+                }
         m.ok = ! m.entries.empty();
         if (! m.ok) m.error = juce::String::fromUTF8 ("manifest boş");
         return m;
@@ -241,6 +295,19 @@ struct ElevatedBatch
         }
         WaitForSingleObject (sei.hProcess, INFINITE);
         CloseHandle (sei.hProcess);
+       #elif JUCE_MAC
+        // one shell script for the whole batch, run once with administrator rights (one password prompt)
+        auto script = dir.getChildFile ("batch.sh");
+        juce::String sh = "#!/bin/sh\n";
+        for (auto& c : cmds)
+            sh << shellQuote (c.exe) << " " << c.args << " >/dev/null 2>&1; echo \"" << c.id << "\t$?\" >> " << shellQuote (resFile.getFullPathName()) << "\n";
+        sh << "killall -9 AudioComponentRegistrar >/dev/null 2>&1; true\n";
+        script.replaceWithText (sh);
+        juce::ChildProcess cp;
+        const juce::String apple = "do shell script \"/bin/sh " + shellQuote (script.getFullPathName()).replace ("\"", "\\\"") + "\" with administrator privileges";
+        if (! cp.start (juce::StringArray { "/usr/bin/osascript", "-e", apple })) { error = juce::String::fromUTF8 ("kurulum başlatılamadı"); return result; }
+        cp.waitForProcessToFinish (-1);
+        if (! resFile.existsAsFile()) { error = juce::String::fromUTF8 ("yönetici izni verilmedi"); return result; }
        #else
         runBatchFile (listFile, resFile);   // development: no elevation
        #endif
@@ -291,9 +358,12 @@ struct ElevatedBatch
     }
 };
 
-inline juce::String installerArgs (const Product& p)
+inline juce::String installerArgs (const Product& p, const juce::File& pkg = {})
 {
-    juce::ignoreUnused (p);
+    juce::ignoreUnused (p, pkg);
+   #if JUCE_MAC
+    return "-pkg " + shellQuote (pkg.getFullPathName()) + " -target /";
+   #endif
     return "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CLOSEAPPLICATIONS"
          #if ! JUCE_WINDOWS
            + juce::String (" VER=") + p.latest

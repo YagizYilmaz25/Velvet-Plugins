@@ -15,6 +15,7 @@ FetchContent_MakeAvailable(JUCE)
 
 juce_add_gui_app(VelvetDrummer
     PRODUCT_NAME  "Velvet Drummer"
+    BUNDLE_ID     com.velvetaudio.velvetdrummer
     COMPANY_NAME  "Velvet Audio"
     VERSION       1.1.0)
 

@@ -1,10 +1,10 @@
-// Velvet Mix Doktoru – listens to a finished mix or master and says what to fix.
+// Velvet Lens – listens to a finished mix or master and says what to fix.
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Views.h"
 
 using namespace vmu;
 
-static juce::String versionString() { return "1.0.0"; }
+static juce::String versionString() { return "1.1.0"; }
 
 //==============================================================================
 class MainComponent : public juce::AudioAppComponent, public juce::FileDragAndDropTarget, private juce::Timer
@@ -133,7 +133,7 @@ public:
         auto head = getLocalBounds().reduced (24, 0).removeFromTop (70);
         juce::AttributedString t;
         t.append ("VELVET ", juce::FontOptions (28.0f, juce::Font::bold), accent);
-        t.append ("MIX DOKTORU", juce::FontOptions (28.0f), text);
+        t.append ("LENS", juce::FontOptions (28.0f), text);
         t.draw (g, head.removeFromLeft (420).toFloat().withTrimmedTop (10));
         g.setColour (dim); g.setFont (juce::FontOptions (14.0f));
         juce::String line2 = mine.loaded ? mine.name : TR ("Şarkını dinler, eksiklerini söyler, nasıl düzelteceğini anlatır.");
@@ -213,7 +213,7 @@ public:
         load (juce::File (ok[0]), mine.loaded && x > getWidth() * 2 / 3);
     }
 
-   #ifdef VELVET_MIXDOC_RENDER
+   #ifdef VELVET_LENS_RENDER
     void testLoad (const juce::File& f, bool asRef) { load (f, asRef); }
     bool testBusy() const { return (workerMine && workerMine->isThreadRunning()) || (workerRef && workerRef->isThreadRunning()); }
     void testGenre (int g) { genreButtons[g]->setToggleState (true, juce::sendNotification); }
@@ -243,8 +243,8 @@ private:
     void load (const juce::File& f, bool asRef)
     {
         std::unique_ptr<juce::AudioFormatReader> rd (formats.createReaderFor (f));
-        if (rd == nullptr) { juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet Mix Doktoru", TR ("Bu dosya açılamadı.")); return; }
-        if (rd->lengthInSamples > (juce::int64) rd->sampleRate * 60 * 20) { juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet Mix Doktoru", TR ("Şarkı 20 dakikadan uzun olamaz.")); return; }
+        if (rd == nullptr) { juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet Lens", TR ("Bu dosya açılamadı.")); return; }
+        if (rd->lengthInSamples > (juce::int64) rd->sampleRate * 60 * 20) { juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet Lens", TR ("Şarkı 20 dakikadan uzun olamaz.")); return; }
         auto& W = asRef ? workerRef : workerMine;
         if (W && W->isThreadRunning()) return;
         juce::AudioBuffer<float> b (2, (int) rd->lengthInSamples);
@@ -342,7 +342,7 @@ private:
     {
         if (! mine.measured) return;
         juce::String txt;
-        txt << "Velvet Mix Doktoru " << versionString() << "\n" << mine.name << "\n";
+        txt << "Velvet Lens " << versionString() << "\n" << mine.name << "\n";
         txt << TR ("Tür: ") << TR (vmd::genreTargets()[(size_t) genre].name) << "   " << TR ("Puan: ") << report.score << "/100\n";
         txt << juce::String (mine.M.integratedLufs, 1) << " LUFS, true peak " << juce::String (mine.M.truePeakDb, 1) << " dBTP, PLR " << juce::String (mine.M.plr, 1) << " dB, LRA " << juce::String (mine.M.lra, 1) << " LU\n";
         if (ref.measured) txt << TR ("Referans: ") << ref.name << " (" << juce::String (ref.M.integratedLufs, 1) << " LUFS)\n";
@@ -354,7 +354,7 @@ private:
             txt << "\n";
         }
         auto start = (mine.file.existsAsFile() ? mine.file.getParentDirectory() : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory))
-                         .getChildFile (juce::File::createLegalFileName (mine.name + TR (" - Mix Doktoru raporu.txt")));
+                         .getChildFile (juce::File::createLegalFileName (mine.name + TR (" - Velvet Lens raporu.txt")));
         chooser = std::make_unique<juce::FileChooser> (TR ("Raporu kaydet"), start, "*.txt");
         chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
                               [txt] (const juce::FileChooser& fc) { auto f = fc.getResult(); if (f != juce::File()) f.withFileExtension ("txt").replaceWithText (txt, false, false, "\r\n"); });
@@ -414,10 +414,10 @@ private:
 };
 
 //==============================================================================
-class VelvetMixDocApplication : public juce::JUCEApplication
+class VelvetLensApplication : public juce::JUCEApplication
 {
 public:
-    const juce::String getApplicationName() override { return "Velvet Mix Doktoru"; }
+    const juce::String getApplicationName() override { return "Velvet Lens"; }
     const juce::String getApplicationVersion() override { return versionString(); }
     bool moreThanOneInstanceAllowed() override { return true; }
     void initialise (const juce::String&) override { window = std::make_unique<Window>(); }
@@ -425,7 +425,7 @@ public:
     void systemRequestedQuit() override { quit(); }
     struct Window : juce::DocumentWindow
     {
-        Window() : juce::DocumentWindow ("Velvet Mix Doktoru", bg, juce::DocumentWindow::allButtons)
+        Window() : juce::DocumentWindow ("Velvet Lens", bg, juce::DocumentWindow::allButtons)
         {
             setUsingNativeTitleBar (true);
             setContentOwned (new MainComponent(), true);
@@ -439,8 +439,8 @@ public:
     std::unique_ptr<Window> window;
 };
 
-#ifdef VELVET_MIXDOC_RENDER
-#include VELVET_MIXDOC_RENDER
+#ifdef VELVET_LENS_RENDER
+#include VELVET_LENS_RENDER
 #else
-START_JUCE_APPLICATION (VelvetMixDocApplication)
+START_JUCE_APPLICATION (VelvetLensApplication)
 #endif

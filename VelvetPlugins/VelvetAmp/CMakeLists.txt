@@ -1,6 +1,15 @@
 cmake_minimum_required(VERSION 3.22)
 project(VelvetAmp VERSION 1.0.0)
 
+# AU only exists on macOS
+if (NOT DEFINED VELVET_FORMATS)
+    if (APPLE)
+        set(VELVET_FORMATS VST3 AU Standalone)
+    else()
+        set(VELVET_FORMATS VST3 Standalone)
+    endif()
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -30,8 +39,11 @@ juce_add_plugin(VelvetAmp
     COMPANY_NAME              "Velvet"
     PLUGIN_MANUFACTURER_CODE  Vlvt
     PLUGIN_CODE               Vam1
-    FORMATS                   VST3 Standalone
+    FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Amp"
+    BUNDLE_ID                 com.velvetaudio.velvetamp
+    MICROPHONE_PERMISSION_ENABLED TRUE
+    MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."
     IS_SYNTH                  FALSE
     NEEDS_MIDI_INPUT          FALSE
     NEEDS_MIDI_OUTPUT         FALSE
@@ -82,7 +94,12 @@ endif()
 if (MSVC)
     target_compile_options(VelvetAmp PRIVATE /utf-8 /bigobj /arch:AVX2)
 else()
-    target_compile_options(VelvetAmp PRIVATE -mavx2 -mfma)
+    if (APPLE)
+        # universal binary: AVX2/FMA only for the Intel slice (Apple Silicon uses NEON)
+        target_compile_options(VelvetAmp PRIVATE "SHELL:-Xarch_x86_64 -mavx2" "SHELL:-Xarch_x86_64 -mfma")
+    else()
+        target_compile_options(VelvetAmp PRIVATE -mavx2 -mfma)
+    endif()
 endif()
 
 target_link_libraries(VelvetAmp

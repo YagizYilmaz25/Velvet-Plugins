@@ -47,8 +47,8 @@
   #define Dir "VelvetDrummer"
   #define AppOnly
 #elif Prod == "mixdoc"
-  #define PName "Velvet Mix Doktoru"
-  #define Dir "VelvetMixDoc"
+  #define PName "Velvet Lens"
+  #define Dir "VelvetLens"
   #define AppOnly
 #else
   #error Unknown product
@@ -110,6 +110,15 @@ Name: "{autodesktop}\{#PName}"; Filename: "{app}\{#PName}.exe"
 
 [Registry]
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\{#Prod}"; ValueType: string; ValueName: "Version"; ValueData: "{#PVer}"; Flags: uninsdeletekey
+
+#if Prod == "mixdoc"
+[InstallDelete]
+; the tool was called "Velvet Mix Doktoru" before 1.1.0
+Type: files; Name: "{app}\Velvet Mix Doktoru.exe"
+Type: files; Name: "{app}\Velvet Mix Doktoru - Kurulum.txt"
+Type: files; Name: "{group}\Velvet Mix Doktoru.lnk"
+Type: files; Name: "{autodesktop}\Velvet Mix Doktoru.lnk"
+#endif
 
 [UninstallDelete]
 #ifndef AppOnly

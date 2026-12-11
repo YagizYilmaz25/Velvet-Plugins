@@ -15,6 +15,7 @@ FetchContent_MakeAvailable(JUCE)
 
 juce_add_gui_app(VelvetHub
     PRODUCT_NAME  "Velvet Hub"
+    BUNDLE_ID     com.velvetaudio.velvethub
     COMPANY_NAME  "Velvet Audio"
     VERSION       1.0.0)
 

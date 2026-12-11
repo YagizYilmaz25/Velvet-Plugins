@@ -1,5 +1,5 @@
 #pragma once
-// Velvet Mix Doktoru – objective measurements of a stereo mix (plain C++17).
+// Velvet Lens – objective measurements of a stereo mix (plain C++17).
 // Loudness follows ITU-R BS.1770-4 / EBU R128 (K-weighting, gating, LRA); true peak with 4x oversampling.
 
 #include "Analysis.h"

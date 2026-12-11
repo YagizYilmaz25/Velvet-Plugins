@@ -1,5 +1,5 @@
 #pragma once
-// Velvet Mix Doktoru – turns measurements into findings with plain-language fixes (Turkish, UTF-8).
+// Velvet Lens – turns measurements into findings with plain-language fixes (Turkish, UTF-8).
 
 #include "Measure.h"
 #include <sstream>

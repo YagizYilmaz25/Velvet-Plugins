@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetMixDoc VERSION 1.0.0)
+project(VelvetLens VERSION 1.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,27 +13,28 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
-juce_add_gui_app(VelvetMixDoc
-    PRODUCT_NAME  "Velvet Mix Doktoru"
+juce_add_gui_app(VelvetLens
+    PRODUCT_NAME  "Velvet Lens"
+    BUNDLE_ID     com.velvetaudio.velvetlens
     COMPANY_NAME  "Velvet Audio"
-    VERSION       1.0.0)
+    VERSION       1.1.0)
 
-target_sources(VelvetMixDoc PRIVATE Source/Main.cpp)
+target_sources(VelvetLens PRIVATE Source/Main.cpp)
 
-target_compile_definitions(VelvetMixDoc PRIVATE
+target_compile_definitions(VelvetLens PRIVATE
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_USE_MP3AUDIOFORMAT=1
-    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:VelvetMixDoc,JUCE_PRODUCT_NAME>"
-    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:VelvetMixDoc,JUCE_VERSION>"
+    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:VelvetLens,JUCE_PRODUCT_NAME>"
+    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:VelvetLens,JUCE_VERSION>"
     NOMINMAX
     _USE_MATH_DEFINES)
 
 if (MSVC)
-    target_compile_options(VelvetMixDoc PRIVATE /utf-8 /bigobj)
+    target_compile_options(VelvetLens PRIVATE /utf-8 /bigobj)
 endif()
 
-target_link_libraries(VelvetMixDoc PRIVATE
+target_link_libraries(VelvetLens PRIVATE
     juce::juce_audio_utils
     juce::juce_recommended_config_flags
     juce::juce_recommended_lto_flags

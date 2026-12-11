@@ -1,4 +1,10 @@
 cmake_minimum_required(VERSION 3.22)
+
+# macOS: one universal build (Apple Silicon + Intel), runs on 10.15 Catalina and later
+if (APPLE)
+    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "" FORCE)
+endif()
 project(VelvetPlugins VERSION 1.0.0)
 
 # Builds all ten Velvet plugins in one go. JUCE is downloaded once
@@ -17,4 +23,4 @@ add_subdirectory(VelvetDrive)
 add_subdirectory(VelvetAmp)
 add_subdirectory(VelvetHub)
 add_subdirectory(VelvetDrummer)
-add_subdirectory(VelvetMixDoc)
+add_subdirectory(VelvetLens)

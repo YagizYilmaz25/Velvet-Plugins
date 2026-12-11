@@ -1,5 +1,5 @@
 #pragma once
-// Velvet Mix Doktoru – look and widgets: score, numbers, spectrum / loudness / stereo plots, finding cards.
+// Velvet Lens – look and widgets: score, numbers, spectrum / loudness / stereo plots, finding cards.
 
 #include <juce_gui_extra/juce_gui_extra.h>
 #include "Advice.h"

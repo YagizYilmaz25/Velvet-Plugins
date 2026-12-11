@@ -1,4 +1,4 @@
-# Velvet Mix Doktoru
+# Velvet Lens
 
 Şarkını (mix ya da master) dinler, eksiklerini bulur ve nasıl düzelteceğini anlatır.
 
