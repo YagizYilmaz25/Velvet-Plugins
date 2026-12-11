@@ -43,8 +43,10 @@ make_component_plist() {
   /usr/libexec/PlistBuddy -c "Print" "$plist" >/dev/null 2>&1 || return 0
   local i=0
   while /usr/libexec/PlistBuddy -c "Print :$i" "$plist" >/dev/null 2>&1; do
-    /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$plist" || true
-    /usr/libexec/PlistBuddy -c "Set :$i:BundleOverwriteAction upgrade" "$plist" || true
+    /usr/libexec/PlistBuddy -c "Delete :$i:BundleIsRelocatable" "$plist" >/dev/null 2>&1 || true
+    /usr/libexec/PlistBuddy -c "Add :$i:BundleIsRelocatable bool false" "$plist"
+    /usr/libexec/PlistBuddy -c "Delete :$i:BundleOverwriteAction" "$plist" >/dev/null 2>&1 || true
+    /usr/libexec/PlistBuddy -c "Add :$i:BundleOverwriteAction string upgrade" "$plist"
     i=$((i+1))
   done
 }
@@ -58,6 +60,7 @@ build_pkg() {   # id version root outfile
   local id="$1" v="$2" root="$3" out="$4"
   local plist="$WORK/$id.plist"
   make_component_plist "$root" "$plist"
+  echo "    relocatable: $(/usr/libexec/PlistBuddy -c "Print :0:BundleIsRelocatable" "$plist")"
   pkgbuild --root "$root" --component-plist "$plist" --identifier "com.velvetaudio.$id" \
            --version "$v" --install-location / --ownership recommended "$out" >/dev/null
   echo "  $(basename "$out")  ($(du -h "$out" | cut -f1))"
