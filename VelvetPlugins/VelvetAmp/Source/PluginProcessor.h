@@ -11,6 +11,7 @@
 #include "NamSlot.h"
 #include "CaptureLibrary.h"
 #include "Tuner.h"
+#include "UserSetups.h"
 
 class VelvetAmpAudioProcessor : public juce::AudioProcessor, private juce::Timer
 {
@@ -39,6 +40,14 @@ public:
 
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
+
+    // ---- the user's own setups (Documents/Velvet Amp/Setups), same in the standalone app and in a DAW ----
+    void selectFactoryPreset (int i);                   // from the preset bar: always applies, even if already selected
+    bool saveUserSetup (const juce::String& name);
+    bool loadUserSetup (const juce::File& file);         // .vasetup, or a file saved with the standalone app's "Save current state..."
+    bool importStandaloneSetup();                        // the standalone app's last session
+    static bool hasStandaloneSetup();
+    juce::String getUserSetupName() const { return userSetupName; }
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     static const juce::StringArray pedalNames, ampNames, cabNames, micNames, delayModes, reverbModes, qualityNames, inputNames, chorusModes, bassVoices, bassMidFreqs;
@@ -87,6 +96,9 @@ private:
     juce::String lastCabKey;
     juce::File userIR;
     std::atomic<bool> cabReady { false };
+    std::unique_ptr<juce::XmlElement> createStateXml();
+    void applyStateXml (const juce::XmlElement&);
+    juce::String userSetupName;   // name of the loaded user setup (empty: a factory preset)
     int currentPreset = 0, lastLatency = -1;
     float smoothedOut = 1.0f, smoothedIn = 1.0f, chorusFade = 0.0f;
 

@@ -47,3 +47,12 @@ ASIO is a registered trademark of Steinberg Media Technologies GmbH.
 - **Vintage**: sıcak tüplü kafa, dolgun alt-orta. **Modern**: temiz, sıkı ve parlak (slap için). **Grit**: yalnızca 160 Hz üstü bozulur, bas temiz kalır.
 - MID frekansı 220 Hz / 450 Hz / 800 Hz / 1.6 kHz / 3 kHz arasında seçilir. **DI BLEND** temiz bas sinyalini karıştırır. ULTRA HI en üst tizleri açar.
 - Hazır ayarlar: BassPick Vintage, BassPick Modern Slap, BassPick Grit, BassPick 1x15 Dub.
+
+## Kendi setupların (uygulamada ve FL Studio'da aynı)
+- Üstteki preset çubuğunda isme tıkla: **Save Setup...** ile o anki ayarı adını vererek kaydet. Kayıtlar
+  `Belgeler\Velvet Amp\Setups` klasörüne `.vasetup` olarak gider; hem Velvet Amp.exe'de hem DAW'daki eklentide
+  **MY SETUPS** altında listelenir. Oklar önce hazır ayarları, sonra kendi setuplarını gezer.
+- **Load Setup File...**: başka yerdeki bir setup dosyasını açar. Eski sürümde uygulamanın *Options > Save current state...*
+  menüsüyle kaydettiğin dosyalar da açılır; açılan dosya bir kez Setups klasörüne kopyalanır, sonra listede görünür.
+- **Load Last Standalone Setup**: Velvet Amp.exe'yi en son kapattığındaki ayarı eklentiye getirir.
+- FL Studio projesini açınca eklenti kayıtlı ayarıyla açılır; hazır ayara geri dönmez.
