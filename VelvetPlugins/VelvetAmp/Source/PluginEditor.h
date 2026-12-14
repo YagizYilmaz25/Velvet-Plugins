@@ -3,6 +3,7 @@
 #include "PluginProcessor.h"
 #include "Common.h"
 #include "AmpViews.h"
+#include "SetupBar.h"
 
 class VelvetAmpAudioProcessorEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -21,7 +22,8 @@ private:
 
     velvet::ui::VelvetLookAndFeel lnf;
     VelvetAmpAudioProcessor& proc;
-    velvet::PresetBar<VelvetAmpAudioProcessor> presetBar;
+    vav::SetupBar presetBar;
+    vav::SetupNameDialog setupDialog;
     vav::Browser browser;
     vav::AmpFace face;
     vav::ChainStrip chain;

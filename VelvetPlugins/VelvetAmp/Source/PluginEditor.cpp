@@ -16,6 +16,9 @@ VelvetAmpAudioProcessorEditor::VelvetAmpAudioProcessorEditor (P& p)
     for (auto* c : { (juce::Component*) &presetBar, (juce::Component*) &browser, (juce::Component*) &face, (juce::Component*) &chain,
                      (juce::Component*) &tunerView, (juce::Component*) &qualitySeg })
         addAndMakeVisible (c);
+    addChildComponent (setupDialog);
+    presetBar.showSaveDialog = [this] (const juce::String& suggested) { setupDialog.open (suggested); };
+    setupDialog.onSave = [this] (const juce::String& name) { presetBar.save (name); };
     auto& s = p.apvts;
     input.init (*this, s, "input", "INPUT");       tight.init (*this, s, "tight", "TIGHT");      gate.init (*this, s, "gate", "GATE");      gateRel.init (*this, s, "gaterel", "RELEASE");
     gain.init (*this, s, "gain", "GAIN");          bass.init (*this, s, "bass", "BASS");         mid.init (*this, s, "mid", "MIDDLE");      treble.init (*this, s, "treble", "TREBLE");
@@ -167,6 +170,7 @@ void VelvetAmpAudioProcessorEditor::paint (juce::Graphics& g)
 
 void VelvetAmpAudioProcessorEditor::resized()
 {
+    setupDialog.setBounds (getLocalBounds());
     auto area = getLocalBounds().reduced (18, 0);
     headerArea = area.removeFromTop (64);
     {

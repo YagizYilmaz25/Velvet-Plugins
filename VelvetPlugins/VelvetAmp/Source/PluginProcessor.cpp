@@ -463,7 +463,18 @@ const juce::String VelvetAmpAudioProcessor::getProgramName (int i) { return rigP
 
 void VelvetAmpAudioProcessor::setCurrentProgram (int i)
 {
+    // Hosts (FL Studio among them) may call this with the program that is already selected, e.g. right
+    // after restoring a project or a preset. Re-applying the factory preset then would wipe the user's
+    // own settings, so only a real change of program applies one. The preset bar uses selectFactoryPreset().
+    i = juce::jlimit (0, getNumPrograms() - 1, i);
+    if (i == currentPreset) return;
+    selectFactoryPreset (i);
+}
+
+void VelvetAmpAudioProcessor::selectFactoryPreset (int i)
+{
     currentPreset = juce::jlimit (0, getNumPrograms() - 1, i);
+    userSetupName.clear();
     const auto& rp = rigPresets()[(size_t) currentPreset];
     const float quality = getParam ("quality"), inch = getParam ("inch"), input = getParam ("input");
     velvet::FactoryPreset fp { rp.name, {} };
@@ -472,33 +483,83 @@ void VelvetAmpAudioProcessor::setCurrentProgram (int i)
     setParam ("quality", quality); setParam ("inch", inch); setParam ("input", input);   // these belong to the user's setup, not the preset
     if (rp.ampCapture != nullptr) { const auto id = lib.findByName (rp.ampCapture); if (id.isNotEmpty()) loadAmpCapture (id); }
     if (rp.pedalCapture != nullptr) { const auto id = lib.findByName (rp.pedalCapture, "Pedal"); if (id.isNotEmpty()) loadPedalCapture (id); }
+    updateHostDisplay (ChangeDetails().withProgramChanged (true));
 }
 
 juce::AudioProcessorEditor* VelvetAmpAudioProcessor::createEditor() { return new VelvetAmpAudioProcessorEditor (*this); }
 
-void VelvetAmpAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+std::unique_ptr<juce::XmlElement> VelvetAmpAudioProcessor::createStateXml()
 {
     auto state = apvts.copyState();
     state.setProperty ("preset", currentPreset, nullptr);
     state.setProperty ("ampCapture", ampNam.getId(), nullptr);
     state.setProperty ("pedalCapture", pedalNam.getId(), nullptr);
     state.setProperty ("userIR", userIR.getFullPathName(), nullptr);
-    std::unique_ptr<juce::XmlElement> xml (state.createXml());
-    copyXmlToBinary (*xml, destData);
+    state.setProperty ("setupName", userSetupName, nullptr);
+    return state.createXml();
+}
+
+void VelvetAmpAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    if (auto xml = createStateXml())
+        copyXmlToBinary (*xml, destData);
 }
 
 void VelvetAmpAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary (data, sizeInBytes));
-    if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
-    apvts.replaceState (juce::ValueTree::fromXml (*xml));
-    currentPreset = (int) apvts.state.getProperty ("preset", 0);
+    if (xml != nullptr && xml->hasTagName (apvts.state.getType()))
+        applyStateXml (*xml);
+}
+
+void VelvetAmpAudioProcessor::applyStateXml (const juce::XmlElement& xml)
+{
+    apvts.replaceState (juce::ValueTree::fromXml (xml));
+    currentPreset = juce::jlimit (0, getNumPrograms() - 1, (int) apvts.state.getProperty ("preset", 0));
+    userSetupName = apvts.state.getProperty ("setupName", "").toString();
     const juce::String a = apvts.state.getProperty ("ampCapture", "").toString(), p = apvts.state.getProperty ("pedalCapture", "").toString();
     if (auto* c = lib.find (a)) ampNam.load (c->file, c->id, c->name, c->outDb, c->cab);
     if (auto* c = lib.find (p)) pedalNam.load (c->file, c->id, c->name, c->outDb, false);
     const juce::String ir = apvts.state.getProperty ("userIR", "").toString();
     userIR = ir.isNotEmpty() ? juce::File (ir) : juce::File();
     lastCabKey.clear();
+}
+
+bool VelvetAmpAudioProcessor::saveUserSetup (const juce::String& name)
+{
+    const auto clean = name.trim();
+    if (clean.isEmpty()) return false;
+    const auto previous = userSetupName;
+    userSetupName = clean;
+    auto xml = createStateXml();
+    if (xml == nullptr || ! va::UserSetups::write (va::UserSetups::fileFor (clean), *xml)) { userSetupName = previous; return false; }
+    updateHostDisplay (ChangeDetails().withProgramChanged (true));
+    return true;
+}
+
+bool VelvetAmpAudioProcessor::loadUserSetup (const juce::File& file)
+{
+    auto xml = va::UserSetups::read (file, apvts.state.getType());
+    if (xml == nullptr) return false;
+    applyStateXml (*xml);
+    userSetupName = file.getFileNameWithoutExtension();   // the file name is the setup's name, even if it was renamed
+    updateHostDisplay (ChangeDetails().withProgramChanged (true));
+    return true;
+}
+
+bool VelvetAmpAudioProcessor::hasStandaloneSetup()
+{
+    return va::UserSetups::standaloneSettingsOptions().getDefaultFile().existsAsFile();
+}
+
+bool VelvetAmpAudioProcessor::importStandaloneSetup()
+{
+    auto xml = va::UserSetups::readStandaloneLastState (apvts.state.getType());
+    if (xml == nullptr) return false;
+    applyStateXml (*xml);
+    if (userSetupName.isEmpty()) userSetupName = "Standalone";
+    updateHostDisplay (ChangeDetails().withProgramChanged (true));
+    return true;
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new VelvetAmpAudioProcessor(); }

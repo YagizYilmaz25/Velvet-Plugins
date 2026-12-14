@@ -9,6 +9,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_audio_plugin_client/detail/juce_CreatePluginFilter.h>
 #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
+#include "UserSetups.h"
 
 namespace juce
 {
@@ -17,15 +18,8 @@ class VelvetAmpStandaloneApp final : public JUCEApplication
 public:
     VelvetAmpStandaloneApp()
     {
-        PropertiesFile::Options options;
-        options.applicationName     = CharPointer_UTF8 (JucePlugin_Name);
-        options.filenameSuffix      = ".settings";
-        options.osxLibrarySubFolder = "Application Support";
-       #if JUCE_LINUX || JUCE_BSD
-        options.folderName          = "~/.config";
-       #else
-        options.folderName          = "";
-       #endif
+        // same settings file the plugin reads for "Load Last Standalone Setup" (see UserSetups.h)
+        auto options = va::UserSetups::standaloneSettingsOptions();
         appProperties.setStorageParameters (options);
     }
 
