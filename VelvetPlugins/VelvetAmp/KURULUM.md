@@ -55,4 +55,7 @@ ASIO is a registered trademark of Steinberg Media Technologies GmbH.
 - **Load Setup File...**: başka yerdeki bir setup dosyasını açar. Eski sürümde uygulamanın *Options > Save current state...*
   menüsüyle kaydettiğin dosyalar da açılır; açılan dosya bir kez Setups klasörüne kopyalanır, sonra listede görünür.
 - **Load Last Standalone Setup**: Velvet Amp.exe'yi en son kapattığındaki ayarı eklentiye getirir.
+- 1.3.1'den itibaren eski setupların kendiliğinden gelir: Amp ilk açıldığında, uygulamanın *Save current state...* ile
+  kaydettiğin klasördeki setuplar ve uygulamanın son ayarı (**Uygulamadaki son ayar**) bir kez MY SETUPS'a eklenir.
+  Sonradan tekrar aratmak için menüde **Find Old Setups** var.
 - FL Studio projesini açınca eklenti kayıtlı ayarıyla açılır; hazır ayara geri dönmez.

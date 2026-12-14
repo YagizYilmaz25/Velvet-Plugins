@@ -45,7 +45,8 @@ public:
     void selectFactoryPreset (int i);                   // from the preset bar: always applies, even if already selected
     bool saveUserSetup (const juce::String& name);
     bool loadUserSetup (const juce::File& file);         // .vasetup, or a file saved with the standalone app's "Save current state..."
-    bool importStandaloneSetup();                        // the standalone app's last session
+    bool importStandaloneSetup();
+    int importOldSetups (bool force) { return va::UserSetups::importOldSetups (apvts.state.getType(), force); }                        // the standalone app's last session
     static bool hasStandaloneSetup();
     juce::String getUserSetupName() const { return userSetupName; }
 
