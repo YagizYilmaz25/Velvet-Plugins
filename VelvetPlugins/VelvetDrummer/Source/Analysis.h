@@ -1,5 +1,5 @@
 #pragma once
-// Velvet Drummer – song analysis: onset envelope, tempo, beat grid, downbeats, sections.
+// Velvet Drummer – song analysis: onset envelope, tempo, beat grid, meter, downbeats, sections.
 // Plain C++17, no JUCE, so it can be tested on its own.
 
 #include <algorithm>
@@ -13,6 +13,91 @@
 
 namespace vdr
 {
+//==============================================================================
+// Time signature: numerator / denominator plus how the bar is grouped (accent groups, in units of 1/den).
+//   4/4 = 2+2 (beats 1-2 | 3-4), 5/4 = 3+2, 6/8 = 3+3, 7/8 = 2+2+3, 9/8 aksak = 2+2+2+3, 10/8 aksak semai = 3+2+2+3 ...
+// Everything inside the program counts in 16th-note steps, so x/2, x/4, x/8 and x/16 all work.
+struct Meter
+{
+    int num = 4, den = 4;
+    std::vector<int> groups;            // empty = usual grouping for this meter
+
+    static bool validDen (int d) { return d == 2 || d == 4 || d == 8 || d == 16; }
+    bool valid() const { return validDen (den) && num >= 1 && num <= 32 && steps() >= 2 && steps() <= 64; }
+    int unitSteps() const { return 16 / std::max (1, den); }   // 16th steps in one 1/den note
+    int steps() const { return num * unitSteps(); }            // 16th steps in a bar
+    double eighths() const { return steps() * 0.5; }
+
+    std::vector<int> groupsOrDefault() const
+    {
+        int sum = 0; bool ok = ! groups.empty();
+        for (int g : groups) { sum += g; ok = ok && g >= 1; }
+        if (ok && sum == num) return groups;
+        std::vector<int> g;
+        int n = num;
+        if (den <= 4)
+        {
+            if (n == 5) return { 3, 2 };
+            while (n > 3 || n == 2) { g.push_back (2); n -= 2; }
+            if (n > 0) g.push_back (n);
+            return g;
+        }
+        if (n == 8) return { 3, 3, 2 };
+        if (n >= 6 && n % 3 == 0) return std::vector<int> ((size_t) (n / 3), 3);
+        while (n > 3 || n == 2) { g.push_back (2); n -= 2; }
+        if (n > 0) g.push_back (n);
+        return g;
+    }
+    // 6/8, 9/8 (3+3+3), 12/8 ...: the felt beat is a dotted note
+    bool compound() const
+    {
+        if (den < 8 || num < 6 || num % 3 != 0) return false;
+        for (int g : groupsOrDefault()) if (g != 3) return false;
+        return true;
+    }
+    bool isPlain44() const { return num == 4 && den == 4; }
+    bool operator== (const Meter& o) const { return num == o.num && den == o.den && groupsOrDefault() == o.groupsOrDefault(); }
+    bool operator!= (const Meter& o) const { return ! (*this == o); }
+
+    std::string groupText() const
+    {
+        std::string t;
+        for (int g : groupsOrDefault()) t += (t.empty() ? "" : "+") + std::to_string (g);
+        return t;
+    }
+    // shows the grouping only where it says something (5/4, 7/8 ... not 4/4 or 6/8)
+    std::string text (bool withGroups = true) const
+    {
+        std::string t = std::to_string (num) + "/" + std::to_string (den);
+        const auto g = groupsOrDefault();
+        bool uneven = false;
+        for (int x : g) uneven = uneven || x != g[0];
+        if (withGroups && uneven) t += " (" + groupText() + ")";
+        return t;
+    }
+    // "7/8", "7/8 2+2+3", "7/8 (3+2+2)", "10/16 3+2+2+3"
+    static bool parse (const std::string& str, Meter& out)
+    {
+        Meter m; m.num = 0; m.den = 0;
+        std::vector<int> nums; int cur = -1; bool slash = false;
+        for (char c : str)
+        {
+            if (c >= '0' && c <= '9') { cur = (cur < 0 ? 0 : cur * 10) + (c - '0'); if (cur > 999) return false; continue; }
+            if (cur >= 0) { nums.push_back (cur); cur = -1; }
+            if (c == '/' && nums.size() == 1) slash = true;
+        }
+        if (cur >= 0) nums.push_back (cur);
+        if (nums.size() < 2 || ! slash) return false;
+        m.num = nums[0]; m.den = nums[1];
+        m.groups.assign (nums.begin() + 2, nums.end());
+        int sum = 0; for (int g : m.groups) { if (g < 1) return false; sum += g; }
+        if (! m.groups.empty() && sum != m.num) return false;
+        if (! m.valid()) return false;
+        out = m;
+        return true;
+    }
+};
+
 struct Section
 {
     int startBar = 0, numBars = 0;     // bars on the grid below
@@ -26,9 +111,10 @@ struct Analysis
 {
     double bpm = 120.0;
     double firstDownbeat = 0.0;         // seconds, may be negative before the music if the grid is extended backwards
-    double beatPeriod = 0.5;            // seconds
-    int beatsPerBar = 4;                // quarter-note beats per bar for 4/4; 9/8 uses 4.5 (stored as eighthsPerBar)
-    int eighthsPerBar = 8;
+    double beatPeriod = 0.5;            // seconds per quarter note (bpm is always quarter notes, as in FL Studio and MIDI)
+    Meter meter;                        // the time signature the part is written in
+    bool meterGuessed = false;          // true when the meter was detected from the song ("Oto")
+    int pulseEighths = 2;               // the pulse the beat tracker followed: 2 = quarter, 3 = dotted quarter (6/8, 12/8)
     double musicStart = 0.0, musicEnd = 0.0;
     int numBars = 0;
     std::vector<Section> sections;
@@ -37,7 +123,7 @@ struct Analysis
     double gridError = 0.0;             // mean |tracked beat - fitted grid| in ms
     // per-16th-step low-frequency accent strength (0..1) for "follow the song", indexed [bar * stepsPerBar + step]
     std::vector<float> lowAccent, fullAccent;
-    int stepsPerBar = 16;
+    int stepsPerBar = 16;               // 16th steps per bar (= meter.steps())
     std::vector<float> barEnergy;       // dB per bar
 
     // beat grid used for everything: evenly spaced when the song has a steady tempo, otherwise the tracked beats
@@ -54,9 +140,10 @@ struct Analysis
         return grid[i] + f * (grid[i + 1] - grid[i]);
     }
     double eighthTime (double e) const { return beatTime (e * 0.5); }
-    double barStart (int bar) const { return eighthTime (downbeatEighth + (double) bar * eighthsPerBar); }
-    double barLength() const { return eighthsPerBar * 0.5 * beatPeriod; }
-    double stepTime (int bar, double step) const { return eighthTime (downbeatEighth + (double) bar * eighthsPerBar + step * 0.5); }
+    double barEighths() const { return stepsPerBar * 0.5; }
+    double barStart (int bar) const { return eighthTime (downbeatEighth + (double) bar * barEighths()); }
+    double barLength() const { return barEighths() * 0.5 * beatPeriod; }
+    double stepTime (int bar, double step) const { return eighthTime (downbeatEighth + (double) bar * barEighths() + step * 0.5); }
 };
 
 //==============================================================================
@@ -113,8 +200,9 @@ inline std::vector<float> movingAverage (const std::vector<float>& x, int half)
 //==============================================================================
 struct AnalysisOptions
 {
-    double bpmHint = 0.0;       // 0 = automatic; otherwise the tempo the user typed
-    int eighthsPerBar = 8;      // 8 = 4/4 (and 8/8), 9 = 9/8, 6 = 6/8 (beats are dotted quarters then: see note in analyse)
+    double bpmHint = 0.0;       // 0 = automatic; otherwise the tempo the user typed (quarter notes per minute)
+    Meter meter;                // the meter to use ...
+    bool autoMeter = false;     // ... or guess it from the song (4/4, 3/4 or 6/8; 4/4 unless the song clearly says otherwise)
     std::function<void (float)> progress;
 };
 
@@ -125,17 +213,35 @@ public:
     Analysis analyse (const std::vector<float>& mono, double sampleRate, const AnalysisOptions& opt)
     {
         Analysis A;
-        A.eighthsPerBar = opt.eighthsPerBar;
-        A.stepsPerBar = opt.eighthsPerBar * 2;
+        A.meter = opt.meter.valid() ? opt.meter : Meter();
+        if (opt.autoMeter) A.meter = Meter();
+        A.pulseEighths = A.meter.compound() ? 3 : 2;
         report (opt, 0.02f);
         downsample (mono, sampleRate);
         report (opt, 0.08f);
         computeFeatures (opt);
         report (opt, 0.55f);
         findMusicSpan (A);
-        estimateTempo (A, opt.bpmHint);
+        // the beat tracker follows the felt pulse: a quarter, or a dotted quarter in 6/8, 12/8 ...
+        estimateTempo (A, opt.bpmHint > 0 ? opt.bpmHint * 2.0 / A.pulseEighths : 0.0);
         trackBeats (A);
         fitGrid (A);
+        if (opt.autoMeter && guessMeter (A))
+        {
+            // the beat splits in three: follow the dotted-quarter pulse instead and look again (6/8, or shuffle 4/4)
+            Analysis T = A;
+            T.pulseEighths = 3;
+            estimateTempo (T, 0.0);
+            trackBeats (T);
+            fitGrid (T);
+            const auto first = lastGuess;
+            guessMeter (T);
+            lastGuess.retracked = true;
+            if (T.meter.compound()) A = T;
+            else { lastGuess.c2 = first.c2; lastGuess.c4 = first.c4; }
+        }
+        pulseGridToQuarters (A);
+        A.stepsPerBar = A.meter.steps();
         report (opt, 0.7f);
         findDownbeat (A);
         report (opt, 0.8f);
@@ -301,10 +407,11 @@ private:
         {
             const double bpm = 60.0 * fr / L;
             // a beat period is supported by its multiples (bars) and by its half (subdivisions)
-            double s = acAt (L) + 0.5 * acAt (2 * L) + 0.25 * acAt (4 * L) + 0.4 * acAt (L / 2);
+            const bool tern = A.pulseEighths == 3;
+            double s = acAt (L) + 0.5 * acAt (2 * L) + 0.25 * acAt (4 * L) + (tern ? 0.4 * acAt (L / 3) + 0.2 * acAt (2 * L / 3) : 0.4 * acAt (L / 2));
             double prior;
             if (hint > 0) prior = std::exp (-0.5 * std::pow (std::log2 (bpm / hint) / 0.03, 2.0));
-            else prior = std::exp (-0.5 * std::pow (std::log2 (bpm / 105.0) / 0.9, 2.0));
+            else prior = std::exp (-0.5 * std::pow (std::log2 (bpm / (tern ? 70.0 : 105.0)) / 0.9, 2.0));
             s *= prior;
             if (s > bestScore) { bestScore = s; bestLag = L; }
         }
@@ -402,9 +509,10 @@ private:
         gridT0 = t0;
         // snap the tempo to a round value when that keeps the grid within 5 ms over the song (DAW-made songs)
         const double dur = std::max (1.0, A.musicEnd - A.musicStart);
+        const double toQ = A.pulseEighths / 2.0;   // pulse bpm -> quarter bpm
         for (double q : { 1.0, 0.5, 0.1 })
         {
-            const double r = std::round (A.bpm / q) * q;
+            const double r = std::round (A.bpm * toQ / q) * q / toQ;
             const double drift = std::abs (60.0 / r - A.beatPeriod) * dur / A.beatPeriod;
             if (drift < 0.012) { A.bpm = r; A.beatPeriod = 60.0 / r; break; }
         }
@@ -456,15 +564,106 @@ private:
     }
 
     //--------------------------------------------------------------------------
+    // The tracker followed dotted quarters (6/8, 12/8): turn its grid into a quarter-note grid, so that
+    // everything else (eighthTime, stepTime, bpm) keeps counting in quarters.
+    void pulseGridToQuarters (Analysis& A)
+    {
+        if (A.pulseEighths == 2) return;
+        const double ratio = 2.0 / A.pulseEighths;   // one quarter = 2/3 of a dotted quarter
+        if (A.grid.size() >= 2)
+        {
+            Analysis P; P.grid = A.grid; P.beatPeriod = A.beatPeriod; P.firstDownbeat = A.firstDownbeat;
+            std::vector<double> q;
+            const double n = (double) A.grid.size() - 1;
+            for (int j = 0; j * ratio <= n + 1e-9; ++j) q.push_back (P.beatTime (j * ratio));
+            A.grid = q;
+        }
+        A.beatPeriod *= ratio;
+        A.bpm /= ratio;
+        gridT0 = A.grid.empty() ? gridT0 : A.grid[0];
+    }
+
+    // onset strength right at time t (narrow window, for subdivision tests)
+    float valueNear (const std::vector<float>& env, double t) const
+    {
+        const long i = (long) std::lround ((t - tOff) * fr);
+        float m = 0;
+        for (long k = i - 1; k <= i + 1; ++k) if (k >= 0 && k < (long) env.size()) m = std::max (m, env[(size_t) k]);
+        return m;
+    }
+
+    // how strongly bar lines every n beats stand out (best phase): chord changes + low end + loudness
+    double barContrast (const std::vector<double>& acc, int n) const
+    {
+        if ((int) acc.size() < n * 4) return 0.0;
+        double best = -1e9;
+        for (int p = 0; p < n; ++p)
+        {
+            double on = 0, off = 0; int con = 0, coff = 0;
+            for (size_t i = 0; i < acc.size(); ++i)
+                if ((int) (i % (size_t) n) == p) { on += acc[i]; ++con; } else { off += acc[i]; ++coff; }
+            best = std::max (best, on / std::max (1, con) - off / std::max (1, coff));
+        }
+        return best;
+    }
+
+    // "Oto": 4/4 unless the song clearly says 3/4 or 6/8. Swing / shuffle in 4 stays 4/4.
+    // Returns true when the tracked beat sounds split in three but was followed as a quarter (worth a second look).
+    bool guessMeter (Analysis& A)
+    {
+        A.meterGuessed = true;
+        lastGuess = GuessInfo();
+        const auto& g = A.grid;
+        if (g.size() < 16) return false;
+        std::vector<double> acc;
+        double mb = 0, m2 = 0, m3 = 0; int cnt = 0;
+        for (size_t i = 0; i + 1 < g.size(); ++i)
+        {
+            const double t = g[i], d = g[i + 1] - g[i];
+            if (t < A.musicStart - 0.05 || t > A.musicEnd - d) continue;
+            acc.push_back (chordChange (t, d) * 1.0 + valueAt (lowOnset, t) * 0.5 + valueAt (onset, t) * 0.25);
+            mb += valueNear (onset, t);
+            m2 += valueNear (onset, t + d * 0.5);
+            m3 += 0.5 * (valueNear (onset, t + d / 3.0) + valueNear (onset, t + d * 2.0 / 3.0));
+            ++cnt;
+        }
+        if (cnt < 16) return false;
+        mb /= cnt; m2 /= cnt; m3 /= cnt;
+        lastGuess.ok = true; lastGuess.mb = mb; lastGuess.m2 = m2; lastGuess.m3 = m3;
+        lastGuess.ternary = m3 / std::max (1e-6, m2);
+        const double c2 = barContrast (acc, 2), c3 = barContrast (acc, 3), c4 = barContrast (acc, 4);
+        lastGuess.c2 = c2; lastGuess.c3 = c3; lastGuess.c4 = c4;
+        const bool ternary = m3 > 1.5 * m2 && m3 > 0.015 * mb;
+        if (ternary)
+        {
+            if (A.pulseEighths != 3) return true;
+            // the tracked beat is a dotted quarter: 6/8 when bars are two beats long; four beats = shuffle 4/4
+            if (c2 > 1.2 * c4 && c2 > 0.02)
+            {
+                A.meter = Meter(); A.meter.num = 6; A.meter.den = 8;
+            }
+            else A.pulseEighths = 2;
+            return false;
+        }
+        if (A.pulseEighths == 3) { A.pulseEighths = 2; return false; }
+        if (c3 > 1.3 * c4 && c3 > 0.03)
+        {
+            A.meter = Meter(); A.meter.num = 3; A.meter.den = 4;
+        }
+        return false;
+    }
+
+    //--------------------------------------------------------------------------
     // Choose the bar phase: chord changes, low-end hits and loudness tend to land on the downbeat.
     void findDownbeat (Analysis& A)
     {
-        const int barEighths = A.eighthsPerBar;
+        const double barEighths = A.barEighths();
         const double T = A.beatPeriod;
-        double best = -1e9; int bestP = 0;
-        for (int p = 0; p < barEighths; ++p)
+        // where a bar may start: on a beat (x/4, x/2), on a dotted beat (6/8, 12/8), on any 8th (aksak) or 16th (x/16)
+        const double candStep = A.meter.den <= 4 ? 2.0 : A.meter.compound() ? 3.0 : A.meter.den == 16 ? 0.5 : 1.0;
+        double best = -1e9, bestP = 0;
+        for (double p = 0; p < barEighths - 1e-9; p += candStep)
         {
-            if ((barEighths % 2 == 0) && (p % 2 != 0)) continue;   // 4/4-type meters: downbeat on a beat
             double s = 0; int cnt = 0;
             for (double e = p; ; e += barEighths)
             {
@@ -711,5 +910,7 @@ private:
     std::vector<float> bands, chroma, rms, onset, lowOnset, barFeat, barDensity;
     double gridT0 = 0, tOff = 0;
     static constexpr double kOnsetLatencyFrac = 0.7;
+public:
+    struct GuessInfo { double ternary = 0, c2 = 0, c3 = 0, c4 = 0, mb = 0, m2 = 0, m3 = 0; bool ok = false, retracked = false; } lastGuess;   // for tests
 };
 } // namespace vdr
