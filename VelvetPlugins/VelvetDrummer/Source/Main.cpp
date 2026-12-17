@@ -4,7 +4,34 @@
 
 using namespace vdu;
 
-static juce::String versionString() { return "1.1.0"; }
+static juce::String versionString() { return "1.2.0"; }
+
+//==============================================================================
+// Meters offered in the ÖLÇÜ menu: { menu text, meter }
+struct MeterPreset { const char* label; int num, den; std::vector<int> groups; };
+static const std::vector<MeterPreset>& simpleMeters()
+{
+    static const std::vector<MeterPreset> m {
+        { "2/4", 2, 4, {} }, { "3/4", 3, 4, {} }, { "4/4", 4, 4, {} }, { "5/4 (3+2)", 5, 4, { 3, 2 } }, { "5/4 (2+3)", 5, 4, { 2, 3 } },
+        { "6/4", 6, 4, {} }, { "7/4 (4+3)", 7, 4, { 2, 2, 3 } }, { "2/2 (alla breve)", 2, 2, {} } };
+    return m;
+}
+static const std::vector<MeterPreset>& compoundMeters()
+{
+    static const std::vector<MeterPreset> m { { "6/8", 6, 8, {} }, { "9/8 (3+3+3)", 9, 8, { 3, 3, 3 } }, { "12/8", 12, 8, {} } };
+    return m;
+}
+static const std::vector<MeterPreset>& aksakMeters()
+{
+    static const std::vector<MeterPreset> m {
+        { "5/8 (2+3) Türk aksağı", 5, 8, { 2, 3 } }, { "5/8 (3+2)", 5, 8, { 3, 2 } },
+        { "7/8 (2+2+3)", 7, 8, { 2, 2, 3 } }, { "7/8 (3+2+2) Devr-i Hindî", 7, 8, { 3, 2, 2 } }, { "7/8 (2+3+2)", 7, 8, { 2, 3, 2 } },
+        { "8/8 (3+3+2)", 8, 8, { 3, 3, 2 } }, { "9/8 (2+2+2+3) Aksak / Roman", 9, 8, { 2, 2, 2, 3 } },
+        { "10/8 (3+2+2+3) Aksak semâî", 10, 8, { 3, 2, 2, 3 } }, { "10/8 (2+3+2+3)", 10, 8, { 2, 3, 2, 3 } },
+        { "11/8 (2+2+3+2+2)", 11, 8, { 2, 2, 3, 2, 2 } }, { "10/16 (3+2+2+3) Curcuna", 10, 16, { 3, 2, 2, 3 } } };
+    return m;
+}
+static vdr::Meter meterOf (const MeterPreset& p) { vdr::Meter m; m.num = p.num; m.den = p.den; m.groups = p.groups; return m; }
 
 //==============================================================================
 class MainComponent : public juce::AudioAppComponent, public juce::FileDragAndDropTarget, private juce::Timer
@@ -29,6 +56,10 @@ public:
         analyseButton.onClick = [this] { reanalyse(); };
         doubleButton.setTooltip (TR ("Tempo yarı/çift bulunduysa düzelt"));
         halfButton.setTooltip (TR ("Tempo yarı/çift bulunduysa düzelt"));
+        addAndMakeVisible (meterButton);
+        meterButton.onClick = [this] { showMeterMenu(); };
+        meterButton.setTooltip (TR ("Ölçü (zaman imzası): Oto şarkıdan bulmaya çalışır, istediğini seçebilirsin."));
+        updateMeterButton();
 
         const auto& G = vdr::genres();
         for (int i = 0; i < (int) G.size(); ++i)
@@ -169,6 +200,7 @@ public:
         // labels
         g.setColour (dim); g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
         g.drawText ("BPM", bpmLabel, juce::Justification::centredRight);
+        g.drawText (TR ("ÖLÇÜ"), meterLabel, juce::Justification::centredRight);
         g.setColour (text); g.setFont (juce::FontOptions (14.0f));
         g.drawFittedText (statusText, statusArea, juce::Justification::centredLeft, 2);
         g.setColour (dim); g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
@@ -194,6 +226,10 @@ public:
         doubleButton.setBounds (row.removeFromLeft (44).reduced (2, 6));
         row.removeFromLeft (8);
         analyseButton.setBounds (row.removeFromLeft (130).reduced (0, 6));
+        row.removeFromLeft (8);
+        meterLabel = row.removeFromLeft (50);
+        row.removeFromLeft (8);
+        meterButton.setBounds (row.removeFromLeft (190).reduced (0, 6));
         row.removeFromLeft (16);
         progress.setBounds (row.removeFromRight (220).reduced (0, 12));
         statusArea = row;
@@ -257,6 +293,10 @@ public:
    #ifdef VELVET_DRUMMER_RENDER
     void testLoad (const juce::File& f) { loadSong (f); }
     void testGenre (int g) { genreButtons[g]->setToggleState (true, juce::dontSendNotification); setGenre (g); }
+    void testMeter (const juce::String& m) { if (m == "auto") setMeterAuto(); else { vdr::Meter x; if (vdr::Meter::parse (m.toStdString(), x)) setMeter (x); } }
+    juce::String testStatus() const { return statusText; }
+    std::vector<uint8_t> testMidi() const { return midiBytes(); }
+    juce::String testExportName() const { return exportName(); }
     bool testBusy() const { return worker && worker->isThreadRunning(); }
     void testPlayhead (double t) { position.store (t); timeline.setPlayhead (t); }
     void testZoom (double a, double span) { timeline.setView (a, span); }
@@ -325,18 +365,18 @@ private:
             const float* d = song.getReadPointer (c);
             for (size_t i = 0; i < mono.size(); ++i) mono[i] += d[i] / (float) song.getNumChannels();
         }
-        const int epb = vdr::genres()[(size_t) genre].eighthsPerBar;
-        analysedMeter = epb;
+        const auto req = meterRequest();
+        analysedRequest = req;
         statusText = TR ("Şarkı dinleniyor...");
         progress.setVisible (true); progressValue = 0.0;
         updateEnabled();
         repaint();
         const double rate = songRate;
         juce::Component::SafePointer<MainComponent> safe (this);
-        worker = std::make_unique<Fn> ([safe, mono = std::move (mono), rate, hint, epb]
+        worker = std::make_unique<Fn> ([safe, mono = std::move (mono), rate, hint, req]
         {
             vdr::Analyzer an;
-            vdr::AnalysisOptions o; o.bpmHint = hint; o.eighthsPerBar = epb;
+            vdr::AnalysisOptions o; o.bpmHint = hint; o.meter = req.meter; o.autoMeter = req.autoMeter;
             o.progress = [safe] (float p) { juce::MessageManager::callAsync ([safe, p] { if (safe) safe->progressValue = p; }); };
             auto A = std::make_shared<vdr::Analysis> (an.analyse (mono, rate, o));
             juce::MessageManager::callAsync ([safe, A] { if (safe) safe->analysisDone (*A); });
@@ -360,21 +400,121 @@ private:
     void updateStatus()
     {
         if (! hasAnalysis) return;
-        juce::String meter = analysis.eighthsPerBar == 9 ? "9/8" : "4/4";
+        juce::String meter = juce::String (analysis.meter.text (true)) + (analysis.meterGuessed ? TR (" (oto)") : juce::String());
         int chorus = 0; for (auto& S : analysis.sections) chorus += S.label == "Chorus";
         statusText = fmtBpm (analysis.bpm) + " BPM  |  " + meter + "  |  " + juce::String (analysis.numBars) + TR (" ölçü  |  ")
                    + juce::String ((int) analysis.sections.size()) + TR (" bölüm, ") + juce::String (chorus) + TR (" nakarat")
                    + (analysis.constantTempo ? juce::String() : TR ("  |  tempo değişken: bateri şarkıyı takip ediyor"));
+        updateMeterButton();
         repaint();
     }
 
     void setGenre (int g)
     {
-        const bool meterChanges = vdr::genres()[(size_t) g].eighthsPerBar != vdr::genres()[(size_t) genre].eighthsPerBar;
         genre = g;
         lofiToggle.setToggleState (vdr::genres()[(size_t) g].lofi, juce::dontSendNotification);
-        if (meterChanges && song.getNumSamples() > 0) { reanalyse(); return; }
+        if (meterRequest() != analysedRequest && song.getNumSamples() > 0) { reanalyse(); return; }
         regenerate();
+    }
+
+    //==========================================================================
+    // Meter: the user's choice always wins. "Oto" listens for 4/4, 3/4 or 6/8, except for a style whose own
+    // patterns are not a 4/4 bar (Roman 9/8), which then keeps its own meter.
+    struct MeterRequest
+    {
+        vdr::Meter meter; bool autoMeter = true;
+        bool operator== (const MeterRequest& o) const { return autoMeter == o.autoMeter && (autoMeter || meter == o.meter); }
+        bool operator!= (const MeterRequest& o) const { return ! (*this == o); }
+    };
+    MeterRequest meterRequest() const
+    {
+        MeterRequest r;
+        const auto& G = vdr::genres()[(size_t) genre];
+        if (! meterAuto) { r.meter = userMeter; r.autoMeter = false; }
+        else if (G.native.steps() != 16) { r.meter = G.native; r.autoMeter = false; }
+        return r;
+    }
+    void setMeter (const vdr::Meter& m)
+    {
+        if (! m.valid()) return;
+        meterAuto = false; userMeter = m;
+        updateMeterButton();
+        if (meterRequest() != analysedRequest && song.getNumSamples() > 0) reanalyse();
+    }
+    void setMeterAuto()
+    {
+        meterAuto = true;
+        updateMeterButton();
+        if (meterRequest() != analysedRequest && song.getNumSamples() > 0) reanalyse();
+    }
+    void updateMeterButton()
+    {
+        juce::String t;
+        if (! meterAuto) t = userMeter.text (true);
+        else
+        {
+            t = TR ("Oto");
+            const auto req = meterRequest();
+            if (hasAnalysis && analysedRequest == req) t << ": " << analysis.meter.text (true);
+            else if (! req.autoMeter) t << ": " << req.meter.text (true);
+        }
+        meterButton.setButtonText (t);
+    }
+    void showMeterMenu()
+    {
+        juce::PopupMenu m, simple, compound, aksak;
+        const auto cur = meterRequest();
+        auto isCur = [&] (const vdr::Meter& x) { return ! meterAuto && cur.meter == x; };
+        auto fill = [&] (juce::PopupMenu& pm, const std::vector<MeterPreset>& list, int base)
+        {
+            for (size_t i = 0; i < list.size(); ++i) pm.addItem (base + (int) i, TR (list[i].label), true, isCur (meterOf (list[i])));
+        };
+        fill (simple, simpleMeters(), 100);
+        fill (compound, compoundMeters(), 200);
+        fill (aksak, aksakMeters(), 300);
+        m.addItem (1, TR ("Oto (şarkıdan bul)"), true, meterAuto);
+        m.addSeparator();
+        m.addSubMenu (TR ("Düz ölçüler (2/4, 3/4, 4/4, 5/4 ...)"), simple);
+        m.addSubMenu (TR ("Bileşik ölçüler (6/8, 9/8, 12/8)"), compound);
+        m.addSubMenu (TR ("Aksak / Türk ölçüleri (5/8, 7/8, 9/8, 10/8 ...)"), aksak);
+        m.addSeparator();
+        m.addItem (2, TR ("Özel ölçü yaz..."), true, ! meterAuto && ! isPreset (userMeter));
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&meterButton), [this] (int r)
+        {
+            if (r == 1) setMeterAuto();
+            else if (r == 2) showCustomMeter();
+            else if (r >= 100 && r < 100 + (int) simpleMeters().size()) setMeter (meterOf (simpleMeters()[(size_t) r - 100]));
+            else if (r >= 200 && r < 200 + (int) compoundMeters().size()) setMeter (meterOf (compoundMeters()[(size_t) r - 200]));
+            else if (r >= 300 && r < 300 + (int) aksakMeters().size()) setMeter (meterOf (aksakMeters()[(size_t) r - 300]));
+        });
+    }
+    static bool isPreset (const vdr::Meter& x)
+    {
+        for (auto* list : { &simpleMeters(), &compoundMeters(), &aksakMeters() })
+            for (auto& p : *list) if (meterOf (p) == x) return true;
+        return false;
+    }
+    void showCustomMeter (const juce::String& error = {})
+    {
+        meterDialog = std::make_unique<juce::AlertWindow> (TR ("Özel ölçü"),
+            TR ("Pay / payda yaz, istersen vuruş gruplarını da: 7/8 2+2+3, 11/8 3+3+2+3, 15/16 ...\nPayda 2, 4, 8 ya da 16 olabilir.")
+                + (error.isNotEmpty() ? "\n\n" + error : juce::String()),
+            juce::MessageBoxIconType::NoIcon, this);
+        const auto start = meterAuto ? juce::String ("7/8 2+2+3") : juce::String (userMeter.num) + "/" + juce::String (userMeter.den) + " " + juce::String (userMeter.groupText());
+        meterDialog->addTextEditor ("m", start, TR ("Ölçü"));
+        meterDialog->addButton (TR ("Tamam"), 1, juce::KeyPress (juce::KeyPress::returnKey));
+        meterDialog->addButton (TR ("Vazgeç"), 0, juce::KeyPress (juce::KeyPress::escapeKey));
+        juce::Component::SafePointer<MainComponent> safe (this);
+        meterDialog->enterModalState (true, juce::ModalCallbackFunction::create ([safe] (int r)
+        {
+            if (! safe || ! safe->meterDialog) return;
+            const auto txt = safe->meterDialog->getTextEditorContents ("m");
+            safe->meterDialog.reset();
+            if (r != 1) return;
+            vdr::Meter x;
+            if (vdr::Meter::parse (txt.toStdString(), x)) safe->setMeter (x);
+            else safe->showCustomMeter (TR ("\"") + txt + TR ("\" anlaşılamadı. Örnek: 7/8 2+2+3 (grupların toplamı paya eşit olmalı)."));
+        }), false);
     }
 
     void scheduleRegenerate() { regenPending = true; }
@@ -439,7 +579,10 @@ private:
     //==========================================================================
     juce::String exportName() const
     {
-        return (songName.isNotEmpty() ? songName : juce::String ("Velvet Drummer")) + " - " + TR (vdr::genres()[(size_t) genre].name) + " " + fmtBpm (analysis.bpm) + " BPM";
+        const auto& G = vdr::genres()[(size_t) genre];
+        const juce::String meter = analysis.meter.isPlain44() || analysis.meter == G.native ? juce::String()
+                                 : " " + juce::String (analysis.meter.num) + "-" + juce::String (analysis.meter.den);
+        return (songName.isNotEmpty() ? songName : juce::String ("Velvet Drummer")) + " - " + TR (G.name) + meter + " " + fmtBpm (analysis.bpm) + " BPM";
     }
     std::vector<uint8_t> midiBytes() const
     {
@@ -504,6 +647,7 @@ private:
         const bool busy = worker && worker->isThreadRunning();
         const bool haveNotes = std::atomic_load (&notes) != nullptr;
         for (auto* b : { &doubleButton, &halfButton, &analyseButton }) b->setEnabled (song.getNumSamples() > 0 && ! busy);
+        updateMeterButton();
         for (auto* b : { &saveMidiButton, &saveWavButton, &variationButton, &playButton, &toStartButton }) b->setEnabled (haveNotes || (b == &playButton && song.getNumSamples() > 0));
         dragMidi.enabledFlag = haveNotes; dragMidi.repaint();
     }
@@ -533,6 +677,8 @@ private:
     juce::AudioFormatManager formats;
     juce::TextButton openButton { TR ("Şarkı aç") }, doubleButton { "x2" }, halfButton { TR ("÷2") }, analyseButton { TR ("Yeniden dinle") };
     juce::TextEditor bpmEdit;
+    juce::TextButton meterButton { TR ("Oto") };
+    std::unique_ptr<juce::AlertWindow> meterDialog;
     juce::OwnedArray<juce::TextButton> genreButtons;
     Knob complexity { TR ("KARMAŞIKLIK"), 0.5 }, fills { TR ("ATAK / FILL"), 0.6 }, humanize { TR ("İNSAN HİSSİ"), 0.35 },
          follow { TR ("ŞARKIYI TAKİP"), 0.4 }, swing { "SWING", 0.0 };
@@ -546,7 +692,7 @@ private:
     Timeline timeline;
     double progressValue = 0.0;
     juce::ProgressBar progress { progressValue };
-    juce::Rectangle<int> bpmLabel, statusArea, genreLabel, bottomPanel, hintArea, songVolLabel, drumVolLabel;
+    juce::Rectangle<int> bpmLabel, meterLabel, statusArea, genreLabel, bottomPanel, hintArea, songVolLabel, drumVolLabel;
     juce::String statusText, songName, lastBpmText;
     juce::File songFile;
     std::unique_ptr<juce::FileChooser> chooser;
@@ -562,7 +708,10 @@ private:
 
     vdr::Analysis analysis;
     bool hasAnalysis = false, pendingReanalyse = false, regenPending = false;
-    int genre = 0, analysedMeter = 8;
+    int genre = 0;
+    vdr::Meter userMeter;
+    bool meterAuto = true;
+    MeterRequest analysedRequest;
     uint32_t seed = 1;
     std::shared_ptr<const std::vector<vdr::Note>> notes;
     std::unique_ptr<Fn> worker;
