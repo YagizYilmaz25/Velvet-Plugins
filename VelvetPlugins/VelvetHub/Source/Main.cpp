@@ -37,10 +37,11 @@ public:
         addAndMakeVisible (refreshButton); refreshButton.onClick = [this] { fetchManifest(); };
         addAndMakeVisible (hubUpdate);  hubUpdate.setVisible (false); hubUpdate.onClick = [this] { updateHub(); };
 
+        setOpaque (true);   // the hub paints its whole area, so nothing behind it has to be drawn
         setSize (1240, 800);
         refresh();
         fetchManifest();
-        startTimerHz (20);
+        // no timer here: it only runs while something downloads (see refresh)
     }
     ~MainComponent() override
     {
@@ -52,36 +53,58 @@ public:
 
     void paint (juce::Graphics& g) override
     {
-        hubui::paintBackground (g, getLocalBounds().toFloat());
-        auto head = getLocalBounds().removeFromTop (92).reduced (28, 0);
-        juce::AttributedString t;
-        t.append ("VELVET ", juce::FontOptions (30.0f, juce::Font::bold), hubui::accentA);
-        t.append ("HUB", juce::FontOptions (30.0f), juce::Colours::white.withAlpha (0.9f));
-        t.draw (g, head.removeFromTop (60).withTrimmedTop (14).toFloat());
-        g.setFont (juce::FontOptions (13.5f));
-        g.setColour (juce::Colours::white.withAlpha (0.55f));
-        g.drawText (juce::String::fromUTF8 ("Bütün Velvet Audio eklentileri ücretsiz. İstediğini tek tıkla kur, güncelle ya da kaldır."), head.removeFromTop (22), juce::Justification::centredLeft);
+        // The background is three soft gradients over the whole window, the most expensive thing to draw.
+        // It is rendered once per window size (at the screen's real pixel size, so drawing it is a plain copy)
+        // and only copied afterwards.
+        const float scale = (float) g.getInternalContext().getPhysicalPixelScaleFactor();
+        const int bw = juce::jmax (1, juce::roundToInt ((float) getWidth() * scale)), bh = juce::jmax (1, juce::roundToInt ((float) getHeight() * scale));
+        if (! backgroundCache.isValid() || backgroundCache.getWidth() != bw || backgroundCache.getHeight() != bh)
+        {
+            backgroundCache = {};   // free the old size first
+            backgroundCache = juce::Image (juce::Image::RGB, bw, bh, false);
+            juce::Graphics ig (backgroundCache);
+            ig.addTransform (juce::AffineTransform::scale (scale));
+            hubui::paintBackground (ig, getLocalBounds().toFloat());
+        }
+        g.drawImageTransformed (backgroundCache, juce::AffineTransform::scale (1.0f / scale));
 
-        // status line top right
+        // title, subtitle and sidebar panel: cheap, and the text layout is cached by JUCE
+        if (g.clipRegionIntersects (getLocalBounds().removeFromTop (92)))
+        {
+            auto head = getLocalBounds().removeFromTop (92).reduced (28, 0);
+            auto titleRow = head.removeFromTop (60).withTrimmedTop (14).toFloat();
+            const juce::Font bold (juce::FontOptions (30.0f, juce::Font::bold));
+            const juce::String velvet ("VELVET ");
+            g.setFont (bold);
+            g.setColour (hubui::accentA);
+            g.drawText (velvet, titleRow, juce::Justification::topLeft, false);
+            g.setFont (juce::FontOptions (30.0f));
+            g.setColour (juce::Colours::white.withAlpha (0.9f));
+            g.drawText ("HUB", titleRow.withTrimmedLeft (juce::GlyphArrangement::getStringWidth (bold, velvet)), juce::Justification::topLeft, false);
+            g.setFont (juce::FontOptions (13.5f));
+            g.setColour (juce::Colours::white.withAlpha (0.55f));
+            g.drawText (juce::String::fromUTF8 ("Bütün Velvet Audio eklentileri ücretsiz. İstediğini tek tıkla kur, güncelle ya da kaldır."), head.removeFromTop (22), juce::Justification::centredLeft);
+        }
+        if (g.clipRegionIntersects (sidebar))
+        {
+            g.setColour (juce::Colours::white.withAlpha (0.03f));
+            g.fillRoundedRectangle (sidebar.toFloat(), 14.0f);
+            g.setColour (juce::Colours::white.withAlpha (0.06f));
+            g.drawRoundedRectangle (sidebar.toFloat(), 14.0f, 1.0f);
+            g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+            g.setColour (hubui::accentA.withAlpha (0.8f));
+            g.drawText (juce::String::fromUTF8 ("KÜTÜPHANE"), sidebar.reduced (18, 0).withHeight (40).translated (0, 6), juce::Justification::centredLeft);
+        }
+
+        // the few things that change: status line, footer, empty-list note
         g.setFont (juce::FontOptions (12.0f));
         g.setColour (manifest.ok ? juce::Colours::white.withAlpha (0.45f) : juce::Colour (0xffff8a80));
-        auto st = getLocalBounds().removeFromTop (92).reduced (28, 0).withTrimmedRight (130).removeFromRight (420).withTrimmedTop (30).removeFromTop (20);
-        g.drawText (statusText, st, juce::Justification::centredRight);
+        g.drawText (statusText, statusArea(), juce::Justification::centredRight);
 
-        // sidebar panel
-        g.setColour (juce::Colours::white.withAlpha (0.03f));
-        g.fillRoundedRectangle (sidebar.toFloat(), 14.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.06f));
-        g.drawRoundedRectangle (sidebar.toFloat(), 14.0f, 1.0f);
-        g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-        g.setColour (hubui::accentA.withAlpha (0.8f));
-        g.drawText (juce::String::fromUTF8 ("KÜTÜPHANE"), sidebar.reduced (18, 0).withHeight (40).translated (0, 6), juce::Justification::centredLeft);
-        // footer
         g.setFont (juce::FontOptions (11.0f));
         g.setColour (juce::Colours::white.withAlpha (0.35f));
-        auto foot = sidebar.reduced (18, 14).removeFromBottom (40);
         g.drawFittedText ("Velvet Hub " + hub::hubVersion() + (manifest.release.isNotEmpty() ? juce::String::fromUTF8 ("   |   sürüm ") + manifest.release : juce::String())
-                          + juce::String::fromUTF8 ("\nYeni eklentiler çıktıkça burada görünür."), foot, juce::Justification::bottomLeft, 2);
+                          + juce::String::fromUTF8 ("\nYeni eklentiler çıktıkça burada görünür."), footerArea(), juce::Justification::bottomLeft, 2);
         if (visibleCount == 0)
         {
             g.setFont (juce::FontOptions (15.0f));
@@ -118,6 +141,9 @@ public:
 
 private:
     //==========================================================================
+    juce::Rectangle<int> statusArea() const { return getLocalBounds().removeFromTop (92).reduced (28, 0).withTrimmedRight (130).removeFromRight (420).withTrimmedTop (30).removeFromTop (20); }
+    juce::Rectangle<int> footerArea() const { return sidebar.reduced (18, 14).removeFromBottom (40); }
+
     void layoutGrid()
     {
         const int w = viewport.getWidth() - 10, gap = 18;
@@ -160,20 +186,29 @@ private:
             missing += (! p.isInstalled() && ! p.busy()) ? 1 : 0;
         }
         for (int i = 0; i < filters.size(); ++i) filters[i]->setSelected (i == filter);
-        filters[6]->badge = upd;
+        if (filters[6]->badge != upd) { filters[6]->badge = upd; filters[6]->repaint(); }
         installAll.setEnabled (missing > 0 && manifest.ok);
         installAll.setButtonText (missing > 0 ? "Hepsini kur (" + juce::String (missing) + ")" : juce::String ("Hepsi kurulu"));
         updateAll.setEnabled (upd > 0);
         updateAll.setButtonText (upd > 0 ? juce::String::fromUTF8 ("Güncellemeleri kur (") + juce::String (upd) + ")" : juce::String (juce::String::fromUTF8 ("Hepsi güncel")));
         hubUpdate.setVisible (manifest.hubLatest.isNotEmpty() && hub::compareVersions (hub::hubVersion(), manifest.hubLatest) < 0);
         hubUpdate.setButtonText ("Velvet Hub " + manifest.hubLatest + juce::String::fromUTF8 (" geldi, güncelle"));
+        const int before = visibleCount;
         layoutGrid();
-        repaint();
+        // only the small text areas of the window itself can change here; the cards repaint themselves when needed
+        repaint (statusArea());
+        repaint (footerArea());
+        if ((before == 0) != (visibleCount == 0)) repaint (viewport.getBounds());
+
+        bool downloading = false;
+        for (auto& p : products) downloading = downloading || p.state == hub::Product::State::downloading;
+        if (downloading && ! isTimerRunning()) startTimerHz (15);
+        else if (! downloading) stopTimer();
     }
 
     void timerCallback() override
     {
-        for (int i = 0; i < cards.size(); ++i) if (products[(size_t) i].busy()) cards[i]->repaint();
+        for (auto* c : cards) c->tickProgress();   // repaints a progress bar only when it moved
     }
 
     //==========================================================================
@@ -196,7 +231,7 @@ private:
     {
         if (fetcher != nullptr && fetcher->isThreadRunning()) return;
         statusText = juce::String::fromUTF8 ("Liste güncelleniyor...");
-        repaint();
+        repaint (statusArea());
         juce::Component::SafePointer<MainComponent> safe (this);
         fetcher = std::make_unique<FnThread> ("manifest", [safe]
         {
@@ -331,12 +366,12 @@ private:
                 }
                 setState (j.id, hub::Product::State::downloading);
                 auto dest = hub::downloadDir().getChildFile (juce::URL (j.url).getFileName().isNotEmpty() ? juce::URL (j.url).getFileName() : j.id + "-setup.exe");
-                const bool cached = dest.existsAsFile() && j.sha.isNotEmpty() && juce::SHA256 (dest).toHexString().equalsIgnoreCase (j.sha);
+                const bool cached = dest.existsAsFile() && j.sha.isNotEmpty() && hub::sha256Hex (dest).equalsIgnoreCase (j.sha);
                 if (! cached)
                 {
                     const auto err = hub::download (j.url, dest, *j.progress, cancel);
                     if (err.isNotEmpty()) { setState (j.id, hub::Product::State::failed, juce::String::fromUTF8 ("İndirilemedi: ") + err); continue; }
-                    if (j.sha.isNotEmpty() && ! juce::SHA256 (dest).toHexString().equalsIgnoreCase (j.sha))
+                    if (j.sha.isNotEmpty() && ! hub::sha256Hex (dest).equalsIgnoreCase (j.sha))
                     { dest.deleteFile(); setState (j.id, hub::Product::State::failed, "Dosya bozuk indi, tekrar dene"); continue; }
                 }
                 j.progress->store (1.0f);
@@ -419,6 +454,7 @@ private:
     hubui::AccentButton installAll { "Hepsini kur" }, hubUpdate { juce::String::fromUTF8 ("Güncelle") };
     hubui::GhostButton updateAll { juce::String::fromUTF8 ("Güncellemeleri kur") }, openVst { juce::String::fromUTF8 ("VST3 klasörünü aç") }, refreshButton { juce::String::fromUTF8 ("YENİLE") };
     juce::Rectangle<int> sidebar;
+    juce::Image backgroundCache;
     int filter = 0, visibleCount = 0;
 
     juce::CriticalSection queueLock;
@@ -435,7 +471,15 @@ class VelvetHubApplication : public juce::JUCEApplication
 public:
     const juce::String getApplicationName() override { return "Velvet Hub"; }
     const juce::String getApplicationVersion() override { return hub::hubVersion(); }
-    bool moreThanOneInstanceAllowed() override { return true; }   // the elevated helper is a second instance
+    // Only one hub window: starting it again brings the open one to the front instead of running a second copy.
+    // The elevated helper (--run-batch) is the one exception, it must run next to the hub.
+    bool moreThanOneInstanceAllowed() override { return getCommandLineParameters().contains ("--run-batch"); }
+    void anotherInstanceStarted (const juce::String&) override
+    {
+        if (window == nullptr) return;
+        if (window->isMinimised()) window->setMinimised (false);
+        window->toFront (true);
+    }
 
     void initialise (const juce::String& commandLine) override
     {
@@ -462,6 +506,14 @@ public:
             setResizeLimits (900, 620, 3000, 2000);
             centreWithSize (getWidth(), getHeight());
             setVisible (true);
+           #if JUCE_WINDOWS
+            // JUCE 8.0.4's Direct2D renderer keeps a GPU swap chain and resource caches per window and was
+            // measurably heavier than needed for a launcher. Every layer of the hub is cached as an image,
+            // so the plain software renderer is lighter here. VELVET_HUB_GPU=1 switches Direct2D back on.
+            if (auto* peer = getPeer())
+                if (juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_GPU", {}) != "1")
+                    peer->setCurrentRenderingEngine (0);
+           #endif
         }
         void closeButtonPressed() override { juce::JUCEApplication::getInstance()->systemRequestedQuit(); }
     };

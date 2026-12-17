@@ -37,3 +37,12 @@ Sitedeki "Velvet Hub'ı indir" düğmesi: `https://github.com/YagizYilmaz25/Velv
 1. `HubModel.h` → `catalogue()` listesine bir satır,
 2. `installer/Product.iss` → yeni bir `#elif Prod == "..."` bloğu,
 3. `installer/versions.json`, `installer/make_manifest.ps1` (`$dirs`) ve workflow'daki `$ids` listesine kimliği ekle.
+
+## Performans (1.3.1)
+- Hub az kaynak harcasın diye pahalı çizimler bir kez resme çevrilip saklanır: pencere arka planı, her kartın üst görseli.
+  Kaydırmada, fareyle gezinirken ve indirirken sadece değişen küçük parçalar yeniden çizilir.
+- İlerleme çubuğu zamanlayıcısı yalnızca bir şey inerken çalışır; boşta Hub hiç çizim yapmaz.
+- Windows'ta yazılım çizicisi kullanılır (JUCE 8.0.4'ün Direct2D çizicisi bu uygulama için gereğinden ağırdı).
+  Karşılaştırmak için `VELVET_HUB_GPU=1` ortam değişkeniyle Direct2D'ye geri dönülebilir.
+- Hub ikinci kez açılınca yeni kopya başlamaz, açık olan pencere öne gelir.
+- İndirilen dosyanın SHA-256 kontrolü 1 MB'lık bloklarla okunur (eskiden 64 baytlık okumalar işlemciyi saniyelerce meşgul ediyordu).
