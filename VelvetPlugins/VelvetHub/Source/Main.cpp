@@ -198,7 +198,8 @@ private:
         // only the small text areas of the window itself can change here; the cards repaint themselves when needed
         repaint (statusArea());
         repaint (footerArea());
-        if ((before == 0) != (visibleCount == 0)) repaint (viewport.getBounds());
+        // the empty-list note is drawn behind the list and its wording depends on the filter
+        if (before == 0 || visibleCount == 0) repaint (viewport.getBounds());
 
         bool downloading = false;
         for (auto& p : products) downloading = downloading || p.state == hub::Product::State::downloading;
