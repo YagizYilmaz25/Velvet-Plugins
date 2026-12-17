@@ -21,7 +21,7 @@ inline juce::String manifestUrl()
     const auto env = juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_MANIFEST", {});
     return env.isNotEmpty() ? env : juce::String ("https://github.com/YagizYilmaz25/Velvet-Audio/releases/latest/download/manifest.json");
 }
-inline juce::String hubVersion() { return "1.3.0"; }
+inline juce::String hubVersion() { return "1.3.1"; }
 
 //==============================================================================
 inline int compareVersions (const juce::String& a, const juce::String& b)
@@ -257,6 +257,16 @@ inline juce::String download (const juce::String& url, const juce::File& dest, s
     out.flush();
     if (total > 0 && done < total) return juce::String::fromUTF8 ("indirme yarım kaldı");
     return {};
+}
+
+// SHA-256 of a file, read in 1 MB blocks (JUCE's SHA256(File) reads 64 bytes per system call,
+// which made checking a 100 MB installer take seconds of CPU).
+inline juce::String sha256Hex (const juce::File& f)
+{
+    auto raw = f.createInputStream();
+    if (raw == nullptr) return {};
+    juce::BufferedInputStream in (raw.release(), 1 << 20, true);
+    return juce::SHA256 (in, -1).toHexString();
 }
 
 //==============================================================================
