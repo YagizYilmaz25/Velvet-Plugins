@@ -182,6 +182,30 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
         for (int i = 0; i < nw; ++i) { g.setColour (juce::Colours::white.withAlpha (0.95f)); g.fillRoundedRectangle (kb.getX() + w * (float) i + 1.0f, kb.getY(), w - 2.0f, kb.getHeight(), 3.0f); }
         for (int i = 0; i < nw - 1; ++i) { if (i % 7 == 2 || i % 7 == 6) continue; g.setColour (juce::Colour (0xff141414)); g.fillRoundedRectangle (kb.getX() + w * ((float) i + 0.68f), kb.getY(), w * 0.64f, kb.getHeight() * 0.6f, 2.0f); }
     }
+    else if (id == "synth")
+    {
+        // a raw saw on the left that turns into a resonant, filtered wave on the right
+        juce::Path p;
+        const int n = 160;
+        for (int i = 0; i <= n; ++i)
+        {
+            const float t = (float) i / (float) n, x = r.getX() + r.getWidth() * (0.08f + 0.84f * t);
+            const float ph = std::fmod (t * 5.0f, 1.0f);
+            const float saw = 1.0f - 2.0f * ph;
+            const float smooth = std::sin (t * 5.0f * juce::MathConstants<float>::twoPi) * 0.8f
+                               + 0.25f * std::sin (t * 20.0f * juce::MathConstants<float>::twoPi) * std::exp (-ph * 3.0f);
+            const float mixT = juce::jlimit (0.0f, 1.0f, (t - 0.25f) * 2.0f);
+            const float y = cy - s * 0.2f * (saw * (1.0f - mixT) + smooth * mixT);
+            i == 0 ? p.startNewSubPath (x, y) : p.lineTo (x, y);
+        }
+        stroke (p, 3.0f, ink);
+        for (int k = 0; k < 4; ++k)
+        {
+            const auto dot = juce::Rectangle<float> (7.0f, 7.0f).withCentre ({ r.getX() + r.getWidth() * (0.38f + 0.08f * (float) k), cy + s * 0.34f });
+            g.setColour (ink.withAlpha (0.45f + 0.15f * (float) k));
+            g.fillEllipse (dot);
+        }
+    }
     else if (id == "drive")
     {
         auto body = juce::Rectangle<float> (s * 0.42f, s * 0.62f).withCentre ({ cx, cy });
@@ -240,6 +264,11 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
 }
 
 //==============================================================================
+// One product card, built to stay light:
+//  - the art header (gradients, clipped corners, drawn shapes: the expensive part) is rendered once into a
+//    small image and only copied afterwards; it is redrawn only when the card's size, colour or screen scale changes,
+//  - the bottom status text / progress bar is its own small component, so a download only repaints that strip,
+//  - the card repaints only when something it shows really changed.
 class ProductCard : public juce::Component
 {
 public:
@@ -247,6 +276,8 @@ public:
 
     ProductCard()
     {
+        status.setInterceptsMouseClicks (false, false);
+        addAndMakeVisible (status);
         addAndMakeVisible (action);
         addAndMakeVisible (more);
         action.onClick = [this] { if (onAction) onAction(); };
@@ -272,12 +303,28 @@ public:
                 else if (p.updateAvailable()) text = juce::String::fromUTF8 ("Güncelle");
                 else { text = "Kurulu"; primary = false; }
         }
-        action.setButtonText (text);
-        action.colour = p.updateAvailable() ? accentB : accentA;
+        action.setButtonText (text);   // repaints only if the text changed
+        const auto col = p.updateAvailable() ? accentB : accentA;
+        if (action.colour != col || action.ghost == primary) { action.colour = col; action.ghost = ! primary; action.repaint(); }
         action.setEnabled (p.state != S::downloading && p.state != S::installing && p.state != S::uninstalling);
-        action.ghost = ! primary;
-        repaint();
+
+        // redraw only the layers whose content really changed
+        const auto fk = faceKey();
+        if (fk != lastFaceKey) { lastFaceKey = fk; repaint(); }
+        const auto sk = statusKey();
+        if (sk != lastStatusKey) { lastStatusKey = sk; status.repaint(); }
     }
+
+    // called by the hub's timer while something downloads: repaints the progress bar only when it moved
+    void tickProgress()
+    {
+        if (p.state != hub::Product::State::downloading) return;
+        const auto sk = statusKey();
+        if (sk != lastStatusKey) { lastStatusKey = sk; status.repaint(); }
+    }
+
+    // a card hidden by the sidebar filter gives its cached image back
+    void visibilityChanged() override { if (! isVisible()) artCache = {}; }
 
     void paint (juce::Graphics& g) override
     {
@@ -287,18 +334,24 @@ public:
         g.fillRoundedRectangle (b.translated (0.0f, 4.0f), 16.0f);
         g.setColour (juce::Colour (0xff141b22));
         g.fillRoundedRectangle (b, 16.0f);
-        // art header
+
+        // art header, from the cache
         auto art = b.withHeight (112.0f);
+        if (g.clipRegionIntersects (art.getSmallestIntegerContainer()))
         {
-            juce::Graphics::ScopedSaveState ss (g);
-            juce::Path clip; clip.addRoundedRectangle (art.getX(), art.getY(), art.getWidth(), art.getHeight(), 16.0f, 16.0f, true, true, false, false);
-            g.reduceClipRegion (clip);
-            g.setGradientFill (juce::ColourGradient (c.withMultipliedSaturation (0.9f).darker (0.15f), art.getX(), art.getY(), c.darker (1.4f), art.getRight(), art.getBottom(), false));
-            g.fillRect (art);
-            g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.18f), art.getRight() - 40.0f, art.getY(), juce::Colours::transparentWhite, art.getRight() - 200.0f, art.getBottom(), true));
-            g.fillRect (art);
-            drawArt (g, p.id, art.reduced (20.0f, 14.0f), c);
+            const float scale = (float) g.getInternalContext().getPhysicalPixelScaleFactor();
+            const int iw = (int) std::ceil (art.getWidth() * scale), ih = (int) std::ceil (art.getHeight() * scale);
+            if (! artCache.isValid() || artCache.getWidth() != iw || artCache.getHeight() != ih || artCacheId != p.id || artCacheColour != p.colour)
+            {
+                artCache = juce::Image (juce::Image::ARGB, juce::jmax (1, iw), juce::jmax (1, ih), true);
+                juce::Graphics ig (artCache);
+                ig.addTransform (juce::AffineTransform::translation (-art.getX(), -art.getY()).scaled (scale));
+                paintArtHeader (ig, art, c);
+                artCacheId = p.id; artCacheColour = p.colour;
+            }
+            g.drawImageTransformed (artCache, juce::AffineTransform::scale (1.0f / scale).translated (art.getX(), art.getY()));
         }
+
         if (p.isInstalled())
         {
             auto pill = juce::Rectangle<float> (p.updateAvailable() ? 92.0f : 70.0f, 22.0f).withPosition (art.getRight() - (p.updateAvailable() ? 102.0f : 80.0f), art.getY() + 10.0f);
@@ -313,41 +366,11 @@ public:
         g.drawText (p.name, body.removeFromTop (24.0f), juce::Justification::centredLeft);
         g.setFont (juce::FontOptions (11.5f));
         g.setColour (c.brighter (0.3f).withAlpha (0.9f));
-        juce::String meta = p.category == juce::String::fromUTF8 ("Enstrüman") ? juce::String::fromUTF8 ("ENSTRÜMAN") : p.category == "Gitar" ? juce::String::fromUTF8 ("GİTAR")
-                          : p.category == juce::String::fromUTF8 ("Araç") ? juce::String::fromUTF8 ("ARAÇ") : p.category.toUpperCase();
-        if (p.displaySize() > 0) meta << "   " << hub::formatSize (p.displaySize());
-        if (p.latest.isNotEmpty()) meta << "   v" << p.latest;
-        g.drawText (meta, body.removeFromTop (18.0f), juce::Justification::centredLeft);
+        g.drawText (metaLine(), body.removeFromTop (18.0f), juce::Justification::centredLeft);
         body.removeFromTop (4.0f);
         g.setColour (juce::Colours::white.withAlpha (0.6f));
         g.setFont (juce::FontOptions (12.5f));
         g.drawFittedText (p.tagline, body.removeFromTop (36.0f).toNearestInt(), juce::Justification::topLeft, 2, 1.0f);
-
-        // bottom row: status / progress
-        auto row = b.removeFromBottom (54.0f).reduced (18.0f, 12.0f);
-        row.removeFromRight (action.getWidth() + more.getWidth() + 8.0f);
-        using S = hub::Product::State;
-        if (p.state == S::downloading || p.state == S::installing)
-        {
-            const float prog = p.state == S::installing ? 1.0f : p.progress->load();
-            auto bar = row.withSizeKeepingCentre (row.getWidth() - 8.0f, 6.0f).withX (row.getX());
-            g.setColour (juce::Colours::white.withAlpha (0.08f)); g.fillRoundedRectangle (bar, 3.0f);
-            g.setColour (c); g.fillRoundedRectangle (bar.withWidth (juce::jmax (6.0f, bar.getWidth() * prog)), 3.0f);
-            g.setColour (juce::Colours::white.withAlpha (0.55f));
-            g.setFont (juce::FontOptions (11.0f));
-            g.drawText (p.state == S::installing ? juce::String ("Kuruluyor") : juce::String (juce::roundToInt (prog * 100.0f)) + " %", bar.translated (0.0f, -14.0f).withHeight (12.0f), juce::Justification::centredLeft);
-        }
-        else
-        {
-            juce::String st; juce::Colour col = juce::Colours::white.withAlpha (0.45f);
-            if (p.state == S::failed) { st = p.message; col = juce::Colour (0xffff8a80); }
-            else if (p.updateAvailable()) st = p.installed == "?" ? juce::String (juce::String::fromUTF8 ("Yeni sürüm: ")) + p.latest : p.installed + "  >  " + p.latest;
-            else if (p.isInstalled()) st = juce::String::fromUTF8 ("Sürüm ") + (p.installed == "?" ? juce::String ("bilinmiyor") : p.installed);
-            else st = juce::String::fromUTF8 ("Ücretsiz");
-            g.setColour (col);
-            g.setFont (juce::FontOptions (12.0f));
-            g.drawFittedText (st, row.toNearestInt(), juce::Justification::centredLeft, 2, 0.9f);
-        }
     }
 
     void resized() override
@@ -356,9 +379,88 @@ public:
         more.setBounds (row.removeFromRight (32));
         row.removeFromRight (6);
         action.setBounds (row.removeFromRight (juce::jmin (128, row.getWidth() / 2)));
+
+        // same rectangle the old single-layer paint used, plus room above it for the "% / Kuruluyor" label
+        auto b = getLocalBounds().toFloat().reduced (1.0f);
+        auto r = b.removeFromBottom (54.0f).reduced (18.0f, 12.0f);
+        r.removeFromRight ((float) action.getWidth() + (float) more.getWidth() + 8.0f);
+        statusRect = r;
+        status.setBounds (r.withTop (r.getCentreY() - 20.0f).getSmallestIntegerContainer());
     }
 
 private:
+    juce::String faceKey() const
+    {
+        juce::String k;
+        k << p.id << "|" << p.name << "|" << p.category << "|" << p.tagline << "|" << (int) p.colour << "|" << p.displaySize() << "|" << p.latest
+          << "|" << (p.isInstalled() ? 1 : 0) << (p.updateAvailable() ? 1 : 0);
+        return k;
+    }
+    juce::String statusKey() const
+    {
+        using S = hub::Product::State;
+        juce::String k;
+        k << (int) p.state << "|" << p.message << "|" << p.installed << "|" << p.latest << "|" << (p.updateAvailable() ? 1 : 0);
+        if (p.state == S::downloading) k << "|" << juce::roundToInt (p.progress->load() * 200.0f);   // 0.5 % steps
+        return k;
+    }
+
+    //==========================================================================
+    static void paintArtHeader (juce::Graphics& g, juce::Rectangle<float> art, juce::Colour c, const juce::String& id)
+    {
+        juce::Path clip; clip.addRoundedRectangle (art.getX(), art.getY(), art.getWidth(), art.getHeight(), 16.0f, 16.0f, true, true, false, false);
+        g.reduceClipRegion (clip);
+        g.setGradientFill (juce::ColourGradient (c.withMultipliedSaturation (0.9f).darker (0.15f), art.getX(), art.getY(), c.darker (1.4f), art.getRight(), art.getBottom(), false));
+        g.fillRect (art);
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.18f), art.getRight() - 40.0f, art.getY(), juce::Colours::transparentWhite, art.getRight() - 200.0f, art.getBottom(), true));
+        g.fillRect (art);
+        drawArt (g, id, art.reduced (20.0f, 14.0f), c);
+    }
+    void paintArtHeader (juce::Graphics& g, juce::Rectangle<float> art, juce::Colour c) const { paintArtHeader (g, art, c, p.id); }
+
+    juce::String metaLine() const
+    {
+        juce::String meta = p.category == juce::String::fromUTF8 ("Enstrüman") ? juce::String::fromUTF8 ("ENSTRÜMAN") : p.category == "Gitar" ? juce::String::fromUTF8 ("GİTAR")
+                          : p.category == juce::String::fromUTF8 ("Araç") ? juce::String::fromUTF8 ("ARAÇ") : p.category.toUpperCase();
+        if (p.displaySize() > 0) meta << "   " << hub::formatSize (p.displaySize());
+        if (p.latest.isNotEmpty()) meta << "   v" << p.latest;
+        return meta;
+    }
+
+    struct StatusRow : juce::Component
+    {
+        explicit StatusRow (ProductCard& o) : owner (o) {}
+        ProductCard& owner;
+        void paint (juce::Graphics& g) override
+        {
+            const auto& p = owner.p;
+            g.setOrigin (-getPosition());   // draw in card coordinates
+            auto row = owner.statusRect;
+            using S = hub::Product::State;
+            if (p.state == S::downloading || p.state == S::installing)
+            {
+                const float prog = p.state == S::installing ? 1.0f : p.progress->load();
+                auto bar = row.withSizeKeepingCentre (row.getWidth() - 8.0f, 6.0f).withX (row.getX());
+                g.setColour (juce::Colours::white.withAlpha (0.08f)); g.fillRoundedRectangle (bar, 3.0f);
+                g.setColour (juce::Colour (p.colour)); g.fillRoundedRectangle (bar.withWidth (juce::jmax (6.0f, bar.getWidth() * prog)), 3.0f);
+                g.setColour (juce::Colours::white.withAlpha (0.55f));
+                g.setFont (juce::FontOptions (11.0f));
+                g.drawText (p.state == S::installing ? juce::String ("Kuruluyor") : juce::String (juce::roundToInt (prog * 100.0f)) + " %", bar.translated (0.0f, -14.0f).withHeight (12.0f), juce::Justification::centredLeft);
+            }
+            else
+            {
+                juce::String st; juce::Colour col = juce::Colours::white.withAlpha (0.45f);
+                if (p.state == S::failed) { st = p.message; col = juce::Colour (0xffff8a80); }
+                else if (p.updateAvailable()) st = p.installed == "?" ? juce::String (juce::String::fromUTF8 ("Yeni sürüm: ")) + p.latest : p.installed + "  >  " + p.latest;
+                else if (p.isInstalled()) st = juce::String::fromUTF8 ("Sürüm ") + (p.installed == "?" ? juce::String ("bilinmiyor") : p.installed);
+                else st = juce::String::fromUTF8 ("Ücretsiz");
+                g.setColour (col);
+                g.setFont (juce::FontOptions (12.0f));
+                g.drawFittedText (st, row.toNearestInt(), juce::Justification::centredLeft, 2, 0.9f);
+            }
+        }
+    };
+
     struct ActionButton : juce::Button
     {
         ActionButton() : juce::Button ("action") { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
@@ -393,7 +495,14 @@ private:
             for (int i = -1; i <= 1; ++i) g.fillEllipse (juce::Rectangle<float> (3.5f, 3.5f).withCentre ({ r.getCentreX() + 6.0f * (float) i, r.getCentreY() }));
         }
     };
+
     hub::Product p;
+    juce::Rectangle<float> statusRect;
+    juce::String lastFaceKey, lastStatusKey;
+    juce::Image artCache;
+    juce::String artCacheId;
+    juce::uint32 artCacheColour = 0;
+    StatusRow status { *this };
     ActionButton action;
     MoreButton more;
 };

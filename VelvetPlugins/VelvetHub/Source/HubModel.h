@@ -21,7 +21,7 @@ inline juce::String manifestUrl()
     const auto env = juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_MANIFEST", {});
     return env.isNotEmpty() ? env : juce::String ("https://github.com/YagizYilmaz25/Velvet-Audio/releases/latest/download/manifest.json");
 }
-inline juce::String hubVersion() { return "1.3.0"; }
+inline juce::String hubVersion() { return "1.3.1"; }
 
 //==============================================================================
 inline int compareVersions (const juce::String& a, const juce::String& b)
@@ -78,6 +78,7 @@ inline std::vector<Product> catalogue()
         { "drummer",   "Velvet Drummer",   juce::String::fromUTF8 ("Araç"), juce::String::fromUTF8 ("Şarkını dinler, seçtiğin türde bateri yazar (MIDI): jazz, pop, rock, trap, funk, roman..."), "", 0xffff7a8a, mb (8) },
         { "drive",     "Velvet Drive",     "Gitar",      juce::String::fromUTF8 ("Overdrive / distortion / fuzz pedalı, tüplü amfi ve kabin. Tek eklentide gitar sesi."),            "Velvet Drive.vst3",     0xffd9822b, mb (6) },
         { "piano",     "Velvet Piano",     juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Grand, duvar piyanosu, soft ve lo-fi piyano. Gerçek piyano örnekleri."),                           "Velvet Piano.vst3",     0xffe8e1d0, mb (70) },
+        { "synth",     "Velvet Synth",     juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("4 osilatörlü analog synth: 24 dB ladder filtre, poly / mono / unison / parafonik, drive, chorus, arpej."), "Velvet Synth.vst3",     0xffc8ff4d, mb (6) },
         { "sampler",   "Velvet Sampler",   juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Sesi sürükle bırak, dilimle, klavyeyle çal. Klasik ve dilim modları."),                           "Velvet Sampler.vst3",   0xff6fd0ff, mb (6) },
         { "reverb",    "Velvet Reverb",    "Efekt",      juce::String::fromUTF8 ("16 hatlı FDN ve plate reverb: oda, salon, plate, ducking."),                                       "Velvet Reverb.vst3",    0xff8f7cff, mb (5) },
         { "eq",        "Velvet EQ",        "Efekt",      juce::String::fromUTF8 ("8 bantlı profesyonel EQ, canlı analizör ve M/S."),                                                 "Velvet EQ.vst3",        0xff4fd1a5, mb (5) },
@@ -257,6 +258,16 @@ inline juce::String download (const juce::String& url, const juce::File& dest, s
     out.flush();
     if (total > 0 && done < total) return juce::String::fromUTF8 ("indirme yarım kaldı");
     return {};
+}
+
+// SHA-256 of a file, read in 1 MB blocks (JUCE's SHA256(File) reads 64 bytes per system call,
+// which made checking a 100 MB installer take seconds of CPU).
+inline juce::String sha256Hex (const juce::File& f)
+{
+    auto raw = f.createInputStream();
+    if (raw == nullptr) return {};
+    juce::BufferedInputStream in (raw.release(), 1 << 20, true);
+    return juce::SHA256 (in, -1).toHexString();
 }
 
 //==============================================================================
