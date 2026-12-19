@@ -182,6 +182,30 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
         for (int i = 0; i < nw; ++i) { g.setColour (juce::Colours::white.withAlpha (0.95f)); g.fillRoundedRectangle (kb.getX() + w * (float) i + 1.0f, kb.getY(), w - 2.0f, kb.getHeight(), 3.0f); }
         for (int i = 0; i < nw - 1; ++i) { if (i % 7 == 2 || i % 7 == 6) continue; g.setColour (juce::Colour (0xff141414)); g.fillRoundedRectangle (kb.getX() + w * ((float) i + 0.68f), kb.getY(), w * 0.64f, kb.getHeight() * 0.6f, 2.0f); }
     }
+    else if (id == "synth")
+    {
+        // a raw saw on the left that turns into a resonant, filtered wave on the right
+        juce::Path p;
+        const int n = 160;
+        for (int i = 0; i <= n; ++i)
+        {
+            const float t = (float) i / (float) n, x = r.getX() + r.getWidth() * (0.08f + 0.84f * t);
+            const float ph = std::fmod (t * 5.0f, 1.0f);
+            const float saw = 1.0f - 2.0f * ph;
+            const float smooth = std::sin (t * 5.0f * juce::MathConstants<float>::twoPi) * 0.8f
+                               + 0.25f * std::sin (t * 20.0f * juce::MathConstants<float>::twoPi) * std::exp (-ph * 3.0f);
+            const float mixT = juce::jlimit (0.0f, 1.0f, (t - 0.25f) * 2.0f);
+            const float y = cy - s * 0.2f * (saw * (1.0f - mixT) + smooth * mixT);
+            i == 0 ? p.startNewSubPath (x, y) : p.lineTo (x, y);
+        }
+        stroke (p, 3.0f, ink);
+        for (int k = 0; k < 4; ++k)
+        {
+            const auto dot = juce::Rectangle<float> (7.0f, 7.0f).withCentre ({ r.getX() + r.getWidth() * (0.38f + 0.08f * (float) k), cy + s * 0.34f });
+            g.setColour (ink.withAlpha (0.45f + 0.15f * (float) k));
+            g.fillEllipse (dot);
+        }
+    }
     else if (id == "drive")
     {
         auto body = juce::Rectangle<float> (s * 0.42f, s * 0.62f).withCentre ({ cx, cy });

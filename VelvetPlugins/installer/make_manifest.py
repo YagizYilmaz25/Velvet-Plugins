@@ -12,7 +12,7 @@ import hashlib, json, os, sys, urllib.request
 REPO = "YagizYilmaz25/Velvet-Audio"
 DIRS = {"reverb": "VelvetReverb", "eq": "VelvetEQ", "halftime": "VelvetHalfTime",
         "sidechain": "VelvetSidechain", "delay": "VelvetDelay", "chorus": "VelvetChorus",
-        "sampler": "VelvetSampler", "layer": "VelvetLayer", "piano": "VelvetPiano", "drive": "VelvetDrive",
+        "sampler": "VelvetSampler", "layer": "VelvetLayer", "piano": "VelvetPiano", "synth": "VelvetSynth", "drive": "VelvetDrive",
         "amp": "VelvetAmp", "drummer": "VelvetDrummer", "mixdoc": "VelvetLens"}
 
 tag = sys.argv[1]

@@ -29,6 +29,7 @@ PRODUCTS=(
   "sampler   VelvetSampler   Velvet Sampler   plugin"
   "layer     VelvetLayer     Velvet Layer     plugin"
   "piano     VelvetPiano     Velvet Piano     plugin"
+  "synth     VelvetSynth     Velvet Synth     plugin"
   "drive     VelvetDrive     Velvet Drive     plugin"
   "amp       VelvetAmp       Velvet Amp       amp"
   "drummer   VelvetDrummer   Velvet Drummer   app"
