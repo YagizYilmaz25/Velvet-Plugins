@@ -100,6 +100,23 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
         }
         g.setColour (ink); g.fillEllipse (juce::Rectangle<float> (10, 10).withCentre ({ cx, cy }));
     }
+    else if (id == "rewind")
+    {
+        // reverb arcs growing towards the note (a bar on the right), with a rewind mark
+        for (int i = 0; i < 5; ++i)
+        {
+            juce::Path p; const float rr = s * (0.1f + 0.07f * (float) i);
+            p.addCentredArc (cx + s * 0.12f, cy, rr, rr, 0.0f, -juce::MathConstants<float>::pi - 0.9f, -juce::MathConstants<float>::pi + 0.9f, true);
+            stroke (p, 3.0f, ink.withAlpha (0.25f + 0.15f * (float) (4 - i)));
+        }
+        g.setColour (ink); g.fillRoundedRectangle (juce::Rectangle<float> (5.0f, s * 0.42f).withCentre ({ cx + s * 0.18f, cy }), 2.5f);
+        for (int k = 0; k < 2; ++k)
+        {
+            juce::Path t; const float x = cx - s * 0.36f + (float) k * s * 0.1f;
+            t.addTriangle (x, cy + s * 0.26f, x + s * 0.1f, cy + s * 0.2f, x + s * 0.1f, cy + s * 0.32f);
+            g.setColour (ink.withAlpha (0.8f)); g.fillPath (t);
+        }
+    }
     else if (id == "vox")
     {
         // microphone with a vocal waveform running through the chain

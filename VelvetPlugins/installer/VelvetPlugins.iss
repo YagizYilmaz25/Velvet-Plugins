@@ -47,6 +47,9 @@
 #ifndef V_vox
   #define V_vox "1.0.0"
 #endif
+#ifndef V_rewind
+  #define V_rewind "1.0.0"
+#endif
 #ifndef V_tune
   #define V_tune "1.0.0"
 #endif
@@ -98,6 +101,7 @@ Name: "drive";     Description: "Velvet Drive";     Types: full custom
 Name: "piano";     Description: "Velvet Piano (+ 60 MB piano samples)"; Types: full custom
 Name: "synth";     Description: "Velvet Synth (4-oscillator analog synth)"; Types: full custom
 Name: "vox";       Description: "Velvet Vox (automatic vocal chain)"; Types: full custom
+Name: "rewind";    Description: "Velvet Rewind (reverse reverb)"; Types: full custom
 Name: "tune";      Description: "Velvet Tune (pitch correction / autotune)"; Types: full custom
 
 [Files]
@@ -113,6 +117,7 @@ Source: "..\build\VelvetLayer\VelvetLayer_artefacts\Release\VST3\Velvet Layer.vs
 Source: "..\build\VelvetPiano\VelvetPiano_artefacts\Release\VST3\Velvet Piano.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Piano.vst3";     Components: piano;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetSynth\VelvetSynth_artefacts\Release\VST3\Velvet Synth.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Synth.vst3";     Components: synth;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetVox\VelvetVox_artefacts\Release\VST3\Velvet Vox.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Vox.vst3";       Components: vox;       Flags: recursesubdirs ignoreversion
+Source: "..\build\VelvetRewind\VelvetRewind_artefacts\Release\VST3\Velvet Rewind.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Rewind.vst3";       Components: rewind;    Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetTune\VelvetTune_artefacts\Release\VST3\Velvet Tune.vst3\*";            DestDir: "{commoncf64}\VST3\Velvet Tune.vst3";      Components: tune;      Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetDrive\VelvetDrive_artefacts\Release\VST3\Velvet Drive.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Drive.vst3";     Components: drive;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetAmp\VelvetAmp_artefacts\Release\VST3\Velvet Amp.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Amp.vst3";       Components: amp;       Flags: recursesubdirs ignoreversion
@@ -155,6 +160,7 @@ Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\drive"; ValueType: string;
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\amp"; ValueType: string; ValueName: "Version"; ValueData: "{#V_amp}"; Components: amp; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\drummer"; ValueType: string; ValueName: "Version"; ValueData: "{#V_drummer}"; Components: drummer; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\vox"; ValueType: string; ValueName: "Version"; ValueData: "{#V_vox}"; Components: vox; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\rewind"; ValueType: string; ValueName: "Version"; ValueData: "{#V_rewind}"; Components: rewind; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\tune"; ValueType: string; ValueName: "Version"; ValueData: "{#V_tune}"; Components: tune; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\mixdoc"; ValueType: string; ValueName: "Version"; ValueData: "{#V_mixdoc}"; Components: mixdoc; Flags: uninsdeletekey
 
@@ -172,6 +178,7 @@ Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Synth.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Drive.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Amp.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Vox.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Rewind.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Tune.vst3"
 Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Amp"
 Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Piano"
