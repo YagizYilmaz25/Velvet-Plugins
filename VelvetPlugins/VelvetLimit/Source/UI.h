@@ -3,6 +3,7 @@
 // Velvet Limit – custom look & animated components (shared Velvet design)
 
 #include <juce_gui_basics/juce_gui_basics.h>
+#include "../../Shared/VelvetDesign.h"
 #include "PluginProcessor.h"
 
 namespace velvet::ui
@@ -25,265 +26,57 @@ inline float hash01 (int i)
 }
 
 //==============================================================================
-class VelvetLookAndFeel : public juce::LookAndFeel_V4
+// Velvet design system: this plugin's palette
+inline velvet::design::Palette makePalette()
 {
-public:
-    juce::Colour accent  { 0xffff5a4e };
-    juce::Colour accent2 { 0xffffc04d };
-
-    VelvetLookAndFeel()
-    {
-        setColour (juce::Slider::textBoxTextColourId,       juce::Colours::white.withAlpha (0.9f));
-        setColour (juce::Slider::textBoxOutlineColourId,    juce::Colours::transparentBlack);
-        setColour (juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
-        setColour (juce::Slider::textBoxHighlightColourId,  juce::Colours::white.withAlpha (0.2f));
-        setColour (juce::Label::textColourId,               juce::Colours::white.withAlpha (0.6f));
-        setColour (juce::TextEditor::backgroundColourId,    panelDark);
-        setColour (juce::TextEditor::outlineColourId,       juce::Colours::transparentBlack);
-        setColour (juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
-    }
-
-    juce::Label* createSliderTextBox (juce::Slider& s) override
-    {
-        auto* l = LookAndFeel_V4::createSliderTextBox (s);
-        l->setFont (juce::FontOptions (13.0f, juce::Font::bold));
-        l->setColour (juce::Label::textColourId, juce::Colours::white.withAlpha (0.85f));
-        l->setColour (juce::Label::outlineColourId, juce::Colours::transparentBlack);
-        l->setColour (juce::Label::backgroundColourId, juce::Colours::transparentBlack);
-        return l;
-    }
-
-    void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos,
-                           float startAngle, float endAngle, juce::Slider& slider) override
-    {
-        const float hover = (float) slider.getProperties().getWithDefault ("hover", 0.0f);
-
-        const auto  area   = juce::Rectangle<float> ((float) x, (float) y, (float) w, (float) h);
-        const float radius = juce::jmin (area.getWidth(), area.getHeight()) * 0.5f - 6.0f;
-        const auto  centre = area.getCentre();
-        const float angle  = startAngle + pos * (endAngle - startAngle);
-
-        if (radius < 8.0f)
-            return;
-
-        // Track
-        juce::Path track;
-        track.addCentredArc (centre.x, centre.y, radius, radius, 0.0f, startAngle, endAngle, true);
-        g.setColour (juce::Colours::white.withAlpha (0.07f));
-        g.strokePath (track, juce::PathStrokeType (4.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-        // Value arc with glow
-        juce::Path value;
-        value.addCentredArc (centre.x, centre.y, radius, radius, 0.0f, startAngle, angle, true);
-
-        for (int i = 3; i >= 1; --i)
-        {
-            g.setColour (accent.withAlpha ((0.05f + 0.06f * hover) * (float) (4 - i)));
-            g.strokePath (value, juce::PathStrokeType (4.0f + (float) i * (3.0f + 2.0f * hover),
-                                                       juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        }
-
-        g.setGradientFill (juce::ColourGradient (accent2, centre.x - radius, centre.y + radius,
-                                                 accent,  centre.x + radius, centre.y - radius, false));
-        g.strokePath (value, juce::PathStrokeType (4.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-        // Knob body
-        const float kr = radius - 10.0f - 1.5f * hover;
-        const auto body = juce::Rectangle<float> (kr * 2.0f, kr * 2.0f).withCentre (centre);
-
-        g.setColour (juce::Colours::black.withAlpha (0.45f));
-        g.fillEllipse (body.translated (0.0f, 3.0f).expanded (1.0f));
-
-        g.setGradientFill (juce::ColourGradient (velvet::ui::knobTop, centre.x, body.getY(),
-                                                 velvet::ui::knobBottom, centre.x, body.getBottom(), false));
-        g.fillEllipse (body);
-
-        g.setColour (juce::Colours::white.withAlpha (0.07f + 0.12f * hover));
-        g.drawEllipse (body.reduced (0.5f), 1.0f);
-
-        // Pointer
-        const auto p1 = centre.getPointOnCircumference (kr * 0.30f, angle);
-        const auto p2 = centre.getPointOnCircumference (kr * 0.82f, angle);
-        g.setColour (accent.withAlpha (0.35f + 0.3f * hover));
-        g.drawLine ({ p1, p2 }, 6.0f);
-        g.setColour (juce::Colours::white);
-        g.drawLine ({ p1, p2 }, 2.2f);
-
-        // Dot at the end of the arc
-        const auto dot = centre.getPointOnCircumference (radius, angle);
-        g.setColour (accent2.withAlpha (0.35f));
-        g.fillEllipse (juce::Rectangle<float> (10.0f, 10.0f).withCentre (dot));
-        g.setColour (juce::Colours::white);
-        g.fillEllipse (juce::Rectangle<float> (5.0f, 5.0f).withCentre (dot));
-    }
-};
+    velvet::design::Palette p;
+    p.panel = panelDark;
+    p.bgTop = bgTop;
+    p.bgBottom = bgBottom;
+    p.knobTop = knobTop;
+    p.knobBottom = knobBottom;
+    p.accent = juce::Colour (0xffff5a4e);
+    p.accent2 = juce::Colour (0xffffc04d);
+    return p;
+}
 
 //==============================================================================
-// Rotary slider with an animated hover / drag glow.
-class AnimatedKnob : public juce::Slider, private juce::Timer
+class VelvetLookAndFeel : public velvet::design::LookAndFeel
 {
 public:
-    AnimatedKnob()
-    {
-        setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        setTextBoxStyle (juce::Slider::TextBoxBelow, false, 90, 20);
-        setRotaryParameters (juce::MathConstants<float>::pi * 1.25f,
-                             juce::MathConstants<float>::pi * 2.75f, true);
-        setMouseDragSensitivity (220);
-        setColour (juce::Slider::textBoxOutlineColourId,    juce::Colours::transparentBlack);
-        setColour (juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
-        setColour (juce::Slider::textBoxTextColourId,       juce::Colours::white.withAlpha (0.85f));
-        getProperties().set ("hover", 0.0f);
-        startTimerHz (60);
-    }
-
-    ~AnimatedKnob() override { stopTimer(); }
-
-private:
-    void timerCallback() override
-    {
-        const float target = isMouseOverOrDragging() ? (isMouseButtonDown() ? 1.0f : 0.7f) : 0.0f;
-        if (std::abs (hover - target) > 0.002f)
-        {
-            hover += (target - hover) * 0.18f;
-            getProperties().set ("hover", hover);
-            repaint();
-        }
-    }
-
-    float hover = 0.0f;
+    VelvetLookAndFeel() : velvet::design::LookAndFeel (makePalette()) {}
 };
 
+
 //==============================================================================
-// Pill-shaped selector with a sliding, glowing highlight.
-class SegmentedControl : public juce::Component, private juce::Timer
+class AnimatedKnob : public velvet::design::Knob {};
+
+
+//==============================================================================
+class SegmentedControl : public velvet::design::Segmented
 {
 public:
     SegmentedControl (juce::RangedAudioParameter& param, const juce::StringArray& itemNames, VelvetLookAndFeel& l)
-        : items (itemNames), lnf (l),
-          attachment (param, [this] (float v) { selected = juce::roundToInt (v); startTimerHz (60); }, nullptr)
-    {
-        attachment.sendInitialUpdate();
-        pillPos = (float) selected;
-        setMouseCursor (juce::MouseCursor::PointingHandCursor);
-    }
-
-    ~SegmentedControl() override { stopTimer(); }
-
-    void setFontSize (float s) { fontSize = s; repaint(); }
-
-    void paint (juce::Graphics& g) override
-    {
-        const auto b = getLocalBounds().toFloat();
-        const float r = b.getHeight() * 0.5f;
-        const int n = juce::jmax (1, items.size());
-        const float segW = b.getWidth() / (float) n;
-
-        g.setColour (panelDark);
-        g.fillRoundedRectangle (b, r);
-        g.setColour (juce::Colours::white.withAlpha (0.06f));
-        g.drawRoundedRectangle (b.reduced (0.5f), r, 1.0f);
-
-        if (hoverIdx >= 0 && hoverIdx != selected)
-        {
-            g.setColour (juce::Colours::white.withAlpha (0.05f));
-            g.fillRoundedRectangle (juce::Rectangle<float> (b.getX() + (float) hoverIdx * segW, b.getY(), segW, b.getHeight()).reduced (3.0f), r - 3.0f);
-        }
-
-        const auto pill = juce::Rectangle<float> (b.getX() + pillPos * segW, b.getY(), segW, b.getHeight()).reduced (3.0f);
-        g.setColour (lnf.accent.withAlpha (0.22f));
-        g.fillRoundedRectangle (pill.expanded (3.0f), r);
-        g.setGradientFill (juce::ColourGradient (lnf.accent, pill.getX(), 0.0f, lnf.accent2, pill.getRight(), 0.0f, false));
-        g.fillRoundedRectangle (pill, pill.getHeight() * 0.5f);
-
-        g.setFont (juce::FontOptions (fontSize, juce::Font::bold));
-        for (int i = 0; i < n; ++i)
-        {
-            const float onPill = juce::jlimit (0.0f, 1.0f, 1.0f - std::abs ((float) i - pillPos) * 2.0f);
-            const auto textCol = juce::Colours::white.withAlpha (i == hoverIdx ? 0.9f : 0.6f)
-                                     .interpolatedWith (juce::Colour (0xff1a0f0f), onPill);
-            g.setColour (textCol);
-            g.drawText (items[i], juce::Rectangle<float> (b.getX() + (float) i * segW, b.getY(), segW, b.getHeight()),
-                        juce::Justification::centred);
-        }
-    }
-
-    void mouseDown (const juce::MouseEvent& e) override
-    {
-        attachment.setValueAsCompleteGesture ((float) indexAt (e.position.x));
-    }
-
-    void mouseMove (const juce::MouseEvent& e) override
-    {
-        const int idx = indexAt (e.position.x);
-        if (idx != hoverIdx) { hoverIdx = idx; repaint(); }
-    }
-
-    void mouseExit (const juce::MouseEvent&) override { hoverIdx = -1; repaint(); }
-
-private:
-    int indexAt (float x) const
-    {
-        const int n = juce::jmax (1, items.size());
-        return juce::jlimit (0, n - 1, (int) (x / (float) juce::jmax (1, getWidth()) * (float) n));
-    }
-
-    void timerCallback() override
-    {
-        pillPos += ((float) selected - pillPos) * 0.2f;
-        if (std::abs ((float) selected - pillPos) < 0.002f)
-        {
-            pillPos = (float) selected;
-            stopTimer();
-        }
-        repaint();
-    }
-
-    juce::StringArray items;
-    VelvetLookAndFeel& lnf;
-    float fontSize = 13.0f;
-    int selected = 0;
-    int hoverIdx = -1;
-    float pillPos = 0.0f;
-    juce::ParameterAttachment attachment;
+        : velvet::design::Segmented (param, itemNames) { followTheme (&l); }
 };
 
 
-class PresetBar : public juce::Component, private juce::Timer
+
+class PresetBar : public juce::Component, private juce::Timer, private velvet::design::Animated
 {
 public:
     PresetBar (VelvetLimitAudioProcessor& p, VelvetLookAndFeel& l) : proc (p), lnf (l)
     {
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
-        startTimerHz (15);
+        lastProgram = proc.getCurrentProgram();
+        startTimerHz (10);
     }
     ~PresetBar() override { stopTimer(); }
 
     void paint (juce::Graphics& g) override
     {
-        const auto b = getLocalBounds().toFloat().reduced (1.0f);
-        const float r = b.getHeight() * 0.5f;
-        g.setColour (panelDark);
-        g.fillRoundedRectangle (b, r);
-        g.setColour (lnf.accent.withAlpha (0.25f + 0.25f * hoverAmt));
-        g.drawRoundedRectangle (b, r, 1.0f);
-
-        const auto left = arrowArea (true), right = arrowArea (false);
-        auto arrow = [&] (juce::Rectangle<float> a, bool isLeft, bool hot)
-        {
-            juce::Path t;
-            const auto c = a.getCentre();
-            if (isLeft) t.addTriangle (c.x + 4, c.y - 6, c.x + 4, c.y + 6, c.x - 4, c.y);
-            else        t.addTriangle (c.x - 4, c.y - 6, c.x - 4, c.y + 6, c.x + 4, c.y);
-            g.setColour ((hot ? lnf.accent2 : juce::Colours::white).withAlpha (hot ? 1.0f : 0.6f));
-            g.fillPath (t);
-        };
-        arrow (left, true, hoverZone == 0);
-        arrow (right, false, hoverZone == 2);
-
-        g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
-        g.setColour (juce::Colours::white.withAlpha (0.9f));
-        g.drawText (proc.getProgramName (proc.getCurrentProgram()), b.reduced (36.0f, 0.0f), juce::Justification::centred);
+        velvet::design::paintPresetField (g, getLocalBounds().toFloat(), proc.getProgramName (proc.getCurrentProgram()),
+                                          previousName, change, slideDir, hover.value, hoverZone, lnf.accent, lnf.accent2);
     }
 
     void mouseDown (const juce::MouseEvent& e) override
@@ -311,8 +104,8 @@ public:
         const int z = arrowArea (true).contains (e.position) ? 0 : (arrowArea (false).contains (e.position) ? 2 : 1);
         if (z != hoverZone) { hoverZone = z; repaint(); }
     }
-    void mouseEnter (const juce::MouseEvent&) override { hovering = true; }
-    void mouseExit (const juce::MouseEvent&) override  { hovering = false; hoverZone = 1; repaint(); }
+    void mouseEnter (const juce::MouseEvent&) override { hover.target = 1.0f; wakeAnimation(); }
+    void mouseExit (const juce::MouseEvent&) override  { hover.target = 0.0f; hoverZone = 1; wakeAnimation(); }
 
 private:
     juce::Rectangle<float> arrowArea (bool left) const
@@ -323,16 +116,33 @@ private:
 
     void timerCallback() override
     {
-        const float t = hovering ? 1.0f : 0.0f;
-        hoverAmt += (t - hoverAmt) * 0.3f;
+        // the host or a parameter can switch presets too; slide the new name in
+        const int cur = proc.getCurrentProgram();
+        if (cur != lastProgram)
+        {
+            const int n = juce::jmax (1, proc.getNumPrograms());
+            slideDir = ((cur - lastProgram + n) % n) <= n / 2 ? 1 : -1;
+            previousName = proc.getProgramName (lastProgram);
+            lastProgram = cur;
+            change = 0.0f;
+            wakeAnimation();
+        }
+    }
+
+    bool animate (float dt) override
+    {
+        const bool h = hover.step (dt, 16.0f);
+        change = juce::jmin (1.0f, change + dt * 4.5f);
         repaint();
+        return h || change < 1.0f;
     }
 
     VelvetLimitAudioProcessor& proc;
     VelvetLookAndFeel& lnf;
-    int hoverZone = 1;
-    bool hovering = false;
-    float hoverAmt = 0.0f;
+    int hoverZone = 1, lastProgram = 0, slideDir = 1;
+    velvet::design::Smoothed hover;
+    float change = 1.0f;
+    juce::String previousName;
 };
 
 //==============================================================================

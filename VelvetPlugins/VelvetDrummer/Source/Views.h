@@ -2,6 +2,7 @@
 // Velvet Drummer – look and widgets: timeline (waveform, sections, drum lanes), knobs, buttons.
 
 #include <juce_gui_extra/juce_gui_extra.h>
+#include "../../Shared/VelvetDesign.h"
 #include "DrumKit.h"
 
 #define TR(s) juce::String::fromUTF8 (s)
@@ -38,10 +39,20 @@ inline juce::String levelName (int l)
 }
 
 //==============================================================================
-class LnF : public juce::LookAndFeel_V4
+inline velvet::design::Palette palette()
+{
+    velvet::design::Palette p;
+    p.bgTop = bg.brighter (0.25f); p.bgBottom = bg.darker (0.5f); p.panel = panel;
+    p.knobTop = panel2.brighter (0.9f); p.knobBottom = bg;
+    p.accent = accent; p.accent2 = accent2;
+    return p;
+}
+
+//==============================================================================
+class LnF : public velvet::design::LookAndFeel
 {
 public:
-    LnF()
+    LnF() : velvet::design::LookAndFeel (vdu::palette())
     {
         setColour (juce::PopupMenu::backgroundColourId, panel2);
         setColour (juce::PopupMenu::textColourId, text);
@@ -58,49 +69,6 @@ public:
         setColour (juce::AlertWindow::backgroundColourId, panel2);
         setColour (juce::AlertWindow::textColourId, text);
     }
-    void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float a0, float a1, juce::Slider& s) override
-    {
-        const float d = (float) juce::jmin (w, h) - 8.0f;
-        auto r = juce::Rectangle<float> (d, d).withCentre ({ x + w * 0.5f, y + h * 0.5f });
-        const auto c = r.getCentre(); const float rad = d * 0.5f;
-        juce::Path track; track.addCentredArc (c.x, c.y, rad - 3, rad - 3, 0, a0, a1, true);
-        g.setColour (line); g.strokePath (track, juce::PathStrokeType (4.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        const float ang = a0 + pos * (a1 - a0);
-        juce::Path val; val.addCentredArc (c.x, c.y, rad - 3, rad - 3, 0, a0, ang, true);
-        g.setColour (s.findColour (juce::Slider::rotarySliderFillColourId));
-        g.strokePath (val, juce::PathStrokeType (4.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour (panel2); g.fillEllipse (r.reduced (8));
-        g.setColour (text);
-        g.drawLine (c.x + std::sin (ang) * (rad * 0.25f), c.y - std::cos (ang) * (rad * 0.25f), c.x + std::sin (ang) * (rad - 11), c.y - std::cos (ang) * (rad - 11), 2.2f);
-    }
-    void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down) override
-    {
-        auto r = b.getLocalBounds().toFloat().reduced (1.0f);
-        const bool on = b.getToggleState();
-        const bool primary = b.getProperties()["primary"];
-        juce::Colour fill = primary ? accent : (on ? accent.withAlpha (0.22f) : panel2);
-        if (over) fill = fill.brighter (0.08f);
-        if (down) fill = fill.darker (0.15f);
-        if (! b.isEnabled()) fill = fill.withMultipliedAlpha (0.4f);
-        g.setColour (fill); g.fillRoundedRectangle (r, 8.0f);
-        g.setColour (on ? accent : line); g.drawRoundedRectangle (r, 8.0f, 1.0f);
-    }
-    void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool) override
-    {
-        const bool primary = b.getProperties()["primary"];
-        g.setColour ((primary ? juce::Colour (0xff111111) : (b.getToggleState() ? accent : text)).withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.45f));
-        g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
-        g.drawFittedText (b.getButtonText(), b.getLocalBounds().reduced (6, 2), juce::Justification::centred, 2);
-    }
-    void drawTickBox (juce::Graphics& g, juce::Component&, float x, float y, float w, float h, bool ticked, bool, bool, bool) override
-    {
-        auto r = juce::Rectangle<float> (x, y, w, h).reduced (1);
-        g.setColour (ticked ? accent : panel2); g.fillRoundedRectangle (r, 4);
-        g.setColour (ticked ? accent : line); g.drawRoundedRectangle (r, 4, 1);
-        if (ticked) { juce::Path p; p.startNewSubPath (r.getX() + r.getWidth() * 0.22f, r.getCentreY()); p.lineTo (r.getX() + r.getWidth() * 0.42f, r.getBottom() - r.getHeight() * 0.25f); p.lineTo (r.getRight() - r.getWidth() * 0.2f, r.getY() + r.getHeight() * 0.25f);
-                      g.setColour (juce::Colour (0xff111111)); g.strokePath (p, juce::PathStrokeType (2.2f)); }
-    }
-    juce::Font getPopupMenuFont() override { return juce::FontOptions (14.0f); }
 };
 
 //==============================================================================

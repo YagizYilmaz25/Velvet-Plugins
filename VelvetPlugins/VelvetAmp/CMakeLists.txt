@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetAmp VERSION 1.0.0)
+project(VelvetAmp VERSION 1.6.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)

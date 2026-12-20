@@ -127,8 +127,8 @@ struct LabeledKnob
     {
         label.setText (name, juce::dontSendNotification);
         label.setJustificationType (juce::Justification::centred);
-        label.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-        label.setColour (juce::Label::textColourId, juce::Colours::white.withAlpha (0.55f));
+        label.setFont (velvet::design::captionFont (10.5f));
+        label.setColour (juce::Label::textColourId, velvet::design::ink::muted());
         slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 80, 18);
         parent.addAndMakeVisible (slider);
         parent.addAndMakeVisible (label);
@@ -160,32 +160,20 @@ inline void placeRow (juce::Rectangle<int> r, std::initializer_list<LabeledKnob*
 
 inline void paintBackground (juce::Graphics& g, juce::Rectangle<float> b, const juce::String& word)
 {
-    using namespace velvet::ui;
-    g.setGradientFill (juce::ColourGradient (velvet::ui::bgTop, 0.0f, 0.0f, velvet::ui::bgBottom, 0.0f, b.getHeight(), false));
-    g.fillAll();
-    g.setGradientFill (juce::ColourGradient (accentA.withAlpha (0.13f), 0.0f, 0.0f, accentA.withAlpha (0.0f), 480.0f, 0.0f, true));
-    g.fillRect (b);
-    g.setGradientFill (juce::ColourGradient (accentB.withAlpha (0.08f), b.getRight(), b.getBottom(), accentB.withAlpha (0.0f), b.getRight() - 560.0f, b.getBottom(), true));
-    g.fillRect (b);
-
-    juce::AttributedString title;
-    title.append ("VELVET ", juce::FontOptions (26.0f, juce::Font::bold), accentA);
-    title.append (word, juce::FontOptions (26.0f, juce::Font::plain), juce::Colours::white.withAlpha (0.85f));
-    title.setJustification (juce::Justification::centredLeft);
-    title.draw (g, juce::Rectangle<float> (24.0f, 8.0f, 380.0f, 44.0f));
+    const auto pal = velvet::ui::makePalette();
+    velvet::design::paintBackdrop (g, b, pal);
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 8.0f, 380.0f, 44.0f), word.trim(), pal);
 }
 
 inline void paintGroup (juce::Graphics& g, juce::Rectangle<int> bounds, const juce::String& title)
 {
-    using namespace velvet::ui;
+    const auto pal = velvet::ui::makePalette();
     const auto r = bounds.toFloat();
-    g.setColour (juce::Colours::white.withAlpha (0.025f));
-    g.fillRoundedRectangle (r, 12.0f);
-    g.setColour (juce::Colours::white.withAlpha (0.05f));
-    g.drawRoundedRectangle (r, 12.0f, 1.0f);
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.setColour (accentA.withAlpha (0.8f));
-    g.drawText (title, r.withHeight (22.0f).translated (12.0f, 4.0f), juce::Justification::centredLeft);
+    velvet::design::paintPanel (g, r, pal, 12.0f);
+    g.setColour (pal.accent);
+    g.fillRoundedRectangle (juce::Rectangle<float> (r.getX() + 13.0f, r.getY() + 12.0f, 3.0f, 10.0f), 1.5f);
+    velvet::design::paintCaption (g, title, r.withHeight (22.0f).translated (21.0f, 5.0f),
+                                  juce::Justification::centredLeft, pal.accent.interpolatedWith (juce::Colours::white, 0.35f).withAlpha (0.85f));
 }
 
 // Splits a row into groups proportional to their knob counts.

@@ -40,8 +40,8 @@ void VelvetChorusAudioProcessorEditor::timerCallback()
 void VelvetChorusAudioProcessorEditor::paint (juce::Graphics& g)
 {
     velvet::paintBackground (g, getLocalBounds().toFloat(), "CHORUS");
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.45f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("MODE", modeControl.getBounds().translated (0, -18).withHeight (16), juce::Justification::centredLeft);
     for (const auto& [t, r] : groups) velvet::paintGroup (g, r, t);
 }

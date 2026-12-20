@@ -62,8 +62,8 @@ void VelvetDelayAudioProcessorEditor::timerCallback()
 void VelvetDelayAudioProcessorEditor::paint (juce::Graphics& g)
 {
     velvet::paintBackground (g, getLocalBounds().toFloat(), "DELAY");
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.45f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("STEREO", stereoControl.getBounds().translated (0, -18).withHeight (16), juce::Justification::centredLeft);
     g.drawText ("TIME", syncControl.getBounds().translated (0, -18).withHeight (16), juce::Justification::centredLeft);
     g.drawText ("L / R", linkControl.getBounds().translated (0, -18).withHeight (16), juce::Justification::centredLeft);

@@ -161,8 +161,8 @@ void BandPanel::paint (juce::Graphics& g)
     g.setColour (colour);
     g.drawText ("BAND " + juce::String (band + 1), juce::Rectangle<int> (48, 0, 100, 34), juce::Justification::centredLeft);
 
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.45f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("SLOPE (dB/oct)", slopeControl->getBounds().translated (0, -18).withHeight (16), juce::Justification::centredLeft);
     g.drawText ("STEREO PLACEMENT", placeControl->getBounds().translated (0, -18).withHeight (16), juce::Justification::centredLeft);
 }
@@ -259,41 +259,26 @@ void VelvetEQAudioProcessorEditor::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat();
 
-    g.setGradientFill (juce::ColourGradient (velvet::ui::bgTop, 0.0f, 0.0f,
-                                             velvet::ui::bgBottom, 0.0f, b.getHeight(), false));
-    g.fillAll();
-    g.setGradientFill (juce::ColourGradient (velvet::ui::accentA.withAlpha (0.13f), 0.0f, 0.0f,
-                                             velvet::ui::accentA.withAlpha (0.0f), 460.0f, 0.0f, true));
-    g.fillRect (b);
-    g.setGradientFill (juce::ColourGradient (velvet::ui::accentB.withAlpha (0.07f), b.getRight(), b.getBottom(),
-                                             velvet::ui::accentB.withAlpha (0.0f), b.getRight() - 520.0f, b.getBottom(), true));
-    g.fillRect (b);
+    velvet::design::paintBackdrop (g, b, lnf.palette());
 
-    juce::AttributedString title;
-    title.append ("VELVET ", juce::FontOptions (26.0f, juce::Font::bold), velvet::ui::accentA);
-    title.append ("EQ", juce::FontOptions (26.0f, juce::Font::plain), juce::Colours::white.withAlpha (0.85f));
-    title.setJustification (juce::Justification::centredLeft);
-    title.draw (g, juce::Rectangle<float> (24.0f, 8.0f, 300.0f, 44.0f));
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 8.0f, 300.0f, 44.0f), "EQ", lnf.palette());
 
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.45f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("ANALYZER", analyzerControl.getBounds().translated (-78, 0).withWidth (72), juce::Justification::centredRight);
     g.drawText ("RANGE dB", rangeControl.getBounds().translated (-78, 0).withWidth (72),    juce::Justification::centredRight);
 
     // Bottom panels
-    auto drawPanel = [&g] (juce::Rectangle<int> r)
+    auto drawPanel = [&g, this] (juce::Rectangle<int> r)
     {
-        g.setColour (juce::Colours::white.withAlpha (0.025f));
-        g.fillRoundedRectangle (r.toFloat(), 14.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.05f));
-        g.drawRoundedRectangle (r.toFloat(), 14.0f, 1.0f);
+        velvet::design::paintPanel (g, r.toFloat(), lnf.palette(), 14.0f);
     };
     const int top = display.getBottom() + 12;
     drawPanel ({ 18, top, 742, getHeight() - top - 24 });
     drawPanel ({ 774, top, getWidth() - 774 - 18, getHeight() - top - 24 });
 
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.35f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("Double-click: add / remove band   |   Drag: freq & gain   |   Wheel: Q   |   Right-click: options   |   Shift: fine",
                 juce::Rectangle<int> (0, getHeight() - 19, getWidth(), 14), juce::Justification::centred);
 }

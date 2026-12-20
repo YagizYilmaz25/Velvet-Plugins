@@ -2,6 +2,7 @@
 // Velvet Lens – look and widgets: score, numbers, spectrum / loudness / stereo plots, finding cards.
 
 #include <juce_gui_extra/juce_gui_extra.h>
+#include "../../Shared/VelvetDesign.h"
 #include "Advice.h"
 
 #define TR(s) juce::String::fromUTF8 (s)
@@ -17,10 +18,20 @@ inline juce::String sevUpper (int s) { return s >= 2 ? TR ("SORUN") : s == 1 ? T
 inline juce::String U (const std::string& s) { return juce::String::fromUTF8 (s.c_str()); }
 
 //==============================================================================
-class LnF : public juce::LookAndFeel_V4
+inline velvet::design::Palette palette()
+{
+    velvet::design::Palette p;
+    p.bgTop = bg.brighter (0.25f); p.bgBottom = bg.darker (0.5f); p.panel = panel;
+    p.knobTop = panel2.brighter (0.9f); p.knobBottom = bg;
+    p.accent = accent; p.accent2 = accent2;
+    return p;
+}
+
+//==============================================================================
+class LnF : public velvet::design::LookAndFeel
 {
 public:
-    LnF()
+    LnF() : velvet::design::LookAndFeel (vmu::palette())
     {
         setColour (juce::PopupMenu::backgroundColourId, panel2);
         setColour (juce::PopupMenu::textColourId, text);
@@ -31,33 +42,6 @@ public:
         setColour (juce::AlertWindow::textColourId, text);
         setColour (juce::ScrollBar::thumbColourId, line.brighter (0.3f));
         setColour (juce::ToggleButton::textColourId, text);
-    }
-    void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down) override
-    {
-        auto r = b.getLocalBounds().toFloat().reduced (1.0f);
-        const bool on = b.getToggleState();
-        const bool primary = b.getProperties()["primary"];
-        juce::Colour fill = primary ? accent : (on ? accent.withAlpha (0.22f) : panel2);
-        if (over) fill = fill.brighter (0.08f);
-        if (down) fill = fill.darker (0.15f);
-        if (! b.isEnabled()) fill = fill.withMultipliedAlpha (0.4f);
-        g.setColour (fill); g.fillRoundedRectangle (r, 8.0f);
-        g.setColour (on ? accent : line); g.drawRoundedRectangle (r, 8.0f, 1.0f);
-    }
-    void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool) override
-    {
-        const bool primary = b.getProperties()["primary"];
-        g.setColour ((primary ? juce::Colour (0xff111111) : (b.getToggleState() ? accent : text)).withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.45f));
-        g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
-        g.drawFittedText (b.getButtonText(), b.getLocalBounds().reduced (6, 2), juce::Justification::centred, 2);
-    }
-    void drawTickBox (juce::Graphics& g, juce::Component&, float x, float y, float w, float h, bool ticked, bool, bool, bool) override
-    {
-        auto r = juce::Rectangle<float> (x, y, w, h).reduced (1);
-        g.setColour (ticked ? accent : panel2); g.fillRoundedRectangle (r, 4);
-        g.setColour (ticked ? accent : line); g.drawRoundedRectangle (r, 4, 1);
-        if (ticked) { juce::Path p; p.startNewSubPath (r.getX() + r.getWidth() * 0.22f, r.getCentreY()); p.lineTo (r.getX() + r.getWidth() * 0.42f, r.getBottom() - r.getHeight() * 0.25f); p.lineTo (r.getRight() - r.getWidth() * 0.2f, r.getY() + r.getHeight() * 0.25f);
-                      g.setColour (juce::Colour (0xff111111)); g.strokePath (p, juce::PathStrokeType (2.2f)); }
     }
 };
 

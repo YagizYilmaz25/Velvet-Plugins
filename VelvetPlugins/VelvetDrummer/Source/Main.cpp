@@ -4,7 +4,7 @@
 
 using namespace vdu;
 
-static juce::String versionString() { return "1.1.0"; }
+static juce::String versionString() { return "1.2.0"; }
 
 //==============================================================================
 class MainComponent : public juce::AudioAppComponent, public juce::FileDragAndDropTarget, private juce::Timer
@@ -154,18 +154,13 @@ public:
     //==========================================================================
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (bg);
-        g.setGradientFill (juce::ColourGradient (accent.withAlpha (0.08f), 0, 0, accent.withAlpha (0.0f), 600, 0, true));
-        g.fillRect (getLocalBounds().removeFromTop (220));
+        velvet::design::paintBackdrop (g, getLocalBounds().toFloat(), vdu::palette());
         auto head = getLocalBounds().reduced (24, 0).removeFromTop (70);
-        juce::AttributedString t;
-        t.append ("VELVET ", juce::FontOptions (28.0f, juce::Font::bold), accent);
-        t.append ("DRUMMER", juce::FontOptions (28.0f), text);
-        t.draw (g, head.removeFromLeft (330).toFloat().withTrimmedTop (10));
+        velvet::design::paintWordmark (g, head.removeFromLeft (330).toFloat().withTrimmedTop (13).withHeight (44.0f), "DRUMMER", vdu::palette());
         g.setColour (dim); g.setFont (juce::FontOptions (14.0f));
         g.drawText (songName.isEmpty() ? TR ("Şarkıyı dinler, seçtiğin türde bateri yazar.") : songName, head.withTrimmedRight (200), juce::Justification::centredLeft);
 
-        g.setColour (panel); g.fillRoundedRectangle (bottomPanel.toFloat(), 12.0f);
+        velvet::design::paintPanel (g, bottomPanel.toFloat(), vdu::palette(), 12.0f);
         // labels
         g.setColour (dim); g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
         g.drawText ("BPM", bpmLabel, juce::Justification::centredRight);

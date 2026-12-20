@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetSidechain VERSION 1.1.0)
+project(VelvetSidechain VERSION 1.2.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)

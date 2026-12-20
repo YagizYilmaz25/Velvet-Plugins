@@ -93,8 +93,8 @@ void VelvetSamplerAudioProcessorEditor::timerCallback()
 void VelvetSamplerAudioProcessorEditor::paint (juce::Graphics& g)
 {
     velvet::paintBackground (g, getLocalBounds().toFloat(), "SAMPLER");
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.45f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("LOOP",   loopControl.getBounds().translated (0, -17).withHeight (15), juce::Justification::centredLeft);
     g.drawText ("VOICE",  voiceControl.getBounds().translated (0, -17).withHeight (15), juce::Justification::centredLeft);
     g.drawText ("SLICES (from middle C)", sliceControl.getBounds().translated (0, -17).withHeight (15), juce::Justification::centredLeft);

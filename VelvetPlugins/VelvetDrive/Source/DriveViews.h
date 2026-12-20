@@ -73,8 +73,8 @@ private:
         const bool ampOn = proc.getParam ("ampon") > 0.5f;
         const int stages = ampOn ? dv::ampModel ((int) proc.getParam ("amp")).stages : 0;
         const float drive = proc.getParam ("gain") / 10.0f;
-        g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
-        g.setColour (juce::Colours::white.withAlpha (0.35f));
+        g.setFont (velvet::design::captionFont (10.5f));
+        g.setColour (velvet::design::ink::muted());
         g.drawText ("PREAMP TUBES", r.removeFromTop (16.0f), juce::Justification::centredLeft);
         const int n = 4;
         const float w = r.getWidth() / (float) n;
@@ -140,8 +140,8 @@ private:
         g.strokePath (out, juce::PathStrokeType (6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         g.setColour (accentB);
         g.strokePath (out, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
-        g.setColour (juce::Colours::white.withAlpha (0.4f));
+        g.setFont (velvet::design::captionFont (10.5f));
+        g.setColour (velvet::design::ink::muted());
         g.drawText ("CLEAN IN", r.reduced (10.0f, 6.0f), juce::Justification::topLeft);
         g.setColour (accentB.withAlpha (0.8f));
         g.drawText ("DRIVEN OUT", r.reduced (10.0f, 6.0f), juce::Justification::topRight);

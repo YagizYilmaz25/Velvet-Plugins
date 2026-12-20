@@ -95,8 +95,8 @@ private:
         g.drawEllipse (r.reduced (0.5f), 1.0f);
         g.drawLine (c.x, r.getY(), c.x, r.getBottom(), 1.0f);
         g.drawLine (r.getX(), c.y, r.getRight(), c.y, 1.0f);
-        g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
-        g.setColour (juce::Colours::white.withAlpha (0.35f));
+        g.setFont (velvet::design::captionFont (10.5f));
+        g.setColour (velvet::design::ink::muted());
         g.drawText ("M", juce::Rectangle<float> (c.x - 8.0f, r.getY() + 4.0f, 16.0f, 12.0f), juce::Justification::centred);
         g.drawText ("L", juce::Rectangle<float> (r.getX() + rad * 0.25f - 8.0f, r.getY() + rad * 0.25f, 16.0f, 12.0f), juce::Justification::centred);
         g.drawText ("R", juce::Rectangle<float> (r.getRight() - rad * 0.25f - 8.0f, r.getY() + rad * 0.25f, 16.0f, 12.0f), juce::Justification::centred);

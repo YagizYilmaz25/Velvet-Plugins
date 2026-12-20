@@ -205,8 +205,8 @@ public:
         g.setColour (velvet::ui::accentB);
         g.strokePath (resp, juce::PathStrokeType (1.8f));
 
-        g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
-        g.setColour (juce::Colours::white.withAlpha (0.35f));
+        g.setFont (velvet::design::captionFont (10.5f));
+        g.setColour (velvet::design::ink::muted());
         g.drawText (T ("DALGA"), scopeArea.withHeight (14.0f), juce::Justification::topLeft);
         g.drawText (T ("FİLTRE  ") + juce::String (juce::roundToInt (fc)) + " Hz", filtArea.withHeight (14.0f), juce::Justification::topLeft);
         g.drawText (juce::String (proc.getActiveVoices()) + T (" ses"), filtArea.withHeight (14.0f), juce::Justification::topRight);

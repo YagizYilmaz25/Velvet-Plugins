@@ -118,32 +118,17 @@ void VelvetCompAudioProcessorEditor::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat();
 
-    g.setGradientFill (juce::ColourGradient (velvet::ui::bgTop, 0.0f, 0.0f,
-                                             velvet::ui::bgBottom, 0.0f, b.getHeight(), false));
-    g.fillAll();
-    g.setGradientFill (juce::ColourGradient (lnf.accent.withAlpha (0.12f), 0.0f, 0.0f,
-                                             lnf.accent.withAlpha (0.0f), 420.0f, 0.0f, true));
-    g.fillRect (b);
-    g.setGradientFill (juce::ColourGradient (lnf.accent2.withAlpha (0.07f), b.getRight(), b.getBottom(),
-                                             lnf.accent2.withAlpha (0.0f), b.getRight() - 480.0f, b.getBottom(), true));
-    g.fillRect (b);
+    velvet::design::paintBackdrop (g, b, lnf.palette());
 
-    juce::AttributedString title;
-    title.append ("VELVET ", juce::FontOptions (26.0f, juce::Font::bold), lnf.accent);
-    title.append ("COMP",    juce::FontOptions (26.0f, juce::Font::plain), juce::Colours::white.withAlpha (0.85f));
-    title.setJustification (juce::Justification::centredLeft);
-    title.draw (g, juce::Rectangle<float> (24.0f, 10.0f, 360.0f, 44.0f));
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 360.0f, 44.0f), "COMP", lnf.palette());
 
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.45f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("CHARACTER", modeControl.getBounds().translated (-86, 0).withWidth (80), juce::Justification::centredRight);
 
     auto knobPanel = juce::Rectangle<float> (18.0f, (float) display.getBottom() + 12.0f,
                                              b.getWidth() - 36.0f, b.getHeight() - (float) display.getBottom() - 30.0f);
-    g.setColour (juce::Colours::white.withAlpha (0.025f));
-    g.fillRoundedRectangle (knobPanel, 14.0f);
-    g.setColour (juce::Colours::white.withAlpha (0.05f));
-    g.drawRoundedRectangle (knobPanel, 14.0f, 1.0f);
+    velvet::design::paintPanel (g, (knobPanel).toFloat(), lnf.palette(), 14.0f);
 }
 
 void VelvetCompAudioProcessorEditor::resized()
