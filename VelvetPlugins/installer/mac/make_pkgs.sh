@@ -33,6 +33,7 @@ PRODUCTS=(
   "drive     VelvetDrive     Velvet Drive     plugin"
   "vox       VelvetVox       Velvet Vox       plugin"
   "rewind    VelvetRewind    Velvet Rewind    plugin"
+  "lofi      VelvetLofi      Velvet Lofi      plugin"
   "bass808   Velvet808       Velvet 808       plugin"
   "tune      VelvetTune      Velvet Tune      plugin"
   "amp       VelvetAmp       Velvet Amp       amp"

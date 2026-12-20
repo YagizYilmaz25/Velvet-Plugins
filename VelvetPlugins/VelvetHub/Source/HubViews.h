@@ -100,6 +100,22 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
         }
         g.setColour (ink); g.fillEllipse (juce::Rectangle<float> (10, 10).withCentre ({ cx, cy }));
     }
+    else if (id == "lofi")
+    {
+        // cassette: shell, window with two reels, tape between them
+        auto body = juce::Rectangle<float> (s * 0.78f, s * 0.5f).withCentre ({ cx, cy });
+        stroke ([&] { juce::Path p; p.addRoundedRectangle (body, s * 0.06f); return p; }(), 2.5f, ink);
+        auto win = juce::Rectangle<float> (s * 0.5f, s * 0.16f).withCentre ({ cx, cy - s * 0.04f });
+        stroke ([&] { juce::Path p; p.addRoundedRectangle (win, s * 0.08f); return p; }(), 2.0f, ink.withAlpha (0.8f));
+        for (int k = -1; k <= 1; k += 2)
+        {
+            const juce::Point<float> c (cx + (float) k * s * 0.16f, cy - s * 0.04f);
+            g.setColour (ink); g.fillEllipse (juce::Rectangle<float> (s * 0.11f, s * 0.11f).withCentre (c));
+        }
+        juce::Path base; base.startNewSubPath (cx - s * 0.22f, body.getBottom()); base.lineTo (cx - s * 0.17f, body.getBottom() - s * 0.1f);
+        base.lineTo (cx + s * 0.17f, body.getBottom() - s * 0.1f); base.lineTo (cx + s * 0.22f, body.getBottom());
+        stroke (base, 2.0f, ink.withAlpha (0.7f));
+    }
     else if (id == "rewind")
     {
         // reverb arcs growing towards the note (a bar on the right), with a rewind mark
