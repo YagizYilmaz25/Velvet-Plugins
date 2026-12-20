@@ -108,7 +108,7 @@ public:
 
 private:
     struct Entry { int kind; int index; juce::String id, name, author, category; bool cab; };   // kind 0 velvet amp, 1 velvet drive type, 2 capture, 3 velvet stompbox (index into stompIds)
-    static constexpr const char* stompIds[4] = { "cmpon", "geon", "uvon", "tron" };
+    static constexpr const char* stompIds[6] = { "cmpon", "geon", "uvon", "tron", "wahon", "rton" };
 
     int getNumRows() override { return (int) shown.size(); }
 
@@ -163,13 +163,13 @@ private:
         auto match = [&] (const juce::String& s) { return q.isEmpty() || s.containsIgnoreCase (q); };
         if (cat == "Velvet" || q.isNotEmpty())
         {
-            const char* amps[6] = { "Velvet Clean", "Velvet Crunch", "Velvet Lead", "Velvet Modern", "Velvet Tweed 50", "Velvet BassPick" };
-            const int ampIdx[6] = { 0, 1, 2, 3, VelvetAmpAudioProcessor::kTweed, VelvetAmpAudioProcessor::kBassPick };
+            const char* amps[9] = { "Velvet Clean", "Velvet Crunch", "Velvet Lead", "Velvet Modern", "Velvet Tweed 50", "Velvet Custom 100", "Velvet Blue Lead", "Velvet German Lead", "Velvet BassPick" };
+            const int ampIdx[9] = { 0, 1, 2, 3, VelvetAmpAudioProcessor::kTweed, VelvetAmpAudioProcessor::kCustom100, VelvetAmpAudioProcessor::kBlueLead, VelvetAmpAudioProcessor::kGermanLead, VelvetAmpAudioProcessor::kBassPick };
             const char* peds[3] = { "Velvet Overdrive", "Velvet Distortion", "Velvet Fuzz" };
-            const char* stomps[4] = { "Velvet Comp", "Velvet Germanium OD", "Velvet Vibe", "Velvet Tremolo" };
-            for (int i = 0; i < 6; ++i) if (match (amps[i])) shown.push_back ({ 0, ampIdx[i], {}, amps[i], "Velvet", ampIdx[i] == VelvetAmpAudioProcessor::kBassPick ? "Bass amp" : "Amp", false });
+            const char* stomps[6] = { "Velvet Comp", "Velvet Germanium OD", "Velvet Vibe", "Velvet Tremolo", "Velvet Wah", "Velvet Rotary" };
+            for (int i = 0; i < 9; ++i) if (match (amps[i])) shown.push_back ({ 0, ampIdx[i], {}, amps[i], "Velvet", ampIdx[i] == VelvetAmpAudioProcessor::kBassPick ? "Bass amp" : "Amp", false });
             for (int i = 0; i < 3; ++i) if (match (peds[i])) shown.push_back ({ 1, i, {}, peds[i], "Velvet", "Pedal", false });
-            for (int i = 0; i < 4; ++i) if (match (stomps[i])) shown.push_back ({ 3, i, {}, stomps[i], "Velvet", "Pedal", false });
+            for (int i = 0; i < 6; ++i) if (match (stomps[i])) shown.push_back ({ 3, i, {}, stomps[i], "Velvet", "Pedal", false });
         }
         else if (cat == "Bass") shown.push_back ({ 0, 4, {}, "Velvet BassPick", "Velvet", "Bass amp", false });
         for (const auto& c : proc.library().all())
@@ -238,10 +238,12 @@ public:
         juce::StringArray onPedals;
         if (proc.getParam ("pedalon") > 0.5f) onPedals.add (pedal == 3 ? (proc.pedalSlot().getName().isNotEmpty() ? proc.pedalSlot().getName() : juce::String ("pedal capture")) : "Velvet " + VelvetAmpAudioProcessor::pedalNames[pedal]);
         if (proc.getParam ("cmpon") > 0.5f) onPedals.insert (0, "Comp");
+        if (proc.getParam ("wahon") > 0.5f) onPedals.insert (0, "Wah");
         if (proc.getParam ("geon") > 0.5f) onPedals.add ("Germanium OD");
         if (proc.getParam ("uvon") > 0.5f) onPedals.add ("Vibe");
         if (proc.getParam ("eqon") > 0.5f) onPedals.add ("EQ");
         if (proc.getParam ("choon") > 0.5f) onPedals.add ("Chorus");
+        if (proc.getParam ("rton") > 0.5f) onPedals.add ("Rotary");
         if (proc.getParam ("tron") > 0.5f) onPedals.add ("Tremolo");
         if (proc.getParam ("dlyon") > 0.5f) onPedals.add ("Delay");
         if (proc.getParam ("revon") > 0.5f) onPedals.add ("Reverb");
@@ -406,9 +408,9 @@ private:
     {
         switch (i)
         {
-            case 1: for (auto* id : { "pedalon", "eqon", "cmpon", "geon", "uvon" }) if (proc.getParam (id) > 0.5f) return true; return false;
+            case 1: for (auto* id : { "pedalon", "eqon", "cmpon", "geon", "uvon", "wahon" }) if (proc.getParam (id) > 0.5f) return true; return false;
             case 3: return proc.getParam ("cabon") > 0.5f && ! proc.cabIsBypassedByCapture();
-            case 4: return proc.getParam ("choon") > 0.5f || proc.getParam ("tron") > 0.5f || proc.getParam ("dlyon") > 0.5f || proc.getParam ("revon") > 0.5f;
+            case 4: return proc.getParam ("choon") > 0.5f || proc.getParam ("rton") > 0.5f || proc.getParam ("tron") > 0.5f || proc.getParam ("dlyon") > 0.5f || proc.getParam ("revon") > 0.5f;
             default: return true;
         }
     }
@@ -421,6 +423,7 @@ private:
             case 1:
             {
                 juce::StringArray a;
+                if (on ("wahon")) a.add ("Wah");
                 if (on ("cmpon")) a.add ("Comp");
                 if (on ("pedalon")) { const int p = (int) proc.getParam ("pedal"); a.add (p == 3 ? proc.pedalSlot().getName() : VelvetAmpAudioProcessor::pedalNames[p]); }
                 if (on ("geon")) a.add ("Germanium");
@@ -433,7 +436,7 @@ private:
             case 4:
             {
                 juce::StringArray a;
-                if (on ("choon")) a.add ("Chorus"); if (on ("tron")) a.add ("Tremolo"); if (on ("dlyon")) a.add ("Delay"); if (on ("revon")) a.add ("Reverb");
+                if (on ("choon")) a.add ("Chorus"); if (on ("rton")) a.add ("Rotary"); if (on ("tron")) a.add ("Tremolo"); if (on ("dlyon")) a.add ("Delay"); if (on ("revon")) a.add ("Reverb");
                 return a.isEmpty() ? juce::String ("All off") : a.joinIntoString (" + ");
             }
             default: return juce::String (proc.getParam ("out"), 1) + " dB";

@@ -5,11 +5,16 @@
 //   GERMANIUM : germanium-transistor overdrive with germanium diodes (soft, warm, lots of 2nd harmonic), 4x oversampled
 //   VIBE      : four-stage photocell phaser with the lamp's lazy, lopsided sweep (chorus or vibrato)
 //   TREMOLO   : amplitude tremolo with a soft (sine) to hard (square-ish) shape, in the stereo FX loop
+//   WAH       : inductor-style wah (resonant band-pass over a little low-pass), first on the board;
+//               PEDAL mode is parked or automated from the DAW, AUTO mode follows the pick attack
+//   ROTARY    : rotating speaker cabinet (treble horn with Doppler and drum rotor, slow / fast with
+//               real spin-up and slow-down), in the stereo FX loop with a dry / wet mix
 // Every pedal fades in and out over ~12 ms when its footswitch is pressed, so nothing clicks.
 
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_dsp/juce_dsp.h>
 #include <cmath>
+#include <array>
 #include <memory>
 #include <vector>
 #include "DriveEngine.h"
@@ -231,6 +236,138 @@ public:
 private:
     TremParams P;
     float sr = 48000.0f, phase = 0.0f, g = 1.0f;
+    Fade fade;
+};
+
+//==============================================================================
+struct WahParams { float position = 0.5f; int mode = 0; float sensitivity = 0.5f; float q = 0.5f; };   // mode 0 pedal, 1 auto
+
+class Wah
+{
+public:
+    void prepare (double sampleRate) { sr = (float) sampleRate; fade.prepare (sampleRate); reset(); }
+    void reset() { ic1 = ic2 = 0.0f; env = 0.0f; posS = P.position; fade.v = 0.0f; }
+    void setParams (const WahParams& p) { P = p; }
+
+    void process (float* x, int n, bool on)
+    {
+        if (fade.silent (on)) { posS = P.position; return; }
+        const float envAtk = 1.0f - std::exp (-1.0f / (0.003f * sr)), envRel = 1.0f - std::exp (-1.0f / (0.14f * sr));
+        const float posK = 1.0f - std::exp (-1.0f / (0.02f * sr));          // 20 ms glide: a moved pedal never zips
+        const float q = 3.0f + 6.0f * P.q;                                  // narrow (vocal) .. wide
+        const float k = 1.0f / q;
+        const float pi = juce::MathConstants<float>::pi;
+        int i = 0;
+        while (i < n)
+        {
+            const int m = juce::jmin (16, n - i);
+            // the sweep is recalculated every 16 samples from the smoothed position
+            float target = P.position;
+            if (P.mode == 1) target = juce::jlimit (0.0f, 1.0f, P.position * 0.35f + env * (2.0f + 14.0f * P.sensitivity));
+            posS += (target - posS) * (1.0f - std::pow (1.0f - posK, (float) m));
+            const float f = 380.0f * std::pow (2300.0f / 380.0f, posS);      // heel ~380 Hz .. toe ~2.3 kHz
+            const float g = std::tan (pi * juce::jmin (f, 0.45f * sr) / sr);
+            const float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+            for (int j = 0; j < m; ++j, ++i)
+            {
+                const float in = x[i];
+                const float a = std::abs (in);
+                env += (a - env) * (a > env ? envAtk : envRel);
+                const float v3 = in - ic2;
+                const float v1 = a1 * ic1 + a2 * v3;
+                const float v2 = ic2 + a2 * ic1 + a3 * v3;
+                ic1 = 2.0f * v1 - ic1; ic2 = 2.0f * v2 - ic2;
+                // resonant peak plus some of the low-pass body; level about the same as the dry guitar
+                const float wet = (v1 * k * 2.6f + v2 * 0.35f) * 1.4f;
+                const float fd = fade.next (on);
+                x[i] = in + (wet - in) * fd;
+            }
+        }
+    }
+
+private:
+    WahParams P;
+    float sr = 48000.0f, ic1 = 0.0f, ic2 = 0.0f, env = 0.0f, posS = 0.5f;
+    Fade fade;
+};
+
+//==============================================================================
+struct RotaryParams { int speed = 0; float depth = 0.6f, mix = 0.5f; };   // speed 0 slow (chorale), 1 fast (tremolo)
+
+class Rotary
+{
+public:
+    void prepare (double sampleRate)
+    {
+        sr = (float) sampleRate;
+        len = juce::nextPowerOfTwo ((int) (0.012f * sr) + 4);
+        for (auto& b : buf) b.assign ((size_t) len, 0.0f);
+        fade.prepare (sampleRate);
+        reset();
+    }
+    void reset()
+    {
+        for (auto& b : buf) std::fill (b.begin(), b.end(), 0.0f);
+        w = 0; xo1 = xo2 = 0.0f; hornPh = 0.0f; drumPh = 0.25f; fade.v = 0.0f;
+        hornHz = P.speed == 1 ? 6.6f : 0.8f; drumHz = P.speed == 1 ? 5.7f : 0.66f;
+    }
+    void setParams (const RotaryParams& p) { P = p; }
+
+    void process (float* L, float* R, int n, bool on)
+    {
+        if (fade.silent (on)) return;
+        const float hornT = P.speed == 1 ? 6.6f : 0.8f, drumT = P.speed == 1 ? 5.7f : 0.66f;
+        // the light horn spins up / down in under a second, the heavy drum takes a few seconds
+        const float hornK = 1.0f - std::exp (-1.0f / (0.55f * sr)), drumK = 1.0f - std::exp (-1.0f / (2.6f * sr));
+        const float g = std::tan (juce::MathConstants<float>::pi * 800.0f / sr), kq = 1.41421356f;   // 800 Hz crossover
+        const float a1 = 1.0f / (1.0f + g * (g + kq)), a2 = g * a1, a3 = g * a2;
+        const float twoPi = juce::MathConstants<float>::twoPi;
+        const float base = 0.0035f * sr, swing = 0.00055f * sr * (0.4f + P.depth);   // horn path length change (Doppler)
+        const float amH = 0.5f * P.depth, amD = 0.28f * P.depth;
+        const int mask = len - 1;
+        for (int i = 0; i < n; ++i)
+        {
+            hornHz += (hornT - hornHz) * hornK; drumHz += (drumT - drumHz) * drumK;
+            hornPh += hornHz / sr; if (hornPh >= 1.0f) hornPh -= 1.0f;
+            drumPh += drumHz / sr; if (drumPh >= 1.0f) drumPh -= 1.0f;
+            const float in = 0.5f * (L[i] + R[i]);
+            // crossover: low band to the drum, the rest to the horn
+            const float v3 = in - xo2;
+            const float v1 = a1 * xo1 + a2 * v3, v2 = xo2 + a2 * xo1 + a3 * v3;
+            xo1 = 2.0f * v1 - xo1; xo2 = 2.0f * v2 - xo2;
+            const float lo = v2, hi = in - v2;
+            buf[0][(size_t) w] = hi; buf[1][(size_t) w] = lo;
+            float out[2];
+            for (int c = 0; c < 2; ++c)   // two microphones on opposite sides of the cabinet
+            {
+                const float hs = std::sin (twoPi * (hornPh + 0.5f * (float) c)), ds = std::sin (twoPi * (drumPh + 0.5f * (float) c));
+                const float h = read (0, base + swing * hs, mask) * (1.0f - amH * (0.5f - 0.5f * hs));
+                const float d = read (1, base + 0.15f * swing * ds, mask) * (1.0f - amD * (0.5f - 0.5f * ds));
+                out[c] = (h + d) * 1.05f;
+            }
+            w = (w + 1) & mask;
+            const float fd = fade.next (on) * P.mix;
+            L[i] += (out[0] - L[i]) * fd; R[i] += (out[1] - R[i]) * fd;
+        }
+    }
+
+private:
+    float read (int b, float d, int mask) const
+    {
+        const float pos = (float) w - d;
+        const int i0 = (int) std::floor (pos);
+        const float fr = pos - (float) i0;
+        const auto& B = buf[(size_t) b];
+        const float y0 = B[(size_t) ((i0 - 1) & mask)], y1 = B[(size_t) (i0 & mask)], y2 = B[(size_t) ((i0 + 1) & mask)], y3 = B[(size_t) ((i0 + 2) & mask)];
+        // cubic (Hermite) interpolation keeps the moving horn free of grit
+        const float c1 = 0.5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2.0f * y2 - 0.5f * y3, c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
+        return ((c3 * fr + c2) * fr + c1) * fr + y1;
+    }
+
+    RotaryParams P;
+    float sr = 48000.0f, xo1 = 0.0f, xo2 = 0.0f, hornPh = 0.0f, drumPh = 0.25f, hornHz = 0.8f, drumHz = 0.66f;
+    std::array<std::vector<float>, 2> buf;
+    int len = 1024, w = 0;
     Fade fade;
 };
 
