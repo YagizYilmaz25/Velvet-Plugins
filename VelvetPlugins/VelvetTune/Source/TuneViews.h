@@ -84,8 +84,8 @@ public:
         }
         g.restoreState();
 
-        g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-        g.setColour (juce::Colours::white.withAlpha (0.45f));
+        g.setFont (velvet::design::captionFont (10.5f));
+        g.setColour (velvet::design::ink::muted());
         g.drawText (u8 ("— SÖYLENEN"), b.reduced (12.0f, 8.0f).removeFromTop (14.0f).removeFromRight (230.0f), juce::Justification::centredLeft);
         g.setColour (accentA.withAlpha (0.9f));
         g.drawText (u8 ("— DÜZELTİLEN"), b.reduced (12.0f, 8.0f).removeFromTop (14.0f).removeFromRight (120.0f), juce::Justification::centredLeft);

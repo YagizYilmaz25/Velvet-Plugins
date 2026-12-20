@@ -294,35 +294,22 @@ void SynthPanel::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat();
 
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff181726), 0.0f, 0.0f, juce::Colour (0xff09080f), 0.0f, b.getHeight(), false));
-    g.fillAll();
-    g.setGradientFill (juce::ColourGradient (velvet::ui::accentA.withAlpha (0.09f), 0.0f, 0.0f,
-                                             velvet::ui::accentA.withAlpha (0.0f), 520.0f, 0.0f, true));
-    g.fillRect (b);
-    g.setGradientFill (juce::ColourGradient (velvet::ui::accentB.withAlpha (0.08f), b.getRight(), b.getBottom(),
-                                             velvet::ui::accentB.withAlpha (0.0f), b.getRight() - 620.0f, b.getBottom(), true));
-    g.fillRect (b);
+    velvet::design::paintBackdrop (g, b, lnf.palette());
 
-    juce::AttributedString title;
-    title.append ("VELVET ", juce::FontOptions (26.0f, juce::Font::bold), velvet::ui::accentA);
-    title.append ("SYNTH", juce::FontOptions (26.0f, juce::Font::plain), juce::Colours::white.withAlpha (0.85f));
-    title.setJustification (juce::Justification::centredLeft);
-    title.draw (g, juce::Rectangle<float> (24.0f, 10.0f, 260.0f, 44.0f));
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 260.0f, 44.0f), "SYNTH", lnf.palette());
 
     g.setFont (juce::FontOptions (11.5f));
     g.setColour (juce::Colours::white.withAlpha (0.38f));
     g.drawText (T ("4 osilatörlü analog synth"), juce::Rectangle<int> (215, 10, 200, 44), juce::Justification::centredLeft);
 
-    auto drawPanel = [&g] (juce::Rectangle<int> r, const juce::String& t)
+    auto drawPanel = [&g, this] (juce::Rectangle<int> r, const juce::String& t)
     {
         const auto rf = r.toFloat();
-        g.setColour (juce::Colours::white.withAlpha (0.025f));
-        g.fillRoundedRectangle (rf, 12.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.05f));
-        g.drawRoundedRectangle (rf, 12.0f, 1.0f);
-        g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-        g.setColour (velvet::ui::accentA.withAlpha (0.85f));
-        g.drawText (t, rf.withHeight (22.0f).translated (12.0f, 4.0f), juce::Justification::centredLeft);
+        velvet::design::paintPanel (g, rf, lnf.palette(), 12.0f);
+        g.setColour (velvet::ui::accentA);
+        g.fillRoundedRectangle (juce::Rectangle<float> (rf.getX() + 13.0f, rf.getY() + 11.0f, 3.0f, 10.0f), 1.5f);
+        velvet::design::paintCaption (g, t, rf.withHeight (22.0f).translated (21.0f, 4.0f), juce::Justification::centredLeft,
+                                      velvet::ui::accentA.interpolatedWith (juce::Colours::white, 0.35f).withAlpha (0.85f));
     };
 
     drawPanel (oscBounds, T ("OSİLATÖRLER"));

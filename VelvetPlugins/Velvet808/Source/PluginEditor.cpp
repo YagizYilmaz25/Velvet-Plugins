@@ -121,27 +121,13 @@ void Velvet808AudioProcessorEditor::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat();
 
-    g.setGradientFill (juce::ColourGradient (velvet::ui::bgTop, 0.0f, 0.0f,
-                                             velvet::ui::bgBottom, 0.0f, b.getHeight(), false));
-    g.fillAll();
+    velvet::design::paintBackdrop (g, b, lnf.palette());
 
-    g.setGradientFill (juce::ColourGradient (lnf.accent.withAlpha (0.13f), 0.0f, 0.0f,
-                                             lnf.accent.withAlpha (0.0f), 420.0f, 0.0f, true));
-    g.fillRect (b);
-    g.setGradientFill (juce::ColourGradient (lnf.accent2.withAlpha (0.07f), b.getRight(), b.getBottom(),
-                                             lnf.accent2.withAlpha (0.0f), b.getRight() - 480.0f, b.getBottom(), true));
-    g.fillRect (b);
-
-    // Title
-    juce::AttributedString title;
-    title.append ("VELVET ", juce::FontOptions (26.0f, juce::Font::bold), lnf.accent);
-    title.append ("808",     juce::FontOptions (26.0f, juce::Font::plain), juce::Colours::white.withAlpha (0.85f));
-    title.setJustification (juce::Justification::centredLeft);
-    title.draw (g, juce::Rectangle<float> (24.0f, 10.0f, 300.0f, 44.0f));
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 300.0f, 44.0f), "808", lnf.palette());
 
     // Selector captions
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.45f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("DRIVE TYPE", driveTypeControl.getBounds().translated (-86, 0).withWidth (80), juce::Justification::centredRight);
     g.drawText ("GLIDE",      glideModeControl.getBounds().translated (-62, 0).withWidth (56), juce::Justification::centredRight);
 
@@ -149,10 +135,7 @@ void Velvet808AudioProcessorEditor::paint (juce::Graphics& g)
     for (int r = 0; r < 3; ++r)
     {
         const auto row = rowAreas[(size_t) r].toFloat();
-        g.setColour (juce::Colours::white.withAlpha (0.025f));
-        g.fillRoundedRectangle (row, 12.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.05f));
-        g.drawRoundedRectangle (row, 12.0f, 1.0f);
+        velvet::design::paintPanel (g, (row).toFloat(), lnf.palette(), 12.0f);
 
         g.setColour (lnf.accent.withAlpha (0.8f));
         g.setFont (juce::FontOptions (10.5f, juce::Font::bold));

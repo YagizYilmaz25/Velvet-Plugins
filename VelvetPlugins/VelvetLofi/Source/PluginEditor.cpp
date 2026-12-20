@@ -111,16 +111,7 @@ void VelvetLofiAudioProcessorEditor::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat();
 
-    g.setGradientFill (juce::ColourGradient (velvet::ui::bgTop, 0.0f, 0.0f,
-                                             velvet::ui::bgBottom, 0.0f, b.getHeight(), false));
-    g.fillAll();
-
-    g.setGradientFill (juce::ColourGradient (lnf.accent.withAlpha (0.12f), 0.0f, 0.0f,
-                                             lnf.accent.withAlpha (0.0f), 420.0f, 0.0f, true));
-    g.fillRect (b);
-    g.setGradientFill (juce::ColourGradient (lnf.accent2.withAlpha (0.08f), b.getRight(), b.getBottom(),
-                                             lnf.accent2.withAlpha (0.0f), b.getRight() - 480.0f, b.getBottom(), true));
-    g.fillRect (b);
+    velvet::design::paintBackdrop (g, b, lnf.palette());
 
     // subtle film grain, fixed pattern
     {
@@ -130,12 +121,7 @@ void VelvetLofiAudioProcessorEditor::paint (juce::Graphics& g)
             g.fillRect (r.nextFloat() * b.getWidth(), r.nextFloat() * b.getHeight(), 1.0f, 1.0f);
     }
 
-    // Title
-    juce::AttributedString title;
-    title.append ("VELVET ", juce::FontOptions (26.0f, juce::Font::bold), lnf.accent);
-    title.append ("LOFI",    juce::FontOptions (26.0f, juce::Font::plain), juce::Colours::white.withAlpha (0.85f));
-    title.setJustification (juce::Justification::centredLeft);
-    title.draw (g, juce::Rectangle<float> (24.0f, 10.0f, 360.0f, 44.0f));
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 360.0f, 44.0f), "LOFI", lnf.palette());
 
     // Panels
     for (const auto& p : panels)

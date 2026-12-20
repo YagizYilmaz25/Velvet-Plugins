@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetHalfTime VERSION 1.0.0)
+project(VelvetHalfTime VERSION 1.1.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)

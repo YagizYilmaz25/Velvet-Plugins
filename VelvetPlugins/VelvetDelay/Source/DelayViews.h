@@ -89,8 +89,8 @@ public:
         }
 
         // labels
-        g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-        g.setColour (juce::Colours::white.withAlpha (0.4f));
+        g.setFont (velvet::design::captionFont (10.5f));
+        g.setColour (velvet::design::ink::muted());
         g.drawText ("L", juce::Rectangle<float> (b.getX() + 6.0f, r.getY(), 14.0f, 14.0f), juce::Justification::centred);
         g.drawText ("R", juce::Rectangle<float> (b.getX() + 6.0f, r.getBottom() - 14.0f, 14.0f, 14.0f), juce::Justification::centred);
         juce::String info = fmtTime (tL) + (stereo == 1 ? juce::String (" ping-pong") : "  |  " + fmtTime (tR));

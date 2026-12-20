@@ -2,19 +2,24 @@
 // Velvet Hub – visual components (product cards, sidebar, buttons, procedural product art).
 
 #include "HubModel.h"
+#include "../../Shared/VelvetDesign.h"
 
 namespace hubui
 {
 const juce::Colour bgTop (0xff17212a), bgBottom (0xff0b0f13), accentA (0xfff2b544), accentB (0xff6fd0ff);
 
+inline velvet::design::Palette palette()
+{
+    velvet::design::Palette p;
+    p.bgTop = bgTop; p.bgBottom = bgBottom; p.panel = juce::Colour (0xff111820);
+    p.knobTop = juce::Colour (0xff35404c); p.knobBottom = juce::Colour (0xff10151b);
+    p.accent = accentA; p.accent2 = accentB;
+    return p;
+}
+
 inline void paintBackground (juce::Graphics& g, juce::Rectangle<float> b)
 {
-    g.setGradientFill (juce::ColourGradient (bgTop, 0.0f, 0.0f, bgBottom, 0.0f, b.getHeight(), false));
-    g.fillAll();
-    g.setGradientFill (juce::ColourGradient (accentA.withAlpha (0.12f), 0.0f, 0.0f, accentA.withAlpha (0.0f), 520.0f, 0.0f, true));
-    g.fillRect (b);
-    g.setGradientFill (juce::ColourGradient (accentB.withAlpha (0.07f), b.getRight(), b.getBottom(), accentB.withAlpha (0.0f), b.getRight() - 640.0f, b.getBottom(), true));
-    g.fillRect (b);
+    velvet::design::renderBackdrop (g, b, palette());   // the hub caches it itself
 }
 
 //==============================================================================

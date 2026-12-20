@@ -369,8 +369,8 @@ public:
         g.setColour (accentA.withAlpha (over ? 0.7f : 0.35f));
         g.drawRoundedRectangle (b, r, 1.0f);
         const auto* a = vox::artistFor (value, (int) proc.getParam ("style"));
-        g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-        g.setColour (juce::Colours::white.withAlpha (0.45f));
+        g.setFont (velvet::design::captionFont (10.5f));
+        g.setColour (velvet::design::ink::muted());
         g.drawText (u8 ("SANATÇI"), b.withWidth (78.0f), juce::Justification::centred);
         g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
         g.setColour (a != nullptr ? accentA : juce::Colours::white.withAlpha (0.75f));
@@ -438,8 +438,8 @@ public:
         g.setGradientFill (juce::ColourGradient (accentA, 0.0f, bar.getY(), accentB, 0.0f, bar.getBottom(), false));
         g.fillRoundedRectangle (fill, 4.0f);
         if (level > -1.0f) { g.setColour (juce::Colours::red.withAlpha (0.8f)); g.fillRoundedRectangle (bar.withHeight (5.0f), 2.0f); }
-        g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
-        g.setColour (juce::Colours::white.withAlpha (0.45f));
+        g.setFont (velvet::design::captionFont (10.5f));
+        g.setColour (velvet::design::ink::muted());
         g.drawText (label, b.withTop (b.getBottom() - 14.0f), juce::Justification::centred);
     }
 

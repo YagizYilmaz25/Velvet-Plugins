@@ -4,7 +4,7 @@
 
 using namespace vmu;
 
-static juce::String versionString() { return "1.1.0"; }
+static juce::String versionString() { return "1.2.0"; }
 
 //==============================================================================
 class MainComponent : public juce::AudioAppComponent, public juce::FileDragAndDropTarget, private juce::Timer
@@ -127,14 +127,9 @@ public:
     //==========================================================================
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (bg);
-        g.setGradientFill (juce::ColourGradient (accent2.withAlpha (0.08f), 0, 0, accent2.withAlpha (0.0f), 650, 0, true));
-        g.fillRect (getLocalBounds().removeFromTop (240));
+        velvet::design::paintBackdrop (g, getLocalBounds().toFloat(), vmu::palette());
         auto head = getLocalBounds().reduced (24, 0).removeFromTop (70);
-        juce::AttributedString t;
-        t.append ("VELVET ", juce::FontOptions (28.0f, juce::Font::bold), accent);
-        t.append ("LENS", juce::FontOptions (28.0f), text);
-        t.draw (g, head.removeFromLeft (420).toFloat().withTrimmedTop (10));
+        velvet::design::paintWordmark (g, head.removeFromLeft (420).toFloat().withTrimmedTop (13).withHeight (44.0f), "LENS", vmu::palette());
         g.setColour (dim); g.setFont (juce::FontOptions (14.0f));
         juce::String line2 = mine.loaded ? mine.name : TR ("Şarkını dinler, eksiklerini söyler, nasıl düzelteceğini anlatır.");
         if (ref.loaded) line2 << TR ("   |   referans: ") << ref.name;

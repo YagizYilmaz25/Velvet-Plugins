@@ -142,8 +142,8 @@ public:
         }
 
         // labels
-        g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-        g.setColour (juce::Colours::white.withAlpha (0.35f));
+        g.setFont (velvet::design::captionFont (10.5f));
+        g.setColour (velvet::design::ink::muted());
         g.drawText ("0 dB", juce::Rectangle<float> (r.getX() + 6.0f, r.getY() + 2.0f, 60.0f, 14.0f), juce::Justification::centredLeft);
         g.drawText ("-inf", juce::Rectangle<float> (r.getX() + 6.0f, r.getBottom() - 16.0f, 60.0f, 14.0f), juce::Justification::centredLeft);
         const int presetIdx = proc.getCurvePresetIndex();
@@ -489,8 +489,8 @@ public:
         g.drawRoundedRectangle (b.reduced (0.5f), 14.0f, 1.0f);
 
         auto r = b.reduced (12.0f, 14.0f);
-        g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
-        g.setColour (juce::Colours::white.withAlpha (0.45f));
+        g.setFont (velvet::design::captionFont (10.5f));
+        g.setColour (velvet::design::ink::muted());
         g.drawText ("GAIN", r.removeFromTop (14.0f), juce::Justification::centred);
 
         auto leds = r.removeFromBottom (54.0f);

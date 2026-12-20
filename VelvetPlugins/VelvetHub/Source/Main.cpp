@@ -14,6 +14,7 @@ class MainComponent : public juce::Component, private juce::Timer
 public:
     MainComponent()
     {
+        setLookAndFeel (&lnf);
         products = hub::catalogue();
         for (auto& p : products) hub::detectInstalled (p);
         loadCachedManifest();
@@ -45,6 +46,7 @@ public:
     }
     ~MainComponent() override
     {
+        setLookAndFeel (nullptr);
         stopTimer();
         cancel.store (true);
         if (worker != nullptr) worker->stopThread (4000);
@@ -72,28 +74,20 @@ public:
         if (g.clipRegionIntersects (getLocalBounds().removeFromTop (92)))
         {
             auto head = getLocalBounds().removeFromTop (92).reduced (28, 0);
-            auto titleRow = head.removeFromTop (60).withTrimmedTop (14).toFloat();
-            const juce::Font bold (juce::FontOptions (30.0f, juce::Font::bold));
-            const juce::String velvet ("VELVET ");
-            g.setFont (bold);
-            g.setColour (hubui::accentA);
-            g.drawText (velvet, titleRow, juce::Justification::topLeft, false);
-            g.setFont (juce::FontOptions (30.0f));
-            g.setColour (juce::Colours::white.withAlpha (0.9f));
-            g.drawText ("HUB", titleRow.withTrimmedLeft (juce::GlyphArrangement::getStringWidth (bold, velvet)), juce::Justification::topLeft, false);
-            g.setFont (juce::FontOptions (13.5f));
-            g.setColour (juce::Colours::white.withAlpha (0.55f));
+            auto titleRow = head.removeFromTop (60).withTrimmedTop (12).toFloat();
+            velvet::design::paintWordmark (g, titleRow.withHeight (44.0f), "Hub", hubui::palette());
+            g.setFont (velvet::design::font (13.5f));
+            g.setColour (velvet::design::ink::secondary());
             g.drawText (juce::String::fromUTF8 ("Bütün Velvet Audio eklentileri ücretsiz. İstediğini tek tıkla kur, güncelle ya da kaldır."), head.removeFromTop (22), juce::Justification::centredLeft);
         }
         if (g.clipRegionIntersects (sidebar))
         {
-            g.setColour (juce::Colours::white.withAlpha (0.03f));
-            g.fillRoundedRectangle (sidebar.toFloat(), 14.0f);
-            g.setColour (juce::Colours::white.withAlpha (0.06f));
-            g.drawRoundedRectangle (sidebar.toFloat(), 14.0f, 1.0f);
-            g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-            g.setColour (hubui::accentA.withAlpha (0.8f));
-            g.drawText (juce::String::fromUTF8 ("KÜTÜPHANE"), sidebar.reduced (18, 0).withHeight (40).translated (0, 6), juce::Justification::centredLeft);
+            const auto sb = sidebar.toFloat();
+            velvet::design::paintPanel (g, sb, hubui::palette(), 14.0f);
+            g.setColour (hubui::accentA);
+            g.fillRoundedRectangle (juce::Rectangle<float> (sb.getX() + 18.0f, sb.getY() + 21.0f, 3.0f, 10.0f), 1.5f);
+            velvet::design::paintCaption (g, juce::String::fromUTF8 ("KÜTÜPHANE"), sb.reduced (26.0f, 0.0f).withHeight (40.0f).translated (0.0f, 6.0f),
+                                          juce::Justification::centredLeft, hubui::accentA.interpolatedWith (juce::Colours::white, 0.35f).withAlpha (0.85f));
         }
 
         // the few things that change: status line, footer, empty-list note
@@ -140,6 +134,7 @@ public:
    #endif
 
 private:
+    velvet::design::LookAndFeel lnf { hubui::palette() };   // must outlive the children
     //==========================================================================
     juce::Rectangle<int> statusArea() const { return getLocalBounds().removeFromTop (92).reduced (28, 0).withTrimmedRight (130).removeFromRight (420).withTrimmedTop (30).removeFromTop (20); }
     juce::Rectangle<int> footerArea() const { return sidebar.reduced (18, 14).removeFromBottom (40); }

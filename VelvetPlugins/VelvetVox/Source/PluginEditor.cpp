@@ -164,16 +164,13 @@ void VelvetVoxAudioProcessorEditor::timerCallback()
 void VelvetVoxAudioProcessorEditor::paint (juce::Graphics& g)
 {
     velvet::paintBackground (g, getLocalBounds().toFloat(), "VOX");
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.45f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("STYLE", styleControl.getBounds().translated (-60, 0).withWidth (54), juce::Justification::centredRight);
 
     // notes
     const auto nb = notesArea.toFloat();
-    g.setColour (juce::Colours::white.withAlpha (0.025f));
-    g.fillRoundedRectangle (nb, 12.0f);
-    g.setColour (juce::Colours::white.withAlpha (0.05f));
-    g.drawRoundedRectangle (nb, 12.0f, 1.0f);
+    velvet::design::paintPanel (g, (nb).toFloat(), lnf.palette(), 12.0f);
     auto tr = notesArea.reduced (14, 8);
     g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
     g.setColour (velvet::ui::accentA.withAlpha (0.85f));
@@ -199,8 +196,8 @@ void VelvetVoxAudioProcessorEditor::paint (juce::Graphics& g)
 
     velvet::paintGroup (g, detailArea, juce::String (moduleNames[selected]));
     velvet::paintGroup (g, outputArea, "OUTPUT");
-    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.5f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("LIMIT", limitButton.getBounds().translated (0, limitButton.getHeight() - 2).withHeight (14), juce::Justification::centred);
 }
 

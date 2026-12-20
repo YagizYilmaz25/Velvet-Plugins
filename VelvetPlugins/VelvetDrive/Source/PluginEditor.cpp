@@ -72,8 +72,8 @@ void VelvetDriveAudioProcessorEditor::paint (juce::Graphics& g)
     velvet::paintGroup (g, gInput, "INPUT & GATE");
     velvet::paintGroup (g, gCab, "CABINET");
     velvet::paintGroup (g, gOut, "OUTPUT");
-    g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.4f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("QUALITY", qualityLabel, juce::Justification::centredRight);
 }
 

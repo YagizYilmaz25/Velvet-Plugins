@@ -3,6 +3,8 @@
 **Yeni:** Her şey ücretsiz ve **Velvet Hub** üzerinden dağıtılıyor. Kullanıcı yalnızca `Velvet-Hub-Setup.exe`'yi indirir,
 istediği eklentiyi Hub'dan kurar. Yayınlama ayarı için `VelvetHub/KURULUM.md`'ye bak (herkese açık `Velvet-Audio` deposu + `RELEASES_TOKEN`).
 
+**Tasarım:** Bütün eklentiler ve uygulamalar ortak Velvet tasarım dilini kullanır: `Shared/VelvetDesign.h` (knob, menü, buton, panel, logo, animasyonlar) ve gömülü Inter yazı tipi (`Shared/VelvetFonts.h`, lisansı `Shared/fonts/Inter-LICENSE.txt`). Yeni bir eklentinin `UI.h` dosyası bu başlığı içerip `velvet::design::LookAndFeel`'den türemeli.
+
 Eklentiler: Reverb, EQ, HalfTime, Sidechain, Delay, Chorus, Sampler, Layer, Piano, Synth, Drive, Vox, Rewind, Comp (kompresör), Limit (limiter + LUFS ölçer), Lofi, Tune (autotune), 808 (808 bas), Amp (program + VST3).
 
 ---

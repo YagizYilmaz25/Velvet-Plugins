@@ -146,22 +146,12 @@ void VelvetSidechainAudioProcessorEditor::paint (juce::Graphics& g)
     using namespace velvet::ui;
     const auto b = getLocalBounds().toFloat();
 
-    g.setGradientFill (juce::ColourGradient (velvet::ui::bgTop, 0.0f, 0.0f, velvet::ui::bgBottom, 0.0f, b.getHeight(), false));
-    g.fillAll();
-    g.setGradientFill (juce::ColourGradient (accentA.withAlpha (0.13f), 0.0f, 0.0f, accentA.withAlpha (0.0f), 480.0f, 0.0f, true));
-    g.fillRect (b);
-    g.setGradientFill (juce::ColourGradient (accentB.withAlpha (0.08f), b.getRight(), b.getBottom(),
-                                             accentB.withAlpha (0.0f), b.getRight() - 560.0f, b.getBottom(), true));
-    g.fillRect (b);
+    velvet::design::paintBackdrop (g, b, lnf.palette());
 
-    juce::AttributedString title;
-    title.append ("VELVET ", juce::FontOptions (26.0f, juce::Font::bold), accentA);
-    title.append ("SIDECHAIN", juce::FontOptions (26.0f, juce::Font::plain), juce::Colours::white.withAlpha (0.85f));
-    title.setJustification (juce::Justification::centredLeft);
-    title.draw (g, juce::Rectangle<float> (24.0f, 8.0f, 380.0f, 44.0f));
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 8.0f, 380.0f, 44.0f), "SIDECHAIN", lnf.palette());
 
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.setColour (juce::Colours::white.withAlpha (0.45f));
+    g.setFont (velvet::design::captionFont (10.5f));
+    g.setColour (velvet::design::ink::muted());
     g.drawText ("MODE", modeControl.getBounds().translated (-56, 0).withWidth (50), juce::Justification::centredRight);
     if (shownMode != 1)
     {
@@ -179,10 +169,7 @@ void VelvetSidechainAudioProcessorEditor::paint (juce::Graphics& g)
     {
         if (grp.mode != (shownMode == 1 ? 1 : 0)) continue;
         const auto r = grp.bounds.toFloat();
-        g.setColour (juce::Colours::white.withAlpha (0.025f));
-        g.fillRoundedRectangle (r, 12.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.05f));
-        g.drawRoundedRectangle (r, 12.0f, 1.0f);
+        velvet::design::paintPanel (g, r, lnf.palette(), 12.0f);
         g.setColour (accentA.withAlpha (0.8f));
         g.drawText (grp.title, r.withHeight (22.0f).translated (12.0f, 4.0f), juce::Justification::centredLeft);
     }
