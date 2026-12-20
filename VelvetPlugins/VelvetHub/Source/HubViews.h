@@ -116,6 +116,17 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
         base.lineTo (cx + s * 0.17f, body.getBottom() - s * 0.1f); base.lineTo (cx + s * 0.22f, body.getBottom());
         stroke (base, 2.0f, ink.withAlpha (0.7f));
     }
+    else if (id == "comp")
+    {
+        // transfer curve with a knee (input -> output) and a gain-reduction bar
+        juce::Path d; d.startNewSubPath (cx - s * 0.34f, cy + s * 0.3f); d.lineTo (cx + s * 0.22f, cy - s * 0.26f);
+        stroke (d, 2.0f, ink.withAlpha (0.25f));
+        juce::Path c; c.startNewSubPath (cx - s * 0.34f, cy + s * 0.3f); c.lineTo (cx - s * 0.06f, cy + s * 0.02f);
+        c.quadraticTo (cx + s * 0.02f, cy - s * 0.06f, cx + s * 0.22f, cy - s * 0.1f);
+        stroke (c, 3.5f, ink);
+        g.setColour (ink.withAlpha (0.3f)); g.fillRoundedRectangle (juce::Rectangle<float> (s * 0.08f, s * 0.6f).withCentre ({ cx + s * 0.36f, cy }), 3.0f);
+        g.setColour (ink); g.fillRoundedRectangle (juce::Rectangle<float> (s * 0.08f, s * 0.24f).withPosition (cx + s * 0.32f, cy - s * 0.3f), 3.0f);
+    }
     else if (id == "rewind")
     {
         // reverb arcs growing towards the note (a bar on the right), with a rewind mark
