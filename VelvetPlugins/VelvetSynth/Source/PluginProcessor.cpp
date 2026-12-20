@@ -12,6 +12,8 @@ namespace
     const juce::StringArray kChorus     { "Off", "I", "II", "I+II" };
     const juce::StringArray kArpModes   { "Up", "Down", "Up-Down", "Random", "Played" };
     const juce::StringArray kArpRates   { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" };
+    const juce::StringArray kEchoDivs   { "1/16", "1/8T", "1/8", "1/8.", "1/4", "1/4.", "1/2" };
+    const juce::StringArray kVerbTypes  { "Plate", "Room", "Hall", "Chamber" };
 }
 
 VelvetSynthAudioProcessor::VelvetSynthAudioProcessor()
@@ -123,6 +125,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetSynthAudioProcessor::c
 
     addFloat ("volume", "Volume", Range (-30.0f, 6.0f, 0.1f), -6.0f);
 
+    // 1.1.0: space effects (appended so the old parameter order and saved projects stay the same)
+    addFloat  ("hpf", "High-Pass", skewed (20.0f, 2000.0f, 0.1f, 200.0f), 20.0f);
+    addChoice ("echodiv", "Echo Time", kEchoDivs, 3);
+    addFloat  ("echofb", "Echo Feedback", Range (0.0f, 90.0f, 0.1f), 35.0f);
+    addFloat  ("echotone", "Echo Tone", Range (0.0f, 100.0f, 0.1f), 50.0f);
+    addFloat  ("echomix", "Echo Mix", Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addChoice ("verbtype", "Reverb Type", kVerbTypes, 0);
+    addFloat  ("verbdecay", "Reverb Decay", skewed (0.3f, 10.0f, 0.01f, 2.5f), 2.5f);
+    addFloat  ("verbmix", "Reverb Mix", Range (0.0f, 100.0f, 0.1f), 0.0f);
+
     return { params.begin(), params.end() };
 }
 
@@ -203,6 +215,20 @@ vsynth::Params VelvetSynthAudioProcessor::readParams (double bpm) const
     return p;
 }
 
+vsynth::SpaceParams VelvetSynthAudioProcessor::readSpace() const
+{
+    vsynth::SpaceParams sp;
+    sp.hpfHz        = getParam ("hpf");
+    sp.echoDiv      = (int) getParam ("echodiv");
+    sp.echoFeedback = getParam ("echofb") / 100.0f;
+    sp.echoTone     = getParam ("echotone") / 100.0f;
+    sp.echoMix      = getParam ("echomix") / 100.0f;
+    sp.verbType     = (int) getParam ("verbtype");
+    sp.verbDecay    = getParam ("verbdecay");
+    sp.verbMix      = getParam ("verbmix") / 100.0f;
+    return sp;
+}
+
 vsynth::Arpeggiator::Settings VelvetSynthAudioProcessor::readArp() const
 {
     vsynth::Arpeggiator::Settings s;
@@ -252,6 +278,8 @@ void VelvetSynthAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     engine.prepare (sampleRate, osFactor);
     engine.setParams (readParams (120.0));
     arp.prepare (sampleRate);
+    space.setParams (readSpace());
+    space.prepare (sampleRate, samplesPerBlock);
     keyboardState.reset();
 }
 
@@ -290,6 +318,7 @@ void VelvetSynthAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         }
 
     engine.setParams (readParams (bpm));
+    space.setParams (readSpace());
     arp.process (midi, numSamples, readArp(), bpm, playing, ppq);
 
     // render at the internal rate
@@ -339,7 +368,9 @@ void VelvetSynthAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
 
     float* L = hostBlock.getChannelPointer (0);
     float* R = hostBlock.getChannelPointer (1);
-    engine.post (L, R, numSamples);
+    engine.postChorus (L, R, numSamples);
+    space.process (L, R, numSamples, bpm);
+    engine.postOutput (L, R, numSamples);
 
     if (buffer.getNumChannels() == 1)
     {

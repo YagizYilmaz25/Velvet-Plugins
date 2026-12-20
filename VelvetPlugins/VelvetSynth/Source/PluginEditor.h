@@ -74,7 +74,7 @@ private:
     std::array<OscRow, 4> oscRows;
     juce::Rectangle<int> oscBounds;
 
-    Group mixer, filter, fenv, aenv, lfo, play, character, fx, arpGroup, output;
+    Group mixer, filter, fenv, aenv, lfo, play, character, fx, space, arpGroup, output;
 
     velvet::ui::SegmentedControl modeControl;
     juce::ComboBox lfoDivBox;

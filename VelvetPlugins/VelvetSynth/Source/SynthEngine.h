@@ -881,8 +881,18 @@ public:
     // Host-rate effects after decimation
     void post (float* L, float* R, int n)
     {
-        chorus.process (L, R, n, params.chorusMode, params.chorusMix);
+        postChorus (L, R, n);
+        postOutput (L, R, n);
+    }
 
+    // the processor runs its echo / reverb between these two
+    void postChorus (float* L, float* R, int n)
+    {
+        chorus.process (L, R, n, params.chorusMode, params.chorusMix);
+    }
+
+    void postOutput (float* L, float* R, int n)
+    {
         const float gain = dbToGain (params.volumeDb);
         for (int i = 0; i < n; ++i)
         {

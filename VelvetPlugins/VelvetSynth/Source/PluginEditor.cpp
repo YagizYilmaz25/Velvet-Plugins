@@ -82,6 +82,9 @@ SynthPanel::SynthPanel (VelvetSynthAudioProcessor& p)
     character.title = T ("KARAKTER");
     character.knobs = { &addKnob ("analog", T ("ANALOG KAYMA"), " %"), &addKnob ("unidetune", T ("UNISON AÇISI"), " %"),
                         &addKnob ("width", T ("GENİŞLİK"), " %") };
+    auto& hpf = addKnob ("hpf", "HPF", " Hz");
+    hpf.slider.setNumDecimalPlacesToDisplay (0);
+    character.knobs.push_back (&hpf);
 
     // ---- effects
     fx.title = T ("EFEKTLER");
@@ -91,10 +94,27 @@ SynthPanel::SynthPanel (VelvetSynthAudioProcessor& p)
     fx.knobs = { &addKnob ("distdrive", "DRIVE", " %"), &addKnob ("disttone", "TON", " %"), &addKnob ("distlevel", T ("SEVİYE"), " %"),
                  &addKnob ("chorusmix", T ("CHORUS MİX"), " %") };
 
+    // ---- echo + reverb
+    space.title = T ("YANKI & REVERB");
+    {
+        auto& echoDiv = addSegment ("echodiv", { "1/16", "1/8T", "1/8", "1/8.", "1/4", "1/4.", "1/2" });
+        echoDiv.setFontSize (10.0f);
+        auto& verbType = addSegment ("verbtype", { "PLATE", "ODA", "SALON", "CHAMBER" });
+        verbType.setFontSize (10.0f);
+        space.extras = { { &echoDiv, 236, 26, T ("YANKI ZAMANI") },
+                         { &verbType, 236, 26, T ("REVERB TİPİ") } };
+    }
+    space.extraWidth = 244;
+    space.knobs = { &addKnob ("echomix", T ("YANKI"), " %"), &addKnob ("echofb", T ("TEKRAR"), " %"),
+                    &addKnob ("echotone", T ("YANKI TONU"), " %"),
+                    &addKnob ("verbmix", "REVERB", " %"), &addKnob ("verbdecay", T ("SÜRE"), " s") };
+
     // ---- arpeggiator
     arpGroup.title = T ("ARPEJ");
+    auto& arpModeSeg = addSegment ("arpmode", { T ("YUKARI"), T ("AŞAĞI"), "Y-A", "RND", T ("SIRA") });
+    arpModeSeg.setFontSize (9.5f);
     arpGroup.extras = { { &addToggle ("arp", T ("ARPEJ AÇIK")), 200, 26, {} },
-                        { &addSegment ("arpmode", { T ("YUKARI"), T ("AŞAĞI"), "Y-A", "RND", T ("SIRA") }), 200, 24, {} },
+                        { &arpModeSeg, 200, 24, {} },
                         { &addSegment ("arprate", { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" }), 200, 24, {} },
                         { &addToggle ("arplatch", T ("KİLİT")), 200, 24, {} } };
     arpGroup.extraWidth = 210;
@@ -210,7 +230,8 @@ void SynthPanel::showPresetMenu()
     }
     static const std::map<juce::String, juce::String> catNames {
         { "Init", T ("Başlangıç") }, { "Bass", "Bas" }, { "Lead", "Lead" }, { "Pad", "Pad" },
-        { "Keys", T ("Klavye") }, { "Arp", "Arpej" }, { "FX", "Efekt" } };
+        { "Keys", T ("Klavye") }, { "Arp", "Arpej" }, { "FX", "Efekt" },
+        { "Weeknd", T ("The Weeknd tarzı") }, { "Kavinsky", T ("Kavinsky tarzı") } };
     for (auto& c : cats)
     {
         const auto it = catNames.find (c.first);
@@ -315,7 +336,7 @@ void SynthPanel::paint (juce::Graphics& g)
         g.drawText (juce::String (o + 1), juce::Rectangle<int> (oscBounds.getX() + 8, wb.getY(), 22, wb.getHeight()), juce::Justification::centred);
     }
 
-    for (auto* grp : { &mixer, &filter, &fenv, &aenv, &lfo, &play, &character, &fx, &arpGroup, &output })
+    for (auto* grp : { &mixer, &filter, &fenv, &aenv, &lfo, &play, &character, &fx, &space, &arpGroup, &output })
     {
         drawPanel (grp->bounds, grp->title);
         g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
@@ -459,8 +480,8 @@ void SynthPanel::resized()
     area.removeFromTop (10);
     auto rowD = area;
     layoutRow (rowB, { &fenv, &aenv, &lfo });
-    layoutRow (rowC, { &play, &fx });
-    layoutRow (rowD, { &character, &arpGroup, &output });
+    layoutRow (rowC, { &fx, &space });
+    layoutRow (rowD, { &play, &character, &arpGroup, &output });
 }
 
 //==============================================================================
