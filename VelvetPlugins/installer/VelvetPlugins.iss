@@ -2,7 +2,7 @@
 ; Built automatically by .github/workflows/build.yml after the VST3 plugins are compiled.
 
 #define AppName "Velvet Audio - All Plugins (offline)"
-#define AppVersion "1.3.1"
+#define AppVersion "1.3.2"
 #define Publisher "Velvet Audio"
 ; per-product versions (passed by the workflow from versions.json) so Velvet Hub recognises this install
 #ifndef V_reverb
@@ -43,6 +43,9 @@
 #endif
 #ifndef V_drummer
   #define V_drummer "1.0.0"
+#endif
+#ifndef V_vox
+  #define V_vox "1.0.0"
 #endif
 #ifndef V_mixdoc
   #define V_mixdoc "1.0.0"
@@ -91,6 +94,7 @@ Name: "mixdoc";    Description: "Velvet Lens (program: checks your mix / master 
 Name: "drive";     Description: "Velvet Drive";     Types: full custom
 Name: "piano";     Description: "Velvet Piano (+ 60 MB piano samples)"; Types: full custom
 Name: "synth";     Description: "Velvet Synth (4-oscillator analog synth)"; Types: full custom
+Name: "vox";       Description: "Velvet Vox (automatic vocal chain)"; Types: full custom
 
 [Files]
 ; Each .vst3 is a folder bundle; copy it whole into the standard VST3 location.
@@ -104,6 +108,7 @@ Source: "..\build\VelvetSampler\VelvetSampler_artefacts\Release\VST3\Velvet Samp
 Source: "..\build\VelvetLayer\VelvetLayer_artefacts\Release\VST3\Velvet Layer.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Layer.vst3";     Components: layer;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetPiano\VelvetPiano_artefacts\Release\VST3\Velvet Piano.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Piano.vst3";     Components: piano;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetSynth\VelvetSynth_artefacts\Release\VST3\Velvet Synth.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Synth.vst3";     Components: synth;     Flags: recursesubdirs ignoreversion
+Source: "..\build\VelvetVox\VelvetVox_artefacts\Release\VST3\Velvet Vox.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Vox.vst3";       Components: vox;       Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetDrive\VelvetDrive_artefacts\Release\VST3\Velvet Drive.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Drive.vst3";     Components: drive;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetAmp\VelvetAmp_artefacts\Release\VST3\Velvet Amp.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Amp.vst3";       Components: amp;       Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetAmp\VelvetAmp_artefacts\Release\Standalone\Velvet Amp.exe";        DestDir: "{app}";                                     Components: amp;       Flags: ignoreversion
@@ -144,6 +149,7 @@ Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\synth"; ValueType: string;
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\drive"; ValueType: string; ValueName: "Version"; ValueData: "{#V_drive}"; Components: drive; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\amp"; ValueType: string; ValueName: "Version"; ValueData: "{#V_amp}"; Components: amp; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\drummer"; ValueType: string; ValueName: "Version"; ValueData: "{#V_drummer}"; Components: drummer; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\vox"; ValueType: string; ValueName: "Version"; ValueData: "{#V_vox}"; Components: vox; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\mixdoc"; ValueType: string; ValueName: "Version"; ValueData: "{#V_mixdoc}"; Components: mixdoc; Flags: uninsdeletekey
 
 [UninstallDelete]
@@ -159,6 +165,7 @@ Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Piano.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Synth.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Drive.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Amp.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Vox.vst3"
 Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Amp"
 Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Piano"
 
