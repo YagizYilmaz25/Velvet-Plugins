@@ -100,6 +100,27 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
         }
         g.setColour (ink); g.fillEllipse (juce::Rectangle<float> (10, 10).withCentre ({ cx, cy }));
     }
+    else if (id == "vox")
+    {
+        // microphone with a vocal waveform running through the chain
+        auto cap = juce::Rectangle<float> (s * 0.2f, s * 0.36f).withCentre ({ cx, cy - s * 0.08f });
+        g.setColour (ink); g.fillRoundedRectangle (cap, s * 0.1f);
+        juce::Path u; u.addCentredArc (cx, cap.getBottom() - s * 0.1f, s * 0.17f, s * 0.17f, 0.0f, juce::MathConstants<float>::pi * 0.5f, juce::MathConstants<float>::pi * 1.5f, true);
+        stroke (u, 2.5f, ink);
+        juce::Path st; st.startNewSubPath (cx, cap.getBottom() + s * 0.07f); st.lineTo (cx, cy + s * 0.3f);
+        stroke (st, 2.5f, ink);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            juce::Path w;
+            for (int i = 0; i <= 40; ++i)
+            {
+                const float t = (float) i / 40.0f, x = cx + (float) side * s * (0.22f + 0.4f * t);
+                const float y = cy - s * 0.08f + s * 0.12f * std::sin (t * 14.0f) * (1.0f - t);
+                i == 0 ? w.startNewSubPath (x, y) : w.lineTo (x, y);
+            }
+            stroke (w, 2.0f, ink.withAlpha (0.7f));
+        }
+    }
     else if (id == "eq")
     {
         juce::Path p;

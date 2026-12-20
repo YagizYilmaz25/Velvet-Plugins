@@ -7,7 +7,7 @@ if (APPLE)
 endif()
 project(VelvetPlugins VERSION 1.0.0)
 
-# Builds all ten Velvet plugins in one go. JUCE is downloaded once
+# Builds all Velvet plugins and apps in one go. JUCE is downloaded once
 # (the first sub-project fetches it, the others reuse it).
 add_subdirectory(VelvetReverb)
 add_subdirectory(VelvetEQ)
@@ -25,3 +25,4 @@ add_subdirectory(VelvetAmp)
 add_subdirectory(VelvetHub)
 add_subdirectory(VelvetDrummer)
 add_subdirectory(VelvetLens)
+add_subdirectory(VelvetVox)
