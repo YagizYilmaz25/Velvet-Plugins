@@ -209,8 +209,8 @@ public:
             const float onPill = juce::jlimit (0.0f, 1.0f, 1.0f - std::abs ((float) i - pillPos) * 2.0f);
             g.setColour (juce::Colours::white.withAlpha (i == hoverIdx ? 0.9f : 0.6f)
                              .interpolatedWith (juce::Colour (0xff120f1a), onPill));
-            g.drawText (items[i], juce::Rectangle<float> (b.getX() + (float) i * segW, b.getY(), segW, b.getHeight()),
-                        juce::Justification::centred);
+            g.drawFittedText (items[i], juce::Rectangle<float> (b.getX() + (float) i * segW, b.getY(), segW, b.getHeight()).toNearestInt().reduced (3, 0),
+                              juce::Justification::centred, 1, 0.7f);   // long names squeeze a little when there are many segments
         }
     }
 

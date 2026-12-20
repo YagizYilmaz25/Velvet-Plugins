@@ -163,6 +163,9 @@ namespace stacks
     inline const ToneStackParts marshall { 470e-12, 22e-9, 22e-9, 220e3, 1e6, 22e3, 33e3 };   // Plexi / JCM800 style
     inline const ToneStackParts modern   { 470e-12, 47e-9, 22e-9, 250e3, 250e3, 25e3, 47e3 }; // tighter bass, deeper mid control
     inline const ToneStackParts tweed50  { 250e-12, 47e-9, 22e-9, 220e3, 1e6, 25e3, 39e3 };   // 90s tweed-covered EL84 combo: full-range mid pot
+    inline const ToneStackParts custom   { 330e-12, 22e-9, 22e-9, 220e3, 1e6, 25e3, 22e3 };   // 70s British 100 W: small slope resistor, little mid scoop
+    inline const ToneStackParts blue     { 500e-12, 22e-9, 22e-9, 250e3, 1e6, 25e3, 39e3 };   // US-built boutique lead channel: smooth, round lows
+    inline const ToneStackParts german   { 470e-12, 33e-9, 22e-9, 220e3, 500e3, 25e3, 27e3 }; // German 4-channel lead: tight lows, thick mids
 }
 
 //==============================================================================
@@ -172,7 +175,7 @@ struct Params
     bool  gateOn = true; float gateDb = -60.0f, gateReleaseMs = 120.0f;
     int   pedal = 0;            // 0 off, 1 overdrive, 2 distortion, 3 fuzz
     float pDrive = 0.5f, pTone = 0.5f, pLevelDb = 0.0f, pBias = 0.0f;
-    bool  ampOn = true; int amp = 1;   // 0 clean, 1 crunch, 2 lead, 3 modern, 4 tweed 50 (EL84)
+    bool  ampOn = true; int amp = 1;   // 0 clean, 1 crunch, 2 lead, 3 modern, 4 tweed 50 (EL84), 5 custom 100, 6 blue lead, 7 german lead
     float gain = 5.0f, bass = 5.0f, mid = 5.0f, treble = 5.0f, presence = 5.0f, master = 5.0f, sag = 0.5f, bright = 0.0f;
     float mix = 1.0f, outDb = 0.0f;
 };
@@ -197,7 +200,7 @@ struct AmpModel
 
 inline AmpModel* ampModels()
 {
-    static AmpModel m[5] = {
+    static AmpModel m[8] = {
         // CLEAN: two stages, lots of headroom, Fender stack, power amp does the breakup
         { 2, 2.24f, 1.89f, 1.0f, 1.0f, { 15, 20, 20, 20 }, { 14000, 11000, 9000, 9000 }, 0.0f, 1200.0f, 9.0f, &stacks::fender, 17.0f, 0.4f, 3.0f, 1.0f, 2.9f },
         // CRUNCH: Plexi-style, two stages into a cathode follower, Marshall stack
@@ -210,10 +213,22 @@ inline AmpModel* ampModels()
         // touch-sensitive, chimey upper mids, power tubes compress and add even harmonics when pushed.
         { 3, 2.6f, 7.5f, 2.3f, 1.0f, { 12, 35, 45, 40 }, { 12500, 9500, 8000, 7500 }, -0.2f, 2000.0f, 6.0f, &stacks::tweed50, 16.0f, 0.9f, 5.5f, 0.95f, -6.0f,
           0.35f, 4200.0f, 1.2f },
+        // CUSTOM 100: 70s British 100 W head (four EL34s, big transformers). Two clean preamp stages and huge
+        // headroom: it stays clean and loud and lets a fuzz in front do the distortion, with a firm, punchy low end.
+        { 2, 2.6f, 3.2f, 1.0f, 1.0f, { 12, 30, 30, 30 }, { 15000, 12000, 10000, 9000 }, 0.0f, 1500.0f, 6.0f, &stacks::custom, 16.0f, 0.35f, 2.6f, 1.0f, 0.0f,
+          0.1f, 3600.0f, 1.5f },
+        // BLUE LEAD: boutique US lead channel (EL34). Four stages, smooth and compressed singing sustain,
+        // softer coupling than MODERN so the low end stays round.
+        { 4, 3.0f, 3.8f, 7.5f, 4.0f, { 10, 60, 110, 100 }, { 9500, 7500, 6000, 5200 }, -0.4f, 2200.0f, 4.5f, &stacks::blue, 14.5f, 0.55f, 3.0f, 1.0f, -8.2f,
+          0.15f, 3000.0f, 2.2f },
+        // GERMAN LEAD: German four-channel head, lead channel (KT77/6550). Very tight bass, thick upper mids,
+        // high gain that stays articulate.
+        { 4, 3.6f, 3.8f, 9.0f, 5.5f, { 10, 100, 180, 140 }, { 9000, 7200, 6000, 5200 }, -0.35f, 2600.0f, 3.5f, &stacks::german, 14.5f, 0.5f, 2.4f, 1.0f, -9.6f,
+          0.0f, 2800.0f, 3.0f },
     };
     return m;
 }
-inline constexpr int kNumAmpModels = 5;
+inline constexpr int kNumAmpModels = 8;
 inline const AmpModel& ampModel (int i) { return ampModels()[juce::jlimit (0, kNumAmpModels - 1, i)]; }
 
 //==============================================================================

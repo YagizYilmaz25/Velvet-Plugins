@@ -4,16 +4,18 @@
 
 const juce::StringArray VelvetAmpAudioProcessor::pedalNames   { "Overdrive", "Distortion", "Fuzz", "Capture" };
 const juce::StringArray VelvetAmpAudioProcessor::chorusModes  { "Juno I", "Juno II", "Juno I+II", "Dimension", "Ensemble", "Wide" };
-const juce::StringArray VelvetAmpAudioProcessor::ampNames     { "Clean", "Crunch", "Lead", "Modern", "BassPick", "Capture", "Tweed 50" };
+const juce::StringArray VelvetAmpAudioProcessor::ampNames     { "Clean", "Crunch", "Lead", "Modern", "BassPick", "Capture", "Tweed 50", "Custom 100", "Blue Lead", "German Lead" };
 const juce::StringArray VelvetAmpAudioProcessor::bassVoices   { "Vintage", "Modern", "Grit" };
 const juce::StringArray VelvetAmpAudioProcessor::bassMidFreqs { "220 Hz", "450 Hz", "800 Hz", "1.6 kHz", "3 kHz" };
-const juce::StringArray VelvetAmpAudioProcessor::cabNames     { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass", "User IR", "4x10 Tweed" };
+const juce::StringArray VelvetAmpAudioProcessor::cabNames     { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass", "User IR", "4x10 Tweed", "4x12 Hi-Power" };
 const juce::StringArray VelvetAmpAudioProcessor::micNames     { "Dynamic", "Ribbon", "Condenser" };
 const juce::StringArray VelvetAmpAudioProcessor::delayModes   { "Digital", "Tape", "Analog", "Diffuse" };
 const juce::StringArray VelvetAmpAudioProcessor::reverbModes  { "Room", "Chamber", "Hall", "Plate" };
 const juce::StringArray VelvetAmpAudioProcessor::qualityNames { "4x", "8x", "16x" };
 const juce::StringArray VelvetAmpAudioProcessor::inputNames   { "Input 1", "Input 2", "1 + 2" };
 const juce::StringArray VelvetAmpAudioProcessor::vibeModes    { "Chorus", "Vibrato" };
+const juce::StringArray VelvetAmpAudioProcessor::wahModes     { "Pedal", "Auto" };
+const juce::StringArray VelvetAmpAudioProcessor::rotarySpeeds { "Slow", "Fast" };
 
 namespace
 {
@@ -85,6 +87,36 @@ namespace
                                             { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 25 }, { "ptone", 50 }, { "plevel", 3 },
                                             { "eqon", 1 }, { "eq200", 1 }, { "eq6k4", -3 },
                                             { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.2f }, { "revmix", 12 } } },
+            // Pink Floyd - "Comfortably Numb" solos (David Gilmour, The Wall): Strat into a Muff-style fuzz and a
+            // sustainer, a clean 70s British 100 W head into a 4x12 with high-power speakers, a rotating speaker mixed
+            // in low, a long delay kept quiet. Solo 1 is the neck + bridge pickups (rounder), Solo 2 the bridge pickup.
+            { "Comfortably Numb Solo 1",  { { "amp", 7 }, { "gain", 4 }, { "bass", 5 }, { "mid", 6 }, { "treble", 5.5f }, { "presence", 5 }, { "master", 6 }, { "sag", 40 },
+                                            { "cab", 8 }, { "mic", 0 }, { "micpos", 40 }, { "gate", -70 },
+                                            { "cmpon", 1 }, { "cmpsus", 40 }, { "cmptone", 50 }, { "cmpblend", 80 },
+                                            { "pedalon", 1 }, { "pedal", 2 }, { "pdrive", 60 }, { "ptone", 50 }, { "plevel", 0 },
+                                            { "rton", 1 }, { "rtspeed", 0 }, { "rtdepth", 55 }, { "rtmix", 25 },
+                                            { "dlyon", 1 }, { "dlymode", 0 }, { "dlyms", 370 }, { "dlyfb", 25 }, { "dlytone", 6000 }, { "dlymix", 14 },
+                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 2.4f }, { "revmix", 14 }, { "out", -1.5f } } },
+            { "Comfortably Numb Solo 2",  { { "amp", 7 }, { "gain", 4.5f }, { "bass", 5 }, { "mid", 6 }, { "treble", 5.5f }, { "presence", 5.5f }, { "master", 6.5f }, { "sag", 40 },
+                                            { "cab", 8 }, { "mic", 0 }, { "micpos", 35 }, { "gate", -68 },
+                                            { "cmpon", 1 }, { "cmpsus", 45 }, { "cmptone", 50 }, { "cmpblend", 80 },
+                                            { "pedalon", 1 }, { "pedal", 2 }, { "pdrive", 70 }, { "ptone", 60 }, { "plevel", 0 },
+                                            { "rton", 1 }, { "rtspeed", 0 }, { "rtdepth", 55 }, { "rtmix", 22 },
+                                            { "dlyon", 1 }, { "dlymode", 0 }, { "dlyms", 370 }, { "dlyfb", 30 }, { "dlytone", 6000 }, { "dlymix", 16 },
+                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 2.4f }, { "revmix", 14 }, { "out", -3 } } },
+            // Alter Bridge - "Blackbird" solos: Myles Kennedy first (humbucker guitar into a German lead channel),
+            // then Mark Tremonti (humbucker guitar into a boutique US lead channel). Both voiced for a bridge humbucker.
+            // The delays, the boost and the wah are guesses from their usual live rigs, not documented for this song.
+            { "Blackbird Kennedy Solo",   { { "amp", 9 }, { "gain", 6 }, { "bass", 5 }, { "mid", 6.5f }, { "treble", 6 }, { "presence", 5.5f }, { "master", 6 }, { "sag", 40 },
+                                            { "tight", 90 }, { "cab", 3 }, { "mic", 0 }, { "micpos", 30 }, { "gate", -60 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 10 }, { "ptone", 55 }, { "plevel", 5 },
+                                            { "dlyon", 1 }, { "dlymode", 2 }, { "dlyms", 420 }, { "dlyfb", 25 }, { "dlytone", 4500 }, { "dlymix", 18 },
+                                            { "revon", 1 }, { "revmode", 3 }, { "revdecay", 1.8f }, { "revmix", 12 } } },
+            { "Blackbird Tremonti Solo",  { { "amp", 8 }, { "gain", 6.5f }, { "bass", 5 }, { "mid", 6 }, { "treble", 6 }, { "presence", 6 }, { "master", 6 }, { "sag", 45 },
+                                            { "tight", 80 }, { "cab", 3 }, { "mic", 0 }, { "micpos", 25 }, { "gate", -58 },
+                                            { "wahpos", 55 }, { "wahmode", 0 },
+                                            { "dlyon", 1 }, { "dlymode", 0 }, { "dlyms", 380 }, { "dlyfb", 22 }, { "dlytone", 6000 }, { "dlymix", 16 },
+                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 2.0f }, { "revmix", 10 } } },
         };
         return list;
     }
@@ -193,6 +225,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetAmpAudioProcessor::cre
     flt ("trspeed", "Tremolo Speed", velvet::logRange (1.0f, 14.0f), 5.0f, Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 2) + " Hz"; }));
     flt ("trdepth", "Tremolo Depth", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
     flt ("trshape", "Tremolo Shape", Range (0.0f, 100.0f, 0.1f), 0.0f, pct);
+    // ---- added in 1.5.0 ----
+    onOff ("wahon", "Wah On", false);
+    flt ("wahpos", "Wah Position", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
+    choice ("wahmode", "Wah Mode", wahModes, 0);
+    flt ("wahsens", "Wah Sensitivity", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
+    flt ("wahq", "Wah Width", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
+    onOff ("rton", "Rotary On", false);
+    choice ("rtspeed", "Rotary Speed", rotarySpeeds, 0);
+    flt ("rtdepth", "Rotary Depth", Range (0.0f, 100.0f, 0.1f), 60.0f, pct);
+    flt ("rtmix", "Rotary Mix", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
     return { params.begin(), params.end() };
 }
 
@@ -219,7 +261,7 @@ void VelvetAmpAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     delay.prepare (sr);
     chorus.prepare (sr);
     bassAmp.prepare (sr, maxBlock);
-    comp.prepare (sr); germ.prepare (sr, maxBlock); vibe.prepare (sr); trem.prepare (sr);
+    comp.prepare (sr); germ.prepare (sr, maxBlock); vibe.prepare (sr); trem.prepare (sr); wah.prepare (sr); rotary.prepare (sr);
     for (auto& f : geq) f.reset();
     reverb.prepare (sr);
     tuner.prepare (sr);
@@ -252,7 +294,7 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     const int nIn = getTotalNumInputChannels(), nOut = getTotalNumOutputChannels();
     const bool pedalOn = getParam ("pedalon") > 0.5f;
     const int pedalType = (int) getParam ("pedal");           // 0 OD, 1 Dist, 2 Fuzz, 3 Capture
-    const int ampSrc = (int) getParam ("amp");                // 0..3 Velvet guitar amps, 4 BassPick, 5 Capture, 6 Tweed 50
+    const int ampSrc = (int) getParam ("amp");                // 0..3 Velvet guitar amps, 4 BassPick, 5 Capture, 6 Tweed 50, 7 Custom 100, 8 Blue Lead, 9 German Lead
     const bool velvetPedal = pedalOn && pedalType <= 2, capPedal = pedalOn && pedalType == 3;
     const bool capAmp = ampSrc == kCapture, bassPick = ampSrc == kBassPick;
 
@@ -270,7 +312,7 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         pedE.setParams (dp);
         dv::Params ap;
         ap.inputDb = 0.0f; ap.tightHz = 20.0f; ap.gateOn = false; ap.mix = 1.0f; ap.outDb = 0.0f; ap.pedal = 0;
-        ap.ampOn = true; ap.amp = ampSrc == kTweed ? 4 : juce::jmin (ampSrc, 3);
+        ap.ampOn = true; ap.amp = ampSrc >= kTweed ? ampSrc - 2 : juce::jmin (ampSrc, 3);   // engine models: 4 tweed, 5 custom 100, 6 blue lead, 7 german lead
         bp::Params bpp;
         bpp.voice = (int) getParam ("bpvoice"); bpp.midFreq = (int) getParam ("bpmidf"); bpp.blend = getParam ("bpblend") / 100.0f;
         bpp.gain = getParam ("gain"); bpp.bass = getParam ("bass"); bpp.mid = getParam ("mid"); bpp.treble = getParam ("treble");
@@ -303,6 +345,9 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     germ.setParams ({ getParam ("gedrive") / 100.0f, getParam ("getone") / 100.0f, getParam ("gelevel") });
     vibe.setParams ({ (int) getParam ("uvmode"), getParam ("uvspeed"), getParam ("uvint") / 100.0f });
     trem.setParams ({ getParam ("trspeed"), getParam ("trdepth") / 100.0f, getParam ("trshape") / 100.0f });
+    const bool wahOn = getParam ("wahon") > 0.5f, rtOn = getParam ("rton") > 0.5f;
+    wah.setParams ({ getParam ("wahpos") / 100.0f, (int) getParam ("wahmode"), getParam ("wahsens") / 100.0f, getParam ("wahq") / 100.0f });
+    rotary.setParams ({ (int) getParam ("rtspeed"), getParam ("rtdepth") / 100.0f, getParam ("rtmix") / 100.0f });
 
     // chorus / delay / reverb
     const bool choOn = getParam ("choon") > 0.5f;
@@ -362,7 +407,8 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             gateGains[(size_t) i] = gateGain;
         }
         juce::AudioBuffer<float> sub (mono.getArrayOfWritePointers(), 1, 0, m);
-        // ---- compressor (first on the board) ----
+        // ---- wah (first on the board), then the compressor ----
+        wah.process (x, m, wahOn);
         comp.process (x, m, cmpOn);
         // ---- pedal 1: drive (Velvet or capture) ----
         if (velvetPedal) pedE.process (sub);
@@ -420,6 +466,7 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             }
             if (chorusFade <= 0.0f) chorus.reset();
         }
+        rotary.process (L, R, m, rtOn);
         trem.process (L, R, m, trOn);
         delay.process (L, R, m, dl::BlockInfo {});
         if (revOn)
@@ -480,7 +527,7 @@ void VelvetAmpAudioProcessor::updateCab (bool force)
             cab.loadImpulseResponse (userIR, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::yes, 0, juce::dsp::Convolution::Normalise::yes);
     }
     else
-        cab.loadImpulseResponse (dv::designCab (c == kTweedCab ? 6 : c, mic, pos, dist, sr), sr, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
+        cab.loadImpulseResponse (dv::designCab (c == kTweedCab ? 6 : (c == kHiPowerCab ? 7 : c), mic, pos, dist, sr), sr, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
     cabReady.store (true);
 }
 

@@ -52,10 +52,11 @@ public:
     juce::String getUserSetupName() const { return userSetupName; }
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray pedalNames, ampNames, cabNames, micNames, delayModes, reverbModes, qualityNames, inputNames, chorusModes, bassVoices, bassMidFreqs, vibeModes;
+    static const juce::StringArray pedalNames, ampNames, cabNames, micNames, delayModes, reverbModes, qualityNames, inputNames, chorusModes, bassVoices, bassMidFreqs, vibeModes, wahModes, rotarySpeeds;
     static constexpr int kBassPick = 4, kCapture = 5, kUserCab = 6;
     // added later, so they sit after the older choices (saved setups keep their indices)
     static constexpr int kTweed = 6, kTweedCab = 7;
+    static constexpr int kCustom100 = 7, kBlueLead = 8, kGermanLead = 9, kHiPowerCab = 8;   // added in 1.5.0
     static bool isBassCab (int cab) { return cab == 4 || cab == 5; }
 
     juce::AudioProcessorValueTreeState apvts;
@@ -95,6 +96,8 @@ private:
     xp::GermaniumOD germ;
     xp::Vibe vibe;
     xp::Tremolo trem;
+    xp::Wah wah;
+    xp::Rotary rotary;
     std::array<dv::SVF, 7> geq;
     vrev::ReverbEngine reverb;
     dv::SVF eqBass, eqMid, eqTreble, eqPresence, tightHp;

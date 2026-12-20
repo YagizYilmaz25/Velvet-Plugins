@@ -4,14 +4,14 @@ Gitarını ses kartına tak, bilgisayarın amfi olsun. Hem **tek başına çalı
 FL Studio içinde **VST3 eklenti** olarak çalışır.
 
 ## İçinde ne var
-- **236 ton:** 231 gerçek amfi ve pedal kaydı (Neural Amp Modeler) ve 5 Velvet gitar amfi modeli. Kayıtlar NAM topluluğundan,
+- **239 ton:** 231 gerçek amfi ve pedal kaydı (Neural Amp Modeler) ve 8 Velvet gitar amfi modeli. Kayıtlar NAM topluluğundan,
   otomatik kalite taramasından geçirildi (kararlılık, gürültü, tekrarlar elendi). Her kaydın sesi aynı seviyeye
   getirildi; tarayıcıda gezerken ses patlamaz.
-- **Pedalbord (amfiden önce):** Velvet Comp (sustainer), Drive pedalı (Velvet Overdrive / Distortion / Fuzz ya da Klon, TS9, HM-2, SD-1, OD808... pedal kayıtları), Germanium OD, Velvet Vibe ve 7 bantlı Velvet grafik EQ pedalı.
-- **FX loop (kabinden sonra, stereo):** Velvet Chorus, Velvet Tremolo, Velvet Delay ve Velvet Reverb pedalları. Her pedal gerçek bir pedal gibi görünür: knoblar, LED ve basılan ayak anahtarı.
-- **Kabin:** 5 gitar kabini (4x10 Tweed dahil), 3 mikrofon, konum ve uzaklık; ya da kendi IR dosyan. Kabini zaten içinde olan kayıtlarda
+- **Pedalbord (amfiden önce):** Velvet Wah, Velvet Comp (sustainer), Drive pedalı (Velvet Overdrive / Distortion / Fuzz ya da Klon, TS9, HM-2, SD-1, OD808... pedal kayıtları), Germanium OD, Velvet Vibe ve 7 bantlı Velvet grafik EQ pedalı.
+- **FX loop (kabinden sonra, stereo):** Velvet Chorus, Velvet Rotary, Velvet Tremolo, Velvet Delay ve Velvet Reverb pedalları. Her pedal gerçek bir pedal gibi görünür: knoblar, LED ve basılan ayak anahtarı.
+- **Kabin:** 6 gitar kabini (4x10 Tweed ve 4x12 Hi-Power dahil), 3 mikrofon, konum ve uzaklık; ya da kendi IR dosyan. Kabini zaten içinde olan kayıtlarda
   kabin bölümü otomatik kapanır (AUTO BYPASS).
-- **Gate, akort aleti (TUNER), Delay, Reverb.** 25 hazır rig.
+- **Gate, akort aleti (TUNER), Delay, Reverb.** 31 hazır rig.
 
 ## İlk açılış (Velvet Amp.exe)
 1. Başlat menüsü → **Velvet Amp**. İlk açılışta ses ayarları penceresi açılır.
@@ -77,3 +77,21 @@ ASIO is a registered trademark of Steinberg Media Technologies GmbH.
   hafif bir Overdrive ekler.
 - Kayıtta aynı parti iki kez çalınıp tam sola ve tam sağa açılmış; aynı sesi almak için partiyi iki kez kaydet.
 - Grubun ekipmanı hiçbir yerde yazılı değil; amfi ve gitar seçimi ölçümden yapılan bir tahmindir.
+
+## Comfortably Numb ve Blackbird solo tonları (1.5.0)
+- Yeni Velvet amfi modelleri: **Custom 100** (70'lerin 100 watt'lık İngiliz kafası, 4 adet EL34; çok temiz ve yüksek kalır,
+  bozmayı önündeki fuzz yapar), **Blue Lead** (butik Amerikan lead kanalı; pürüzsüz, sıkışmış ve uzun sustain) ve
+  **German Lead** (Alman dört kanallı kafanın lead kanalı; çok sıkı bas, dolgun üst orta). Yanına **4x12 Hi-Power** kabini geldi
+  (yüksek güçlü 12 inç hoparlörler; derin, düz ortalar, yumuşak tiz).
+- Yeni pedallar: **Wah** (pedalbordun başında; PEDAL konumu, MODE ile Pedal ya da Auto, Auto'da SENS pena vuruşuna ne kadar
+  açılacağını, WIDTH rezonansın genişliğini ayarlar. Pedal modunda PEDAL knobunu FL Studio'dan otomasyonla ya da MIDI ayak
+  pedalıyla oynatabilirsin) ve FX loop'ta **Rotary** (dönen hoparlör kabini; Slow / Fast, hız değişince gerçek kabin gibi
+  yavaş hızlanır, MIX ile kuru sese karışır).
+- **Comfortably Numb Solo 1** ve **Solo 2**: David Gilmour'un The Wall kaydındaki düzenini örnek alır. Stratocaster, Muff tarzı
+  fuzz (Fuzz pedalı), sustainer, Custom 100 ve 4x12 Hi-Power, düşük karışık dönen hoparlör, 370 ms civarında sessiz bir delay.
+  Solo 1 neck + köprü manyetik birlikte, Solo 2 yalnız köprü manyetiği için ayarlandı.
+- **Blackbird Kennedy Solo** ve **Blackbird Tremonti Solo**: Alter Bridge'in Blackbird solosunda önce Myles Kennedy (German Lead),
+  sonra Mark Tremonti (Blue Lead) çalar. İkisi de humbucker köprü manyetiği için ayarlandı. Tremonti'de Wah hazır ama kapalı;
+  istersen ayak anahtarıyla aç.
+- Ekipman röportajlardan ve gitar sitelerinden derlendi. Blackbird'deki delay, boost ve wah ayarları onların canlı düzenlerinden
+  yapılan tahmindir, şarkı için yazılı değil. Marka adları yalnızca örnek alınan cihazı tanımlar.
