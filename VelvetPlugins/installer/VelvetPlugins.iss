@@ -53,6 +53,9 @@
 #ifndef V_comp
   #define V_comp "1.0.0"
 #endif
+#ifndef V_limit
+  #define V_limit "1.0.0"
+#endif
 #ifndef V_lofi
   #define V_lofi "1.0.0"
 #endif
@@ -112,6 +115,7 @@ Name: "synth";     Description: "Velvet Synth (4-oscillator analog synth)"; Type
 Name: "vox";       Description: "Velvet Vox (automatic vocal chain)"; Types: full custom
 Name: "rewind";    Description: "Velvet Rewind (reverse reverb)"; Types: full custom
 Name: "comp";      Description: "Velvet Comp (compressor)"; Types: full custom
+Name: "limit";     Description: "Velvet Limit (limiter + LUFS meter)"; Types: full custom
 Name: "lofi";      Description: "Velvet Lofi (tape, vinyl, bit crusher)"; Types: full custom
 Name: "bass808";   Description: "Velvet 808 (808 bass synth)"; Types: full custom
 Name: "tune";      Description: "Velvet Tune (pitch correction / autotune)"; Types: full custom
@@ -131,6 +135,7 @@ Source: "..\build\VelvetSynth\VelvetSynth_artefacts\Release\VST3\Velvet Synth.vs
 Source: "..\build\VelvetVox\VelvetVox_artefacts\Release\VST3\Velvet Vox.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Vox.vst3";       Components: vox;       Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetRewind\VelvetRewind_artefacts\Release\VST3\Velvet Rewind.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Rewind.vst3";       Components: rewind;    Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetComp\VelvetComp_artefacts\Release\VST3\Velvet Comp.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Comp.vst3";       Components: comp;      Flags: recursesubdirs ignoreversion
+Source: "..\build\VelvetLimit\VelvetLimit_artefacts\Release\VST3\Velvet Limit.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Limit.vst3";       Components: limit;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetLofi\VelvetLofi_artefacts\Release\VST3\Velvet Lofi.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Lofi.vst3";       Components: lofi;      Flags: recursesubdirs ignoreversion
 Source: "..\build\Velvet808\Velvet808_artefacts\Release\VST3\Velvet 808.vst3\*";                  DestDir: "{commoncf64}\VST3\Velvet 808.vst3";          Components: bass808;   Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetTune\VelvetTune_artefacts\Release\VST3\Velvet Tune.vst3\*";            DestDir: "{commoncf64}\VST3\Velvet Tune.vst3";      Components: tune;      Flags: recursesubdirs ignoreversion
@@ -177,6 +182,7 @@ Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\drummer"; ValueType: strin
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\vox"; ValueType: string; ValueName: "Version"; ValueData: "{#V_vox}"; Components: vox; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\rewind"; ValueType: string; ValueName: "Version"; ValueData: "{#V_rewind}"; Components: rewind; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\comp"; ValueType: string; ValueName: "Version"; ValueData: "{#V_comp}"; Components: comp; Flags: uninsdeletekey
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\limit"; ValueType: string; ValueName: "Version"; ValueData: "{#V_limit}"; Components: limit; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\lofi"; ValueType: string; ValueName: "Version"; ValueData: "{#V_lofi}"; Components: lofi; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\bass808"; ValueType: string; ValueName: "Version"; ValueData: "{#V_bass808}"; Components: bass808; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\tune"; ValueType: string; ValueName: "Version"; ValueData: "{#V_tune}"; Components: tune; Flags: uninsdeletekey
@@ -198,6 +204,7 @@ Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Amp.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Vox.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Rewind.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Comp.vst3"
+Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Limit.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Lofi.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet 808.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Tune.vst3"

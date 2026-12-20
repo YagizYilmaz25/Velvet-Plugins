@@ -127,6 +127,23 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
         g.setColour (ink.withAlpha (0.3f)); g.fillRoundedRectangle (juce::Rectangle<float> (s * 0.08f, s * 0.6f).withCentre ({ cx + s * 0.36f, cy }), 3.0f);
         g.setColour (ink); g.fillRoundedRectangle (juce::Rectangle<float> (s * 0.08f, s * 0.24f).withPosition (cx + s * 0.32f, cy - s * 0.3f), 3.0f);
     }
+    else if (id == "limit")
+    {
+        // a loud waveform flattened under a ceiling line, with a LUFS bar
+        juce::Path w;
+        for (int i = 0; i <= 48; ++i)
+        {
+            const float t = (float) i / 48.0f, x = cx - s * 0.36f + s * 0.6f * t;
+            const float a = std::min (s * 0.24f, s * 0.34f * std::abs (std::sin (t * 23.0f)) * (0.6f + 0.4f * std::sin (t * 5.0f + 1.0f)));
+            if (i == 0) w.startNewSubPath (x, cy - a); else w.lineTo (x, cy - a);
+            w.lineTo (x, cy + a);
+        }
+        stroke (w, 1.6f, ink.withAlpha (0.85f));
+        juce::Path c; c.startNewSubPath (cx - s * 0.4f, cy - s * 0.26f); c.lineTo (cx + s * 0.28f, cy - s * 0.26f);
+        stroke (c, 2.5f, ink);
+        g.setColour (ink.withAlpha (0.3f)); g.fillRoundedRectangle (juce::Rectangle<float> (s * 0.08f, s * 0.6f).withCentre ({ cx + s * 0.38f, cy }), 3.0f);
+        g.setColour (ink); g.fillRoundedRectangle (juce::Rectangle<float> (s * 0.08f, s * 0.42f).withPosition (cx + s * 0.34f, cy - s * 0.12f), 3.0f);
+    }
     else if (id == "rewind")
     {
         // reverb arcs growing towards the note (a bar on the right), with a rewind mark

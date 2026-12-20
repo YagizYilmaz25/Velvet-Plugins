@@ -34,6 +34,7 @@ PRODUCTS=(
   "vox       VelvetVox       Velvet Vox       plugin"
   "rewind    VelvetRewind    Velvet Rewind    plugin"
   "comp      VelvetComp      Velvet Comp      plugin"
+  "limit     VelvetLimit     Velvet Limit     plugin"
   "lofi      VelvetLofi      Velvet Lofi      plugin"
   "bass808   Velvet808       Velvet 808       plugin"
   "tune      VelvetTune      Velvet Tune      plugin"
