@@ -70,3 +70,10 @@ ASIO is a registered trademark of Steinberg Media Technologies GmbH.
   Telecaster + Peavey Classic 50 düzenini örnek alır: Tube Screamer amfiyi itmek için (Overdrive pedalı), solo için Germanium OD,
   kompresör, analog delay ve vibe. Telecaster'ın köprü manyetiği için ayarlandı; neck manyetiğinde TREBLE'ı biraz aç.
   Ekipman bilgisi röportajlardan ve hayran fotoğraflarından derlendi; marka adları yalnızca örnek alınan cihazı tanımlar.
+
+## Sakin "Bu Defa" tonu (1.4.1)
+- Hazır ayarlar: **Sakin Bu Defa** ve **Sakin Bu Defa Final**. Şarkının kaydı ölçülerek çıkarıldı: temize yakın Clean amfi,
+  2x12 Blue kabin, gövde 180-250 Hz'de, tiz 5 kHz civarında yumuşar, hafif oda yankısı. **Final**, şarkının son bölümü için
+  hafif bir Overdrive ekler.
+- Kayıtta aynı parti iki kez çalınıp tam sola ve tam sağa açılmış; aynı sesi almak için partiyi iki kez kaydet.
+- Grubun ekipmanı hiçbir yerde yazılı değil; amfi ve gitar seçimi ölçümden yapılan bir tahmindir.
