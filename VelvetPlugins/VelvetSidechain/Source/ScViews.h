@@ -358,6 +358,7 @@ private:
 
     void timerCallback() override
     {
+        jassert (sc::curvePresets().size() <= hover.size());
         bool dirty = false;
         for (int i = 0; i < (int) hover.size(); ++i)
         {
@@ -369,7 +370,7 @@ private:
     }
 
     VelvetSidechainAudioProcessor& proc;
-    std::array<float, 16> hover {};
+    std::array<float, 16> hover {};   // one per curve preset (checked in timerCallback)
     int hot = -1, lastSel = -2;
 };
 
@@ -584,8 +585,13 @@ public:
         else
         {
             juce::PopupMenu menu;
-            menu.addSectionHeader ("PRESETS");
-            for (int i = 0; i < n; ++i) menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+            juce::String lastCat;
+            for (int i = 0; i < n; ++i)
+            {
+                const auto cat = proc.getProgramCategory (i);
+                if (cat != lastCat) { menu.addSectionHeader (cat.toUpperCase()); lastCat = cat; }
+                menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+            }
             juce::Component::SafePointer<PresetBar> safe (this);
             menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int res)
             {

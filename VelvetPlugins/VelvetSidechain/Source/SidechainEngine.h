@@ -84,6 +84,13 @@ inline const std::vector<CurvePreset>& curvePresets()
                        { 0.92f, 1.0f, 0.0f }, { 0.95f, 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } } },
         { "Swing",   { { 0.0f, 0.0f, -0.5f }, { 0.4f, 1.0f, 0.0f }, { 0.62f, 1.0f, 0.0f }, { 0.66f, 0.35f, -0.5f }, { 0.9f, 1.0f, 0.0f }, { 1.0f, 1.0f, 0.0f } } },
         { "Wave",    { { 0.0f, 0.0f, 0.5f }, { 0.25f, 0.5f, -0.5f }, { 0.5f, 1.0f, 0.5f }, { 0.75f, 0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f } } },
+        // 1.1.0 (appended so saved curve indices stay valid)
+        // 808: fully out for the kick's first hit, then a fast return so the 808 tail comes back quickly.
+        { "808",     { { 0.0f, 0.0f, 0.0f }, { 0.06f, 0.0f, -0.55f }, { 0.5f, 1.0f, 0.0f }, { 1.0f, 1.0f, 0.0f } } },
+        // House: classic four-on-the-floor dip, back by the middle of the beat.
+        { "House",   { { 0.0f, 0.05f, -0.25f }, { 0.6f, 1.0f, 0.0f }, { 1.0f, 1.0f, 0.0f } } },
+        // Offbeat: slow swell that peaks exactly on the off-beat (house bass / organ stabs).
+        { "Offbeat", { { 0.0f, 0.0f, 0.25f }, { 0.5f, 1.0f, 0.0f }, { 1.0f, 1.0f, 0.0f } } },
     };
     return presets;
 }

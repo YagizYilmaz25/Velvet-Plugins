@@ -27,6 +27,7 @@ namespace
         const char* name;
         int curve;
         std::vector<std::pair<const char*, float>> values;
+        const char* category = "Genel";
     };
 
     // Values are in plain (non-normalised) units; choices by index.
@@ -51,6 +52,31 @@ namespace
                                                 { "sclow", 20 }, { "schigh", 320 } } },
             { "Snare vs Guitars (Spectral)", 0, { { "mode", 1 }, { "amount", 65 }, { "range", 10 }, { "specatt", 4 }, { "specrel", 120 },
                                                 { "sclow", 150 }, { "schigh", 6000 } } },
+
+            // ---- 1.1.0: Trap (appended so saved program numbers stay valid) ----
+            // Trap kicks rarely sit on every beat, so these follow the real kick (sidechain) or the piano roll (MIDI).
+            // Threshold -12 dB: the detector re-arms 4 dB below it, so 1/16 kick doubles at 140+ BPM still trigger twice.
+            { "Trap - 808 Duck (Kick In)",    12, { { "mode", 0 }, { "trigger", 2 }, { "source", 0 }, { "rate", 3 }, { "depth", 100 },
+                                                    { "attack", 1.0f }, { "thresh", -12 }, { "hold", 70 }, { "sclow", 20 }, { "schigh", 250 },
+                                                    { "bands", 1 }, { "lowx", 120 }, { "highx", 2500 },
+                                                    { "lowdepth", 100 }, { "middepth", 60 }, { "highdepth", 0 } }, "Trap" },
+            { "Trap - 808 Duck (MIDI)",       12, { { "mode", 0 }, { "trigger", 1 }, { "rate", 3 }, { "depth", 100 }, { "attack", 1.0f },
+                                                    { "bands", 1 }, { "lowx", 120 }, { "highx", 2500 },
+                                                    { "lowdepth", 100 }, { "middepth", 60 }, { "highdepth", 0 } }, "Trap" },
+            { "Trap - Melody Duck (Kick In)",  2, { { "mode", 0 }, { "trigger", 2 }, { "source", 0 }, { "rate", 3 }, { "depth", 45 },
+                                                    { "smooth", 1.5f }, { "thresh", -12 }, { "hold", 70 }, { "sclow", 20 }, { "schigh", 250 } }, "Trap" },
+            { "Trap - Half-Time Pump",        13, { { "mode", 0 }, { "trigger", 0 }, { "rate", 1 }, { "depth", 70 }, { "smooth", 1.5f } }, "Trap" },
+            { "Trap - Triplet Gate 1/8T",      7, { { "mode", 0 }, { "trigger", 0 }, { "rate", 6 }, { "depth", 100 }, { "smooth", 1.5f } }, "Trap" },
+
+            // ---- 1.1.0: House ----
+            { "House - Classic Pump 1/4",     13, { { "mode", 0 }, { "trigger", 0 }, { "rate", 2 }, { "depth", 85 }, { "smooth", 1.0f } }, "House" },
+            { "House - Bass Off-Beat",        14, { { "mode", 0 }, { "trigger", 0 }, { "rate", 2 }, { "depth", 100 }, { "smooth", 1.0f },
+                                                    { "bands", 1 }, { "lowx", 180 }, { "highx", 2500 },
+                                                    { "lowdepth", 100 }, { "middepth", 70 }, { "highdepth", 20 } }, "House" },
+            { "House - Deep Pad Pump",         5, { { "mode", 0 }, { "trigger", 0 }, { "rate", 2 }, { "depth", 100 }, { "smooth", 2.0f } }, "House" },
+            { "House - Mix Bus Pump",         13, { { "mode", 0 }, { "trigger", 0 }, { "rate", 2 }, { "depth", 35 }, { "smooth", 1.5f } }, "House" },
+            { "House - Kick In (Audio)",      13, { { "mode", 0 }, { "trigger", 2 }, { "source", 0 }, { "rate", 2 }, { "depth", 90 },
+                                                    { "thresh", -24 }, { "hold", 120 }, { "sclow", 20 }, { "schigh", 300 } }, "House" },
         };
         return presets;
     }
@@ -194,6 +220,12 @@ void VelvetSidechainAudioProcessor::loadCurvePreset (int index)
 
 //==============================================================================
 int VelvetSidechainAudioProcessor::getNumPrograms() { return (int) factoryPresets().size(); }
+
+juce::String VelvetSidechainAudioProcessor::getProgramCategory (int index) const
+{
+    const auto& list = factoryPresets();
+    return index >= 0 && index < (int) list.size() ? juce::String (list[(size_t) index].category) : juce::String();
+}
 
 const juce::String VelvetSidechainAudioProcessor::getProgramName (int index)
 {
