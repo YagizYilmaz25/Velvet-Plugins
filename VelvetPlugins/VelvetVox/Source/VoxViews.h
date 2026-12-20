@@ -389,10 +389,16 @@ public:
         m.addSectionHeader (VelvetVoxAudioProcessor::styleNames[style].toUpperCase() + u8 (" · EN ÇOK DİNLENEN 10"));
         m.addItem (1, u8 ("Stil ayarı (sanatçısız)"), true, value == 0);
         int count = 0;
+        bool extraHeader = false;
         const auto& list = vox::artists();
         for (int i = 0; i < (int) list.size(); ++i)
             if (list[(size_t) i].style == style)
             {
+                if (i >= vox::kTopListSize && ! extraHeader)   // artists added on request, after the top 10
+                {
+                    m.addSectionHeader (u8 ("İSTEK ÜZERİNE EKLENENLER"));
+                    extraHeader = true;
+                }
                 m.addItem (i + 2, u8 (list[(size_t) i].name) + (list[(size_t) i].documented ? u8 ("   · kaynaklı") : juce::String()), true, value == i + 1);
                 ++count;
             }

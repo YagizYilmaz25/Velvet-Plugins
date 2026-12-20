@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetVox VERSION 1.2.0)
+project(VelvetVox VERSION 1.2.1)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)

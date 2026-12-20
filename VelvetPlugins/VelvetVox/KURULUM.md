@@ -27,6 +27,9 @@ listesi, Aralık 2026; Rap'te istek üzerine Yeat de var). Podcast'te sanatçı 
 - Rock: Linkin Park, Queen, Arctic Monkeys, Red Hot Chili Peppers, Nirvana, AC/DC, Metallica, Guns N' Roses, Coldplay, Imagine Dragons
 - R&B: The Weeknd, Rihanna, Chris Brown, SZA, Frank Ocean, Beyonce, Usher, Daniel Caesar, Brent Faiyaz, Giveon
 - Akustik: Lewis Capaldi, Hozier, Noah Kahan, Jason Mraz, Vance Joy, Passenger, James Arthur, Jack Johnson, Tracy Chapman, Norah Jones
+- 1.2.1'de istek üzerine: **Portishead** (R&B listesinde, trip-hop için en yakın stil) ve **Radiohead** (Rock listesinde).
+  Portishead: Adrian Utley'nin anlattığı mikrofonlar ve yaylı reverb (Vox'ta yaylı reverb olmadığı için kısa plate);
+  Radiohead: Nigel Godrich'in OK Computer zinciri (U47 / Rode lambalı mikrofon, 1176, Pultec). İkisinde de TUNE kapalı.
 
 Ayar, o sanatçının ton dengesini, kompresyonunu, saturasyonunu ve reverb / delay'ini hedefler; zincir yine senin sesine göre kurulur.
 "kaynaklı" yazanlar (Billie Eilish, Drake, Kanye West, Metallica) mühendis röportajlarındaki bilgilere dayanır, diğerleri

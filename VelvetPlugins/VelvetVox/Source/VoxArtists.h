@@ -1,7 +1,7 @@
 #pragma once
 
 // Velvet Vox – artist presets: for each style, the 10 most-streamed artists (Spotify all-time list,
-// December 2026, plus Yeat, asked for by name). Each preset is a style target (tone balance, compression,
+// December 2026, plus Yeat, Portishead and Radiohead, asked for by name). Each preset is a style target (tone balance, compression,
 // saturation, space) that the chain is built toward, so it still adapts to the singer's own voice.
 //
 // documented = based on engineer interviews / articles (see notes); everything else is an estimate
@@ -100,9 +100,17 @@ inline const std::vector<Artist>& artists()
         { "Jack Johnson",      Acoustic, false, { -12.5f, -11.f, 0.0f, 0.85f, 0.5f, 2.0f, 20, 200, 3.0f, .30f, 4, .10f, 1, .12f, 0.8f, 10, false, 3, .0f, .0f, 0 }, "Çok doğal, kuru, sıcak (tahmin)" },
         { "Tracy Chapman",     Acoustic, false, { -12.f, -10.5f, 0.0f, 0.85f, 0.5f, 2.0f, 20, 200, 3.0f, .40f, 4, .10f, 1, .15f, 1.0f, 15, false, 3, .0f, .0f, 0 }, "Doğal, sıcak; oda (tahmin)" },
         { "Norah Jones",       Acoustic, false, { -12.5f, -10.f, 0.0f, 0.85f, 0.5f, 2.0f, 20, 200, 3.0f, .40f, 4, .12f, 2, .24f, 1.8f, 20, false, 3, .0f, .0f, 0 }, "Yumuşak, sıcak, caz; chamber (tahmin)" },
+        // ---- added in 1.2.1 (asked for by name; appended so saved projects keep their artist) ----
+        { "Portishead",        RnB, true,  { -10.f, -11.f, 0.0f, 0.9f, 0.5f, 4.0f, 6, 90, 5.5f, .50f, 6, .40f, 0, .26f, 1.5f, 10, false, 3, .0f, .0f, 0 },
+          "Beth Gibbons: AKG C414 (yıllarca), Third'de Rode NTK lambalı mikrofon; vokal yankısının çoğu yaylı (spring) reverb (Adrian Utley, Sound On Sound). Vox'ta spring yok, en yakını kısa plate. Karanlık, eski kayıt tınısı ve kompresyon tahmin" },
+        { "Radiohead",         Rock, true, { -9.5f, -9.0f, -0.5f, 0.85f, 1.0f, 5.0f, 2, 60, 7.0f, .40f, 6, .25f, 2, .24f, 1.8f, 15, false, 1, .0f, .0f, 0 },
+          "Thom Yorke, OK Computer: lambalı Neumann U47 ya da Rode lambalı mikrofon, Urei 1176, Pultec EQ (Nigel Godrich, The Mix 1997); Exit Music'te taş merdiven yankısı. Bol alt, açık tiz, sıkı kompresyon (Sound On Sound dinleme analizi); reverb türü tahmin" },
     };
     return a;
 }
+
+// the first 50 entries are the top-10 lists (5 styles); later ones were added on request
+constexpr int kTopListSize = 50;
 
 // artist parameter value: 0 = the style's own settings, 1..N = artists()[value - 1]
 inline const Artist* artistFor (int value, int style)
