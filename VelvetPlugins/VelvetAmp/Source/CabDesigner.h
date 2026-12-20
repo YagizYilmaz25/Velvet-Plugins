@@ -27,7 +27,7 @@ struct CabSpec
 
 inline const CabSpec& cabSpec (int i)
 {
-    static const CabSpec c[6] = {
+    static const CabSpec c[7] = {
         { "1x12 Open",   108, 4.5f, 1.4f, 2, 5600, 4, { { 750, 1.0f, 0.8f }, { 1500, 1.5f, 1.0f }, { 2600, 2.5f, 1.6f }, { 4300, -7.0f, 3.0f }, { 350, -1.5f, 1.0f }, { 6800, -4.0f, 2.0f } }, 1.6f, 11 },
         { "2x12 Blue",    95, 5.0f, 1.6f, 3, 6400, 4, { { 900, 1.0f, 0.9f }, { 1800, 2.0f, 1.2f }, { 3200, 4.0f, 1.8f }, { 5300, -6.0f, 3.0f }, { 400, -0.5f, 1.0f }, { 2300, -1.5f, 3.0f } }, 1.8f, 23 },
         { "4x12 Green",   82, 6.0f, 1.8f, 4, 4800, 6, { { 1600, 2.5f, 0.8f }, { 3000, 1.5f, 1.8f }, { 4200, -8.0f, 3.0f }, { 600, 0.0f, 1.0f }, { 220, 2.0f, 1.2f }, { 2200, -1.0f, 4.0f } }, 1.5f, 37 },
@@ -35,8 +35,10 @@ inline const CabSpec& cabSpec (int i)
         // bass cabinets: lower resonance, sealed box, no tweeter (tops roll off early)
         { "8x10 Bass",    52, 4.0f, 1.3f, 4, 4200, 5, { { 110, 2.0f, 1.0f }, { 750, 1.5f, 0.9f }, { 1900, 3.0f, 1.4f }, { 3100, -6.0f, 2.5f }, { 380, -1.5f, 1.2f }, { 2500, 1.0f, 3.0f } }, 1.2f, 53 },
         { "1x15 Bass",    44, 5.0f, 1.5f, 4, 2900, 5, { { 85, 2.5f, 1.0f }, { 600, -1.5f, 0.9f }, { 1300, 2.0f, 1.3f }, { 2200, -6.0f, 2.5f }, { 260, 1.0f, 1.0f }, { 1700, 1.0f, 3.0f } }, 1.0f, 61 },
+        // four 10-inch speakers in a tweed-covered box: quick, bright and springy, less low thump than a 4x12
+        { "4x10 Tweed",  100, 4.0f, 1.4f, 3, 6300, 4, { { 1200, 2.0f, 1.0f }, { 2600, 3.0f, 1.4f }, { 4400, 2.0f, 2.0f }, { 5900, -6.5f, 3.0f }, { 380, -1.0f, 1.0f }, { 7600, -3.0f, 2.0f } }, 1.7f, 71 },
     };
-    return c[juce::jlimit (0, 5, i)];
+    return c[juce::jlimit (0, 6, i)];
 }
 
 inline juce::StringArray cabNames() { return { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass" }; }

@@ -10,7 +10,9 @@ VelvetAmpAudioProcessorEditor::VelvetAmpAudioProcessorEditor (P& p)
       cabSeg (*p.apvts.getParameter ("cab"), P::cabNames), micSeg (*p.apvts.getParameter ("mic"), P::micNames),
       drivePedal (p, "DRIVE", juce::Colour (0xff2f8f5b), "pedalon"), eqPedal (p, "GRAPHIC EQ", juce::Colour (0xffd8d8d2), "eqon"),
       chorusPedal (p, "CHORUS", juce::Colour (0xff4f9fd0), "choon"), delayPedal (p, "DELAY", juce::Colour (0xff2c6f73), "dlyon"),
-      reverbPedal (p, "REVERB", juce::Colour (0xff6c4a9a), "revon")
+      reverbPedal (p, "REVERB", juce::Colour (0xff6c4a9a), "revon"),
+      compPedal (p, "COMP", juce::Colour (0xff2a5d9e), "cmpon"), germPedal (p, "GERMANIUM", juce::Colour (0xffc9a227), "geon"),
+      vibePedal (p, "VIBE", juce::Colour (0xff8a3b5c), "uvon"), tremPedal (p, "TREMOLO", juce::Colour (0xff3d7d4a), "tron")
 {
     setLookAndFeel (&lnf);
     for (auto* c : { (juce::Component*) &presetBar, (juce::Component*) &browser, (juce::Component*) &face, (juce::Component*) &chain,
@@ -35,7 +37,8 @@ VelvetAmpAudioProcessorEditor::VelvetAmpAudioProcessorEditor (P& p)
     attach ("bright", brightButton); attach ("cabauto", cabAutoButton); attach ("tunermute", tunerMuteButton);
     addChildComponent (loadIrButton);
     for (auto* c : { (juce::Component*) &inputSeg, (juce::Component*) &ampSeg, (juce::Component*) &cabSeg, (juce::Component*) &micSeg,
-                     (juce::Component*) &drivePedal, (juce::Component*) &eqPedal, (juce::Component*) &chorusPedal, (juce::Component*) &delayPedal, (juce::Component*) &reverbPedal })
+                     (juce::Component*) &drivePedal, (juce::Component*) &eqPedal, (juce::Component*) &chorusPedal, (juce::Component*) &delayPedal, (juce::Component*) &reverbPedal,
+                     (juce::Component*) &compPedal, (juce::Component*) &germPedal, (juce::Component*) &vibePedal, (juce::Component*) &tremPedal })
         addChildComponent (c);
 
     // ---- stompboxes ----
@@ -62,6 +65,14 @@ VelvetAmpAudioProcessorEditor::VelvetAmpAudioProcessorEditor (P& p)
     reverbPedal.addKnob ("revmode", "MODE", true, P::reverbModes);
     reverbPedal.addKnob ("revdecay", "DECAY"); reverbPedal.addKnob ("revmix", "MIX");
     reverbPedal.subtitle = [] { return juce::String ("VELVET REVERB"); };
+    compPedal.addKnob ("cmpsus", "SUSTAIN"); compPedal.addKnob ("cmptone", "TONE"); compPedal.addKnob ("cmpblend", "BLEND"); compPedal.addKnob ("cmplevel", "LEVEL");
+    compPedal.subtitle = [] { return juce::String ("VELVET SUSTAINER"); };
+    germPedal.addKnob ("gedrive", "DRIVE"); germPedal.addKnob ("getone", "TONE"); germPedal.addKnob ("gelevel", "LEVEL");
+    germPedal.subtitle = [] { return juce::String ("GERMANIUM OD"); };
+    vibePedal.addKnob ("uvmode", "MODE", true, P::vibeModes); vibePedal.addKnob ("uvspeed", "SPEED"); vibePedal.addKnob ("uvint", "DEPTH");
+    vibePedal.subtitle = [] { return juce::String ("VELVET VIBE"); };
+    tremPedal.addKnob ("trspeed", "SPEED"); tremPedal.addKnob ("trdepth", "DEPTH"); tremPedal.addKnob ("trshape", "SHAPE");
+    tremPedal.subtitle = [] { return juce::String ("VELVET TREMOLO"); };
     cabAutoButton.setTooltip ("When a capture already contains a cabinet, bypass the cab block automatically");
     loadIrButton.onClick = [this]
     {
@@ -74,10 +85,10 @@ VelvetAmpAudioProcessorEditor::VelvetAmpAudioProcessorEditor (P& p)
     auto join = [] (std::initializer_list<std::vector<juce::Component*>> parts) { std::vector<juce::Component*> v; for (auto& p : parts) v.insert (v.end(), p.begin(), p.end()); return v; };
     panels = {
         join ({ { &inputSeg, &gatePower, &tunerMuteButton }, kc (input), kc (tight), kc (gate), kc (gateRel) }),
-        { &drivePedal, &eqPedal },
+        { &compPedal, &drivePedal, &germPedal, &vibePedal, &eqPedal },
         join ({ { &ampSeg, &brightButton }, kc (gain), kc (bass), kc (mid), kc (treble), kc (presence), kc (master), kc (sag) }),   // BassPick extras are shown by updateBassControls()
         join ({ { &cabSeg, &micSeg, &cabPower, &cabAutoButton, &loadIrButton }, kc (micPos), kc (micDist) }),
-        { &chorusPedal, &delayPedal, &reverbPedal },
+        { &chorusPedal, &tremPedal, &delayPedal, &reverbPedal },
         join ({ kc (out) }),
     };
     chain.onSelect = [this] (int i) { showPanel (i); };
@@ -99,10 +110,10 @@ void VelvetAmpAudioProcessorEditor::showPanel (int i)
     static const char* titles[] = { "INPUT & GATE", "PEDALBOARD", "AMP", "CABINET", "FX LOOP", "OUTPUT" };
     static const char* hints[] = {
         "Pick the input your guitar is plugged into. Set INPUT so the IN meter peaks around the middle when you hit hard.",
-        "Before the amp. Click a footswitch to turn a pedal on. Turn TYPE for Overdrive / Distortion / Fuzz, or pick a pedal capture in the browser.",
+        "Before the amp: Comp > Drive > Germanium OD > Vibe > EQ. Click a footswitch to turn a pedal on. Turn TYPE on the drive for Overdrive / Distortion / Fuzz, or pick a pedal capture in the browser.",
         "Velvet amp models, the BassPick bass amp, or a capture from the browser. With a capture, GAIN drives it and the tone knobs are a post-amp EQ.",
         "Speaker cabinet and microphone. AUTO BYPASS turns the cab off for captures that already include one.",
-        "After the cabinet, in stereo: Velvet Chorus > Velvet Delay > Velvet Reverb. Click a footswitch to turn a pedal on.",
+        "After the cabinet, in stereo: Chorus > Tremolo > Delay > Reverb. Click a footswitch to turn a pedal on.",
         "Output level and oversampling quality of the Velvet amp models (8x recommended, 16x for final renders)." };
     panelTitle = titles[current]; panelHint = hints[current];
     chain.setSelected (current);
@@ -164,8 +175,8 @@ void VelvetAmpAudioProcessorEditor::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (11.5f));
     g.setColour (juce::Colours::white.withAlpha (0.4f));
     g.drawFittedText (panelHint, panelArea.reduced (16, 0).removeFromBottom (30), juce::Justification::centredLeft, 2);
-    if (current == 1) paintCables (g, { &drivePedal, &eqPedal });
-    if (current == 4) paintCables (g, { &chorusPedal, &delayPedal, &reverbPedal });
+    if (current == 1) paintCables (g, { &compPedal, &drivePedal, &germPedal, &vibePedal, &eqPedal });
+    if (current == 4) paintCables (g, { &chorusPedal, &tremPedal, &delayPedal, &reverbPedal });
 }
 
 void VelvetAmpAudioProcessorEditor::resized()
@@ -203,16 +214,17 @@ void VelvetAmpAudioProcessorEditor::resized()
         case 1:
         case 4:
         {
-            auto board2 = panelArea.reduced (40, 0).withTrimmedTop (30).withTrimmedBottom (32);
             const bool pb = current == 1;
-            std::vector<std::pair<juce::Component*, float>> ps = pb ? std::vector<std::pair<juce::Component*, float>> { { &drivePedal, 1.0f }, { &eqPedal, 1.45f } }
-                                                                    : std::vector<std::pair<juce::Component*, float>> { { &chorusPedal, 1.0f }, { &delayPedal, 1.0f }, { &reverbPedal, 0.85f } };
+            auto board2 = panelArea.reduced (pb ? 24 : 40, 0).withTrimmedTop (30).withTrimmedBottom (32);
+            std::vector<std::pair<juce::Component*, float>> ps = pb ? std::vector<std::pair<juce::Component*, float>> { { &compPedal, 1.0f }, { &drivePedal, 1.0f }, { &germPedal, 0.9f }, { &vibePedal, 0.9f }, { &eqPedal, 1.3f } }
+                                                                    : std::vector<std::pair<juce::Component*, float>> { { &chorusPedal, 1.0f }, { &tremPedal, 0.9f }, { &delayPedal, 1.0f }, { &reverbPedal, 0.85f } };
+            const float gap = ps.size() > 3 ? 22.0f : 46.0f;
             const int h = board2.getHeight();
-            const float unitW = juce::jmin ((float) h * 0.68f, ((float) board2.getWidth() - 46.0f * (float) (ps.size() - 1)) / [&] { float t = 0; for (auto& q : ps) t += q.second; return t; }());
+            const float unitW = juce::jmin ((float) h * 0.68f, ((float) board2.getWidth() - gap * (float) (ps.size() - 1)) / [&] { float t = 0; for (auto& q : ps) t += q.second; return t; }());
             float tot = 0; for (auto& q : ps) tot += q.second * unitW;
-            tot += 46.0f * (float) (ps.size() - 1);
+            tot += gap * (float) (ps.size() - 1);
             float x = (float) board2.getCentreX() - tot * 0.5f;
-            for (auto& q : ps) { q.first->setBounds (juce::roundToInt (x), board2.getY(), juce::roundToInt (q.second * unitW), h); x += q.second * unitW + 46.0f; }
+            for (auto& q : ps) { q.first->setBounds (juce::roundToInt (x), board2.getY(), juce::roundToInt (q.second * unitW), h); x += q.second * unitW + gap; }
             break;
         }
         case 2:

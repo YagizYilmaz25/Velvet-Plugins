@@ -32,7 +32,7 @@ private:
     bool bassShown = false;
     K input, tight, gate, gateRel, gain, bass, mid, treble, presence, master, sag, micPos, micDist, out, bassBlend;
     vav::PowerToggle gatePower, cabPower;
-    vav::Stompbox drivePedal, eqPedal, chorusPedal, delayPedal, reverbPedal;
+    vav::Stompbox drivePedal, eqPedal, chorusPedal, delayPedal, reverbPedal, compPedal, germPedal, vibePedal, tremPedal;
     void paintCables (juce::Graphics&, std::initializer_list<juce::Component*> pedals);
     juce::TextButton brightButton { "BRIGHT" }, cabAutoButton { "AUTO BYPASS" }, loadIrButton { "LOAD IR" }, tunerMuteButton { "MUTE WHILE TUNING" };
     std::vector<std::unique_ptr<APVTS::ButtonAttachment>> attachments;

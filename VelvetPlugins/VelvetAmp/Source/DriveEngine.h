@@ -162,6 +162,7 @@ namespace stacks
     inline const ToneStackParts fender   { 250e-12, 20e-9, 20e-9, 250e3, 1e6, 25e3, 56e3 };   // '59 Bassman / tweed-blackface style
     inline const ToneStackParts marshall { 470e-12, 22e-9, 22e-9, 220e3, 1e6, 22e3, 33e3 };   // Plexi / JCM800 style
     inline const ToneStackParts modern   { 470e-12, 47e-9, 22e-9, 250e3, 250e3, 25e3, 47e3 }; // tighter bass, deeper mid control
+    inline const ToneStackParts tweed50  { 250e-12, 47e-9, 22e-9, 220e3, 1e6, 25e3, 39e3 };   // 90s tweed-covered EL84 combo: full-range mid pot
 }
 
 //==============================================================================
@@ -171,7 +172,7 @@ struct Params
     bool  gateOn = true; float gateDb = -60.0f, gateReleaseMs = 120.0f;
     int   pedal = 0;            // 0 off, 1 overdrive, 2 distortion, 3 fuzz
     float pDrive = 0.5f, pTone = 0.5f, pLevelDb = 0.0f, pBias = 0.0f;
-    bool  ampOn = true; int amp = 1;   // 0 clean, 1 crunch, 2 lead, 3 modern
+    bool  ampOn = true; int amp = 1;   // 0 clean, 1 crunch, 2 lead, 3 modern, 4 tweed 50 (EL84)
     float gain = 5.0f, bass = 5.0f, mid = 5.0f, treble = 5.0f, presence = 5.0f, master = 5.0f, sag = 0.5f, bright = 0.0f;
     float mix = 1.0f, outDb = 0.0f;
 };
@@ -188,11 +189,15 @@ struct AmpModel
     float stackMakeupDb;
     float paDriveMin, paDriveMax, paHeadroom;
     float outTrimDb;
+    // power-amp voicing (defaults = the original four models)
+    float paAsym = 0.0f;          // push-pull imbalance: adds even harmonics as the power tubes break up
+    float presenceHz = 3200.0f;
+    float resonanceDb = -100.0f;  // -100: 2.5 dB for 3+ stage amps, 1 dB otherwise
 };
 
 inline AmpModel* ampModels()
 {
-    static AmpModel m[4] = {
+    static AmpModel m[5] = {
         // CLEAN: two stages, lots of headroom, Fender stack, power amp does the breakup
         { 2, 2.24f, 1.89f, 1.0f, 1.0f, { 15, 20, 20, 20 }, { 14000, 11000, 9000, 9000 }, 0.0f, 1200.0f, 9.0f, &stacks::fender, 17.0f, 0.4f, 3.0f, 1.0f, 2.9f },
         // CRUNCH: Plexi-style, two stages into a cathode follower, Marshall stack
@@ -201,10 +206,15 @@ inline AmpModel* ampModels()
         { 3, 1.75f, 19.2f, 3.8f, 1.0f, { 10, 60, 120, 120 }, { 11000, 8000, 6000, 6000 }, -0.55f, 2200.0f, 5.0f, &stacks::marshall, 15.0f, 0.5f, 3.0f, 1.0f, -8.0f },
         // MODERN: four cascaded stages, tight coupling, deep mid control
         { 4, 3.5f, 3.5f, 9.4f, 5.2f, { 10, 90, 160, 120 }, { 10000, 8000, 6500, 5500 }, -0.35f, 2500.0f, 4.0f, &stacks::modern, 14.0f, 0.5f, 2.5f, 1.0f, -8.4f },
+        // TWEED 50: three-stage lead channel (pre gain) into four EL84s. Breaks up early and stays
+        // touch-sensitive, chimey upper mids, power tubes compress and add even harmonics when pushed.
+        { 3, 2.6f, 7.5f, 2.3f, 1.0f, { 12, 35, 45, 40 }, { 12500, 9500, 8000, 7500 }, -0.2f, 2000.0f, 6.0f, &stacks::tweed50, 16.0f, 0.9f, 5.5f, 0.95f, -6.0f,
+          0.35f, 4200.0f, 1.2f },
     };
     return m;
 }
-inline const AmpModel& ampModel (int i) { return ampModels()[juce::jlimit (0, 3, i)]; }
+inline constexpr int kNumAmpModels = 5;
+inline const AmpModel& ampModel (int i) { return ampModels()[juce::jlimit (0, kNumAmpModels - 1, i)]; }
 
 //==============================================================================
 // One channel of the oversampled nonlinear chain
@@ -300,8 +310,8 @@ public:
             for (int s = 0; s < 4; ++s) { C.couple[s].set (M.couple[s], fo); C.miller[s].set (M.miller[s], fo); }
             // bright cap: strongest at low gain (it bypasses the volume pot)
             C.bright.set (SVF::HighShelf, M.brightHz, 0.6f, cur.bright * M.brightMaxDb * (1.0f - 0.8f * cur.gain / 10.0f), fo);
-            C.presence.set (SVF::HighShelf, 3200.0f, 0.7f, (cur.presence - 5.0f) * 1.6f, fo);
-            C.resonance.set (SVF::Bell, 95.0f, 1.2f, M.stages >= 3 ? 2.5f : 1.0f, fo);
+            C.presence.set (SVF::HighShelf, M.presenceHz, 0.7f, (cur.presence - 5.0f) * 1.6f, fo);
+            C.resonance.set (SVF::Bell, 95.0f, 1.2f, M.resonanceDb > -99.0f ? M.resonanceDb : (M.stages >= 3 ? 2.5f : 1.0f), fo);
             C.otHp.set (45.0f, fo); C.otLp.set (12500.0f, fo); C.dc.set (8.0f, fo);
             // pedals
             const float d = cur.pDrive;
@@ -324,6 +334,7 @@ public:
         const float preGain = std::pow (cur.gain / 10.0f, 2.2f) * M.gainRange + 0.02f;
         const float paDrive = M.paDriveMin + std::pow (cur.master / 10.0f, 1.6f) * (M.paDriveMax - M.paDriveMin);
         const float stackMakeup = juce::Decibels::decibelsToGain (M.stackMakeupDb);
+        const float paAsymBias = fastTanh (M.paAsym);
         const float pedalLevel = juce::Decibels::decibelsToGain (cur.pLevelDb);
         const float outGain = juce::Decibels::decibelsToGain (cur.outDb + (p.ampOn ? M.outTrimDb : 0.0f));
 
@@ -438,7 +449,7 @@ public:
                     y = C.stack.process (y) * stackMakeup;
                     // ---------- power amp ----------
                     const float sagged = 1.0f / (1.0f + cur.sag * 1.6f * C.sagEnv);
-                    float pa = fastTanh (y * paDrive * sagged) * M.paHeadroom;
+                    float pa = (fastTanh (y * paDrive * sagged + M.paAsym) - paAsymBias) * M.paHeadroom;
                     C.sagEnv += (std::abs (pa) - C.sagEnv) * (std::abs (pa) > C.sagEnv ? sagAtk : sagRel);
                     pa = C.resonance.process (C.presence.process (pa));
                     pa = C.otLp.lp (C.otHp.hp (pa));
