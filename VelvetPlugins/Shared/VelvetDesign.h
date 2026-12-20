@@ -37,7 +37,7 @@ namespace radius
 {
     inline constexpr float large  = 14.0f;
     inline constexpr float medium = 10.0f;
-    inline constexpr float small  = 7.0f;
+    inline constexpr float compact = 7.0f;
 }
 
 struct Palette
@@ -859,10 +859,10 @@ public:
         {
             const auto r = juce::Rectangle<int> (x, y, w, h).toFloat();
             g.setColour (juce::Colours::black.withAlpha (0.3f));
-            g.fillRoundedRectangle (r, radius::small);
+            g.fillRoundedRectangle (r, radius::compact);
             auto fill = style == juce::Slider::LinearBar ? r.withRight (sliderPos) : r.withTop (sliderPos);
             g.setGradientFill (juce::ColourGradient (accent2.withAlpha (0.7f), r.getX(), r.getY(), accent.withAlpha (0.8f), r.getRight(), r.getY(), false));
-            g.fillRoundedRectangle (fill, radius::small);
+            g.fillRoundedRectangle (fill, radius::compact);
             return;
         }
 
@@ -929,7 +929,7 @@ public:
     void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour& bg, bool over, bool down) override
     {
         const auto r = b.getLocalBounds().toFloat().reduced (1.0f);
-        const float cr = juce::jmin (radius::small + 1.0f, r.getHeight() * 0.5f);
+        const float cr = juce::jmin (radius::compact + 1.0f, r.getHeight() * 0.5f);
         const bool on = b.getToggleState() || (bool) b.getProperties()["primary"];
         const float a = b.isEnabled() ? 1.0f : 0.45f;
 
@@ -1041,7 +1041,7 @@ public:
     void drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box) override
     {
         const auto r = juce::Rectangle<int> (0, 0, w, h).toFloat().reduced (0.5f);
-        const float cr = juce::jmin (radius::small + 1.0f, r.getHeight() * 0.5f);
+        const float cr = juce::jmin (radius::compact + 1.0f, r.getHeight() * 0.5f);
         const bool over = box.isMouseOver (true);
         g.setColour (juce::Colours::black.withAlpha (0.28f));
         g.fillRoundedRectangle (r, cr);
@@ -1177,7 +1177,7 @@ public:
     {
         const auto r = juce::Rectangle<int> (0, 0, w, h).toFloat();
         g.setColour (te.findColour (juce::TextEditor::backgroundColourId));
-        g.fillRoundedRectangle (r, radius::small + 1.0f);
+        g.fillRoundedRectangle (r, radius::compact + 1.0f);
     }
 
     void drawTextEditorOutline (juce::Graphics& g, int w, int h, juce::TextEditor& te) override
@@ -1186,7 +1186,7 @@ public:
         const auto r = juce::Rectangle<int> (0, 0, w, h).toFloat().reduced (0.5f);
         g.setColour (te.hasKeyboardFocus (true) ? te.findColour (juce::TextEditor::focusedOutlineColourId)
                                                 : te.findColour (juce::TextEditor::outlineColourId));
-        g.drawRoundedRectangle (r, radius::small + 1.0f, te.hasKeyboardFocus (true) ? 1.4f : 1.0f);
+        g.drawRoundedRectangle (r, radius::compact + 1.0f, te.hasKeyboardFocus (true) ? 1.4f : 1.0f);
     }
 
     juce::Rectangle<int> getTooltipBounds (const juce::String& tipText, juce::Point<int> screenPos, juce::Rectangle<int> parentArea) override
@@ -1378,8 +1378,8 @@ public:
         for (int i = 1; i < n; ++i)
         {
             const float x = b.getX() + segW * (float) i;
-            const float near = juce::jmin (std::abs ((float) i - pill.value), std::abs ((float) i - (pill.value + 1.0f)));
-            g.setColour (juce::Colours::white.withAlpha (0.06f * juce::jlimit (0.0f, 1.0f, near * 2.0f) * alpha));
+            const float closeness = juce::jmin (std::abs ((float) i - pill.value), std::abs ((float) i - (pill.value + 1.0f)));
+            g.setColour (juce::Colours::white.withAlpha (0.06f * juce::jlimit (0.0f, 1.0f, closeness * 2.0f) * alpha));
             g.fillRect (juce::Rectangle<float> (x, b.getY() + b.getHeight() * 0.28f, 1.0f, b.getHeight() * 0.44f));
         }
 
