@@ -73,6 +73,18 @@ namespace
                                             { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 12 }, { "ptone", 50 }, { "plevel", 3 },
                                             { "uvon", 1 }, { "uvmode", 0 }, { "uvspeed", 2.2f }, { "uvint", 65 },
                                             { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.4f }, { "revmix", 14 }, { "out", 4 } } },
+            // Sakin - "Bu Defa": ringing open chords around A, near-clean amp, body at 180-250 Hz, top rolling off from
+            // about 4-5 kHz, little below 90 Hz, light room. The part is double-tracked and panned hard left/right on the
+            // record, so record it twice. "Final" adds a light overdrive for the louder last section (after 3:02).
+            { "Sakin Bu Defa",            { { "amp", 0 }, { "gain", 3.5f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 5.5f }, { "presence", 4 },
+                                            { "cab", 1 }, { "mic", 0 }, { "tight", 90 },
+                                            { "eqon", 1 }, { "eq200", 1 }, { "eq6k4", -3 },
+                                            { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.2f }, { "revmix", 12 } } },
+            { "Sakin Bu Defa Final",      { { "amp", 0 }, { "gain", 3.5f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 5.5f }, { "presence", 4 },
+                                            { "cab", 1 }, { "mic", 0 }, { "tight", 90 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 25 }, { "ptone", 50 }, { "plevel", 3 },
+                                            { "eqon", 1 }, { "eq200", 1 }, { "eq6k4", -3 },
+                                            { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.2f }, { "revmix", 12 } } },
         };
         return list;
     }
