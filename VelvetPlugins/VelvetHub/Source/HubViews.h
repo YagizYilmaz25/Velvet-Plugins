@@ -121,6 +121,28 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
             stroke (w, 2.0f, ink.withAlpha (0.7f));
         }
     }
+    else if (id == "tune")
+    {
+        // a wobbly sung line snapping onto note steps
+        juce::Path sung, steps;
+        const float x0 = r.getX() + r.getWidth() * 0.12f, x1 = r.getX() + r.getWidth() * 0.88f;
+        const float lv[4] = { 0.18f, 0.02f, -0.16f, -0.04f };
+        for (int i = 0; i <= 60; ++i)
+        {
+            const float t = (float) i / 60.0f, x = x0 + (x1 - x0) * t;
+            const int seg = juce::jmin (3, (int) (t * 4.0f));
+            const float y = cy + s * lv[seg] + s * 0.05f * std::sin (t * 40.0f);
+            i == 0 ? sung.startNewSubPath (x, y) : sung.lineTo (x, y);
+        }
+        stroke (sung, 2.0f, ink.withAlpha (0.45f));
+        for (int k = 0; k < 4; ++k)
+        {
+            const float xa = x0 + (x1 - x0) * (float) k / 4.0f, xb = x0 + (x1 - x0) * (float) (k + 1) / 4.0f, y = cy + s * lv[k];
+            k == 0 ? steps.startNewSubPath (xa, y) : steps.lineTo (xa, y);
+            steps.lineTo (xb, y);
+        }
+        stroke (steps, 3.5f, ink);
+    }
     else if (id == "eq")
     {
         juce::Path p;

@@ -6,6 +6,13 @@ const juce::StringArray VelvetVoxAudioProcessor::styleNames { "Pop", "Rap", "Roc
 const juce::StringArray VelvetVoxAudioProcessor::verbNames  { "Plate", "Room", "Chamber", "Hall" };
 const juce::StringArray VelvetVoxAudioProcessor::delayNames { "1/16", "1/8", "1/8.", "1/4", "1/4.", "1/2" };
 
+juce::StringArray VelvetVoxAudioProcessor::tuneKeyNames()
+{
+    juce::StringArray k { "Oto" };
+    for (int i = 0; i < 12; ++i) k.add (vtune::noteName (i));
+    return k;
+}
+
 juce::StringArray VelvetVoxAudioProcessor::artistNames()
 {
     juce::StringArray n { juce::String::fromUTF8 ("Stil ayarı") };
@@ -154,6 +161,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetVoxAudioProcessor::cre
     add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "dly_div", 1 }, "Delay Time", delayNames, d.dlyDiv));
     fl ("dly_mix", "Delay Send", Range (0.0f, 100.0f, 0.1f), d.dlyMix * 100.0f, pct);
     fl ("dly_fb", "Delay Feedback", Range (0.0f, 90.0f, 0.1f), d.dlyFb * 100.0f, pct);
+
+    // pitch correction at the start of the chain (Velvet Tune engine), added in 1.2
+    bl ("tune_on", "Tune On", false);
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "tune_key", 1 }, "Tune Key", tuneKeyNames(), 0));
+    {
+        juce::StringArray sc;
+        for (const auto& x : vtune::scales()) sc.add (juce::String::fromUTF8 (x.name));
+        add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "tune_scale", 1 }, "Tune Scale", sc, vtune::kScaleMajor));
+    }
+    Range speed (0.0f, 400.0f, 0.1f); speed.setSkewForCentre (40.0f);
+    fl ("tune_speed", "Tune Speed", speed, 20.0f, Attr().withStringFromValueFunction ([] (float v, int)
+        { return v < 0.5f ? juce::String::fromUTF8 ("0 ms (sert)") : (v < 10.0f ? juce::String (v, 1) : juce::String (juce::roundToInt (v))) + " ms"; }));
+    fl ("tune_humanize", "Tune Humanize", Range (0.0f, 100.0f, 0.1f), 20.0f, pct);
+    fl ("tune_amount", "Tune Amount", Range (0.0f, 100.0f, 0.1f), 100.0f, pct);
     return { params.begin(), params.end() };
 }
 
@@ -222,7 +243,12 @@ void VelvetVoxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     maxBlock = juce::jmax (512, samplesPerBlock);
     chain.setSettings (readSettings());
     chain.prepare (sr, maxBlock);
-    setLatencySamples (chain.latencySamples());
+    baseLatency = chain.latencySamples();
+    tune.prepare (sr, 2);
+    tune.reset();
+    tuneWanted.store (getParam ("tune_on") > 0.5f ? 1 : 0);
+    tuneRunning = tuneWanted.load();
+    setLatencySamples (baseLatency + (tuneRunning ? tune.latencySamples() : 0));
 
     if (learnState.load() == (int) LearnState::listening)
         learnState.store ((int) LearnState::idle);
@@ -272,6 +298,24 @@ void VelvetVoxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         }
     }
 
+    // ---- pitch correction (first in the chain) ----
+    const int want = tuneWanted.load();
+    if (want != tuneRunning) { tuneRunning = want; if (want) tune.reset(); }
+    if (tuneRunning)
+    {
+        vtune::Settings ts;
+        ts.key = (int) getParam ("tune_key") - 1;
+        ts.scale = (int) getParam ("tune_scale");
+        ts.speedMs = getParam ("tune_speed");
+        ts.humanize = getParam ("tune_humanize") / 100.0f;
+        ts.amount = getParam ("tune_amount") / 100.0f;
+        tune.setSettings (ts);
+        const bool monoIn = getTotalNumInputChannels() == 1 || ! stereo;
+        float* tch[2] = { buffer.getWritePointer (0), stereo ? buffer.getWritePointer (1) : nullptr };
+        tune.process (tch, monoIn ? 1 : 2, n);
+        if (monoIn && stereo) buffer.copyFrom (1, 0, buffer, 0, 0, n);
+    }
+
     chain.setSettings (readSettings());
     for (int start = 0; start < n; start += maxBlock)
     {
@@ -318,6 +362,19 @@ void VelvetVoxAudioProcessor::requestRebuild()
     const float intensity = getParam ("intensity") / 100.0f;
     const int artist = (int) getParam ("artist");
     const bool styleChanged = style != appliedStyle.load() || artist != appliedArtist.load();
+    if (artist != appliedArtist.load())
+        if (const auto* a = vox::artistFor (artist, style))
+        {
+            // an artist preset brings its pitch correction (on with its speed, or off)
+            const auto t = vox::artistTune (*a);
+            setParamGesture ("tune_on", t.on ? 1.0f : 0.0f);
+            if (t.on)
+            {
+                setParamGesture ("tune_speed", t.speedMs);
+                setParamGesture ("tune_humanize", t.humanize * 100.0f);
+                setParamGesture ("tune_amount", t.amount * 100.0f);
+            }
+        }
     appliedStyle.store (style);
     appliedIntensity.store (intensity);
     appliedArtist.store (artist);
@@ -384,8 +441,17 @@ void VelvetVoxAudioProcessor::Worker::run()
     }
 }
 
+void VelvetVoxAudioProcessor::updateTuneLatency()
+{
+    const int want = getParam ("tune_on") > 0.5f ? 1 : 0;
+    if (want == tuneWanted.load()) return;
+    tuneWanted.store (want);
+    setLatencySamples (baseLatency + (want ? vtune::Engine::latencyFor (sr, false) : 0));
+}
+
 void VelvetVoxAudioProcessor::timerCallback()
 {
+    updateTuneLatency();
     {
         std::unique_lock<std::mutex> g (resultLock, std::try_to_lock);
         if (g.owns_lock() && pendingProfileLoad)

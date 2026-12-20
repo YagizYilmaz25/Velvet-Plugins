@@ -5,13 +5,17 @@
 // saturation, space) that the chain is built toward, so it still adapts to the singer's own voice.
 //
 // documented = based on engineer interviews / articles (see notes); everything else is an estimate
-// from how the released records sound. Pitch correction (Auto-Tune) is not part of Velvet Vox, so the
-// artists who rely on it (Travis Scott, Future, Yeat, Post Malone...) only get the chain around it.
+// from how the released records sound. Since 1.2 the chain starts with pitch correction (Velvet Tune
+// engine): the artists known for an audible tuned sound switch it on with their own retune speed.
 
 #include "VoxAnalysis.h"
+#include <string>
 
 namespace vox
 {
+
+// pitch correction an artist preset turns on (speed in ms, humanize and amount 0..1)
+struct TuneRef { bool on = false; float speedMs = 20.0f, humanize = 0.2f, amount = 1.0f; };
 
 struct Artist
 {
@@ -21,6 +25,20 @@ struct Artist
     StyleRef ref;
     const char* note;      // what the preset is based on (shown in the plugin)
 };
+
+// estimates from the records: hard, fast tuning for melodic trap, light tuning where it is only polish
+inline TuneRef artistTune (const Artist& a)
+{
+    const std::string n (a.name);
+    if (n == "Yeat")         return { true, 0.0f,  0.00f, 1.00f };
+    if (n == "Travis Scott") return { true, 2.0f,  0.05f, 1.00f };
+    if (n == "Future")       return { true, 4.0f,  0.10f, 1.00f };
+    if (n == "Juice WRLD")   return { true, 12.0f, 0.20f, 1.00f };
+    if (n == "Post Malone")  return { true, 18.0f, 0.30f, 1.00f };
+    if (n == "21 Savage")    return { true, 25.0f, 0.35f, 0.80f };
+    if (n == "Drake")        return { true, 35.0f, 0.45f, 0.80f };
+    return {};
+}
 
 // StyleRef order: presence, air, body, hpfScale, mudBase, ratio, attack, release, GR, leveler, deEss, sat,
 //                 verbType (0 Plate 1 Room 2 Chamber 3 Hall), verbMix, decay, pre, delayOn, div (0 1/16 1 1/8 2 1/8. 3 1/4 4 1/4. 5 1/2), dlyMix, dlyFb, gate
@@ -32,22 +50,22 @@ inline const std::vector<Artist>& artists()
         { "Ed Sheeran",        Pop, false, { -10.5f, -10.f, -0.5f, 0.9f, 0.5f, 3.0f, 10, 120, 4.0f, .40f, 5, .15f, 1, .18f, 1.0f, 20, true, 2, .12f, .15f, 0 }, "Sıcak, yakın, doğal; kısa oda (tahmin)" },
         { "Ariana Grande",     Pop, false, { -9.5f, -7.0f, -2.0f, 1.0f, 1.0f, 4.0f, 8, 100, 6.0f, .50f, 7, .15f, 3, .32f, 2.4f, 50, true, 3, .22f, .25f, 0 }, "Çok havalı, parlak; büyük hall (tahmin)" },
         { "Justin Bieber",     Pop, false, { -10.f, -8.5f, -1.0f, 1.0f, 1.0f, 4.0f, 6, 90, 5.0f, .45f, 6, .20f, 0, .24f, 1.6f, 35, true, 2, .16f, .20f, 0 }, "Yumuşak modern pop; plate (tahmin)" },
-        { "Post Malone",       Pop, false, { -10.f, -9.5f, -0.5f, 1.0f, 1.0f, 4.0f, 5, 80, 6.0f, .40f, 6, .40f, 3, .30f, 2.2f, 30, true, 3, .22f, .28f, 0 }, "Sıcak, doygun, geniş reverb; Auto-Tune yok (tahmin)" },
+        { "Post Malone",       Pop, false, { -10.f, -9.5f, -0.5f, 1.0f, 1.0f, 4.0f, 5, 80, 6.0f, .40f, 6, .40f, 3, .30f, 2.2f, 30, true, 3, .22f, .28f, 0 }, "Sıcak, doygun, geniş reverb, orta hızda tune (tahmin)" },
         { "Billie Eilish",     Pop, true,  { -10.5f, -8.5f, -0.5f, 1.0f, 2.5f, 2.5f, 20, 200, 3.0f, .60f, 6, .10f, 1, .00f, 1.0f, 10, false, 3, .0f, .0f, 0 }, "Kuru (reverb yok), hafif 670 kompresör, 6.5 kHz de-esser, 200 Hz-2 kHz azaltma, vocal rider (Sound On Sound, Bad Guy)" },
         { "Dua Lipa",          Pop, false, { -9.5f, -9.0f, -1.0f, 1.0f, 1.0f, 4.5f, 4, 70, 6.0f, .40f, 6, .25f, 0, .22f, 1.4f, 30, true, 1, .14f, .18f, 0 }, "Vurucu, koyu tınılı dans pop; plate (tahmin)" },
         { "Bruno Mars",        Pop, false, { -9.0f, -9.0f, -1.5f, 1.0f, 1.0f, 5.0f, 3, 60, 7.0f, .40f, 6, .35f, 1, .20f, 1.0f, 15, true, 1, .10f, .12f, 0 }, "Retro, vurucu, parlak; kısa oda (tahmin)" },
         { "Lady Gaga",         Pop, false, { -9.0f, -9.0f, -1.5f, 1.0f, 1.0f, 4.5f, 4, 80, 6.0f, .50f, 6, .30f, 3, .26f, 2.0f, 40, true, 3, .18f, .22f, 0 }, "Güçlü, büyük; hall + delay (tahmin)" },
         { "Sabrina Carpenter", Pop, false, { -9.5f, -7.5f, -2.0f, 1.0f, 1.0f, 3.5f, 8, 100, 5.0f, .45f, 7, .15f, 0, .26f, 1.6f, 40, true, 3, .16f, .20f, 0 }, "Hafif, havalı; plate (tahmin)" },
         // ---- Rap ----
-        { "Drake",             Rap, true,  { -11.f, -9.5f, 0.5f, 0.85f, 0.5f, 3.0f, 10, 120, 4.0f, .50f, 6, .15f, 1, .12f, 1.0f, 15, true, 3, .10f, .15f, 0 }, "Sony C800G / SM57, Neve 1073, hafif LA-2A, Pultec, de-esser, çoğunlukla kuru (Sound On Sound, Headlines)" },
+        { "Drake",             Rap, true,  { -11.f, -9.5f, 0.5f, 0.85f, 0.5f, 3.0f, 10, 120, 4.0f, .50f, 6, .15f, 1, .12f, 1.0f, 15, true, 3, .10f, .15f, 0 }, "Sony C800G / SM57, Neve 1073, hafif LA-2A, Pultec, hafif Auto-Tune, de-esser, çoğunlukla kuru (Sound On Sound, Headlines)" },
         { "Eminem",            Rap, false, { -9.0f, -10.f, 0.0f, 0.85f, 0.5f, 6.0f, 2, 50, 8.0f, .40f, 7, .35f, 1, .08f, 0.7f, 5, false, 1, .0f, .0f, 0 }, "Agresif, kuru, sıkı kompresyon (tahmin)" },
         { "Kanye West",        Rap, true,  { -10.f, -10.f, 0.5f, 0.85f, 0.5f, 4.0f, 5, 80, 6.0f, .50f, 6, .30f, 1, .00f, 0.8f, 10, false, 1, .0f, .0f, 0 }, "Late Registration'da vokalde hiç reverb yok, seviye kompresörle (Sound On Sound); ton tahmin" },
-        { "Travis Scott",      Rap, false, { -10.5f, -9.f, 0.0f, 0.85f, 0.5f, 4.0f, 4, 70, 6.0f, .40f, 7, .30f, 3, .34f, 2.8f, 30, true, 4, .26f, .35f, 0 }, "Karanlık, uzaysı; büyük reverb + delay, Auto-Tune yok (tahmin)" },
-        { "Juice WRLD",        Rap, false, { -10.f, -9.0f, -0.5f, 0.85f, 0.5f, 4.0f, 5, 80, 6.0f, .40f, 6, .25f, 3, .26f, 2.0f, 25, true, 3, .20f, .25f, 0 }, "Melodik emo rap; reverb + delay (tahmin)" },
+        { "Travis Scott",      Rap, false, { -10.5f, -9.f, 0.0f, 0.85f, 0.5f, 4.0f, 4, 70, 6.0f, .40f, 7, .30f, 3, .34f, 2.8f, 30, true, 4, .26f, .35f, 0 }, "Karanlık, uzaysı; sert ve hızlı tune, büyük reverb + delay (tahmin)" },
+        { "Juice WRLD",        Rap, false, { -10.f, -9.0f, -0.5f, 0.85f, 0.5f, 4.0f, 5, 80, 6.0f, .40f, 6, .25f, 3, .26f, 2.0f, 25, true, 3, .20f, .25f, 0 }, "Melodik emo rap; hızlı tune, reverb + delay (tahmin)" },
         { "Kendrick Lamar",    Rap, false, { -9.5f, -9.5f, 0.0f, 0.85f, 0.5f, 4.5f, 3, 60, 6.0f, .40f, 6, .25f, 1, .10f, 0.8f, 10, true, 1, .08f, .10f, 0 }, "Net, öne çıkan, kuruya yakın (tahmin)" },
-        { "Future",            Rap, false, { -10.5f, -10.f, 0.5f, 0.85f, 0.5f, 4.0f, 4, 70, 6.0f, .40f, 7, .40f, 0, .24f, 1.6f, 20, true, 3, .18f, .25f, 0 }, "Koyu, doygun; plate, Auto-Tune yok (tahmin)" },
-        { "21 Savage",         Rap, false, { -11.f, -10.5f, 1.0f, 0.85f, 0.5f, 4.0f, 5, 80, 6.0f, .50f, 6, .30f, 1, .10f, 0.8f, 10, true, 1, .08f, .10f, 0 }, "Kalın, koyu, kuru (tahmin)" },
-        { "Yeat",              Rap, false, { -9.0f, -8.0f, 0.0f, 0.85f, 0.5f, 4.0f, 2, 50, 7.0f, .30f, 7, .60f, 1, .16f, 0.8f, 10, true, 1, .14f, .12f, 0 }, "Doygun, parlak, kısa reverb, 1/8 delay; sert Auto-Tune yok (tahmin, taklit rehberlerine göre)" },
+        { "Future",            Rap, false, { -10.5f, -10.f, 0.5f, 0.85f, 0.5f, 4.0f, 4, 70, 6.0f, .40f, 7, .40f, 0, .24f, 1.6f, 20, true, 3, .18f, .25f, 0 }, "Koyu, doygun; çok hızlı tune, plate (tahmin)" },
+        { "21 Savage",         Rap, false, { -11.f, -10.5f, 1.0f, 0.85f, 0.5f, 4.0f, 5, 80, 6.0f, .50f, 6, .30f, 1, .10f, 0.8f, 10, true, 1, .08f, .10f, 0 }, "Kalın, koyu, kuru; hafif tune (tahmin)" },
+        { "Yeat",              Rap, false, { -9.0f, -8.0f, 0.0f, 0.85f, 0.5f, 4.0f, 2, 50, 7.0f, .30f, 7, .60f, 1, .16f, 0.8f, 10, true, 1, .14f, .12f, 0 }, "Doygun, parlak, kısa reverb, 1/8 delay; tam sert tune (tahmin, taklit rehberlerine göre)" },
         { "J. Cole",           Rap, false, { -10.5f, -10.f, 0.5f, 0.85f, 0.5f, 3.5f, 6, 90, 5.0f, .45f, 6, .20f, 1, .12f, 0.9f, 15, false, 1, .0f, .0f, 0 }, "Sıcak, doğal, hafif oda (tahmin)" },
         // ---- Rock ----
         { "Linkin Park",       Rock, false, { -8.5f, -10.f, -2.0f, 1.0f, 1.5f, 5.0f, 3, 60, 8.0f, .50f, 6, .45f, 0, .22f, 1.4f, 25, true, 1, .12f, .15f, 0 }, "Agresif, yoğun; plate (tahmin)" },

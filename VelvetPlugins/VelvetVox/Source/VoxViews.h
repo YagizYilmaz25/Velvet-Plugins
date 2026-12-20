@@ -297,7 +297,7 @@ public:
         g.setColour (juce::Colours::white.withAlpha (0.2f).interpolatedWith (accentA, onA));
         g.fillEllipse (pw.reduced (3.0f));
 
-        g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
+        g.setFont (juce::FontOptions (getWidth() < 125 ? 11.5f : 12.5f, juce::Font::bold));
         g.setColour (juce::Colours::white.withAlpha (0.4f + 0.55f * onA));
         g.drawText (title, b.withTrimmedLeft (34.0f).withHeight (30.0f).translated (0.0f, 4.0f), juce::Justification::centredLeft);
 

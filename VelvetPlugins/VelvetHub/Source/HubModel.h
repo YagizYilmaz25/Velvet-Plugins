@@ -21,7 +21,7 @@ inline juce::String manifestUrl()
     const auto env = juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_MANIFEST", {});
     return env.isNotEmpty() ? env : juce::String ("https://github.com/YagizYilmaz25/Velvet-Audio/releases/latest/download/manifest.json");
 }
-inline juce::String hubVersion() { return "1.3.3"; }
+inline juce::String hubVersion() { return "1.3.4"; }
 
 //==============================================================================
 inline int compareVersions (const juce::String& a, const juce::String& b)
@@ -80,7 +80,8 @@ inline std::vector<Product> catalogue()
         { "piano",     "Velvet Piano",     juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Grand, duvar piyanosu, soft ve lo-fi piyano. Gerçek piyano örnekleri."),                           "Velvet Piano.vst3",     0xffe8e1d0, mb (70) },
         { "synth",     "Velvet Synth",     juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("4 osilatörlü analog synth: 24 dB ladder filtre, poly / mono / unison / parafonik, drive, chorus, arpej."), "Velvet Synth.vst3",     0xffc8ff4d, mb (6) },
         { "sampler",   "Velvet Sampler",   juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Sesi sürükle bırak, dilimle, klavyeyle çal. Klasik ve dilim modları."),                           "Velvet Sampler.vst3",   0xff6fd0ff, mb (6) },
-        { "vox",       "Velvet Vox",       "Efekt",      juce::String::fromUTF8 ("Otomatik vokal zinciri: vokalini dinler; gate, EQ, de-esser, kompresör, saturasyon, reverb ve delay'i sesine göre kurar."), "Velvet Vox.vst3",       0xffff6f9c, mb (6) },
+        { "vox",       "Velvet Vox",       "Efekt",      juce::String::fromUTF8 ("Otomatik vokal zinciri: vokalini dinler; autotune, gate, EQ, de-esser, kompresör, saturasyon, reverb ve delay'i sesine göre kurar. 50 sanatçı tonu."), "Velvet Vox.vst3",       0xffff6f9c, mb (6) },
+        { "tune",      "Velvet Tune",      "Efekt",      juce::String::fromUTF8 ("Autotune: doğal düzeltmeden sert robot sesine. Tonu kendisi bulur, formantı korur, MIDI ile nota seçilir, canlı mod."), "Velvet Tune.vst3",      0xff4ff0c8, mb (5) },
         { "reverb",    "Velvet Reverb",    "Efekt",      juce::String::fromUTF8 ("16 hatlı FDN ve plate reverb: oda, salon, plate, ducking."),                                       "Velvet Reverb.vst3",    0xff8f7cff, mb (5) },
         { "eq",        "Velvet EQ",        "Efekt",      juce::String::fromUTF8 ("8 bantlı profesyonel EQ, canlı analizör ve M/S."),                                                 "Velvet EQ.vst3",        0xff4fd1a5, mb (5) },
         { "delay",     "Velvet Delay",     "Efekt",      "Tape, BBD, dijital ve diffuse delay. Ping-pong, ducking, freeze.",                               "Velvet Delay.vst3",     0xff2fb3b8, mb (5) },

@@ -37,9 +37,12 @@ private:
     K body, presF, presG, air;
     K verbMix, verbDecay, verbPre;
     K dlyMix, dlyFb;
+    K tuneSpeed, tuneHumanize, tuneAmount;
+    juce::ComboBox tuneKey, tuneScale;
+    std::unique_ptr<juce::ComboBoxParameterAttachment> tuneKeyAttach, tuneScaleAttach;
     std::vector<std::vector<K*>> moduleKnobs;
 
-    int selected = 3;
+    int selected = 4;
     juce::Rectangle<int> detailArea, outputArea, notesArea;
     juce::StringArray shownNotes;
     juce::String shownStatus;

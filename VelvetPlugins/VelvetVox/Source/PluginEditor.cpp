@@ -5,8 +5,8 @@ using voxui::u8;
 
 namespace
 {
-    const char* moduleNames[] = { "GATE", "CLEAN EQ", "DE-ESSER", "COMPRESSOR", "SATURATION", "TONE EQ", "REVERB", "DELAY" };
-    const char* moduleOn[]    = { "gate_on", "clean_on", "ds_on", "comp_on", "sat_on", "tone_on", "verb_on", "dly_on" };
+    const char* moduleNames[] = { "TUNE", "GATE", "CLEAN EQ", "DE-ESSER", "COMPRESSOR", "SATURATION", "TONE EQ", "REVERB", "DELAY" };
+    const char* moduleOn[]    = { "tune_on", "gate_on", "clean_on", "ds_on", "comp_on", "sat_on", "tone_on", "verb_on", "dly_on" };
     juce::String sdb (float v) { return (v > 0.05f ? "+" : "") + juce::String (v, 1); }
     juce::String shz (float v) { return v >= 1000.0f ? juce::String (v / 1000.0f, 1) + "k" : juce::String (juce::roundToInt (v)); }
 }
@@ -48,11 +48,27 @@ VelvetVoxAudioProcessorEditor::VelvetVoxAudioProcessorEditor (P& p)
     verbMix.init (*this, s, "verb_mix", "SEND");         verbDecay.init (*this, s, "verb_decay", "DECAY");
     verbPre.init (*this, s, "verb_pre", "PRE-DELAY");
     dlyMix.init (*this, s, "dly_mix", "SEND");           dlyFb.init (*this, s, "dly_fb", "FEEDBACK");
+    tuneSpeed.init (*this, s, "tune_speed", "SPEED");    tuneHumanize.init (*this, s, "tune_humanize", "HUMANIZE");
+    tuneAmount.init (*this, s, "tune_amount", "AMOUNT");
+    tuneKey.addItemList (P::tuneKeyNames(), 1);
+    for (const auto& x : vtune::scales()) tuneScale.addItem (juce::String::fromUTF8 (x.name), tuneScale.getNumItems() + 1);
+    for (auto* c : { &tuneKey, &tuneScale })
+    {
+        c->setColour (juce::ComboBox::backgroundColourId, velvet::ui::panelDark);
+        c->setColour (juce::ComboBox::outlineColourId, velvet::ui::accentA.withAlpha (0.35f));
+        c->setColour (juce::ComboBox::textColourId, juce::Colours::white.withAlpha (0.92f));
+        c->setColour (juce::ComboBox::arrowColourId, velvet::ui::accentA);
+        c->setJustificationType (juce::Justification::centred);
+        addChildComponent (*c);
+    }
+    tuneKeyAttach = std::make_unique<juce::ComboBoxParameterAttachment> (*s.getParameter ("tune_key"), tuneKey);
+    tuneScaleAttach = std::make_unique<juce::ComboBoxParameterAttachment> (*s.getParameter ("tune_scale"), tuneScale);
     for (auto* k : { &mudG, &nasalG, &harshG, &body, &presG, &air })
         k->slider.getProperties().set ("bipolar", true);
     intensity.slider.setAccent (velvet::ui::accentB, velvet::ui::accentA);
 
-    moduleKnobs = { { &gateThr, &gateRange },
+    moduleKnobs = { { &tuneSpeed, &tuneHumanize, &tuneAmount },
+                    { &gateThr, &gateRange },
                     { &hpf, &mudF, &mudG, &nasalF, &nasalG, &harshF, &harshG },
                     { &dsF, &dsThr, &dsRange },
                     { &compThr, &compRatio, &compAtt, &compRel, &leveler },
@@ -62,7 +78,7 @@ VelvetVoxAudioProcessorEditor::VelvetVoxAudioProcessorEditor (P& p)
                     { &dlyMix, &dlyFb } };
 
     auto& ch = p.getChain();
-    for (int i = 0; i < 8; ++i)
+    for (int i = 0; i < 9; ++i)
     {
         auto c = std::make_unique<voxui::ModuleCard> (p, moduleNames[i], moduleOn[i], i);
         c->onSelect = [this] (int m) { select (m); };
@@ -70,11 +86,26 @@ VelvetVoxAudioProcessorEditor::VelvetVoxAudioProcessorEditor (P& p)
         cards.push_back (std::move (c));
     }
     auto prm = [this] (const char* id) { return proc.getParam (id); };
-    cards[0]->meter = [&ch] { return ch.uiGate.load(); };
-    cards[2]->meter = [&ch] { return ch.uiDs.load(); };
-    cards[3]->meter = [&ch] { return ch.uiComp.load() + ch.uiLev.load(); };
-    cards[0]->info = [prm] { return juce::String (prm ("gate_thr"), 0) + " dB / " + juce::String (prm ("gate_range"), 0) + " dB"; };
-    cards[1]->info = [prm]
+    auto& tn = p.getTune();
+    cards[0]->meter = [&tn]   // how far the voice is being moved (0.5 semitone = full)
+    {
+        const auto f = tn.viewAt (tn.viewWritten());
+        return f.inSemi > 0.0f ? std::abs (f.outSemi - f.inSemi) * 36.0f : 0.0f;
+    };
+    cards[0]->info = [prm, &tn]
+    {
+        juce::String k;
+        if ((int) prm ("tune_key") == 0)
+            k = tn.shownKey() >= 0 ? juce::String ("Oto ") + vtune::noteName (tn.shownKey()) : juce::String ("Oto");
+        else k = vtune::noteName ((int) prm ("tune_key") - 1);
+        const float sp = prm ("tune_speed");
+        return k + "  " + (sp < 0.5f ? juce::String::fromUTF8 ("sert") : juce::String (juce::roundToInt (sp)) + " ms");
+    };
+    cards[1]->meter = [&ch] { return ch.uiGate.load(); };
+    cards[3]->meter = [&ch] { return ch.uiDs.load(); };
+    cards[4]->meter = [&ch] { return ch.uiComp.load() + ch.uiLev.load(); };
+    cards[1]->info = [prm] { return juce::String (prm ("gate_thr"), 0) + " dB / " + juce::String (prm ("gate_range"), 0) + " dB"; };
+    cards[2]->info = [prm]
     {
         juce::String t = prm ("hpf") > 20.5f ? "LC " + shz (prm ("hpf")) : juce::String ("LC off");
         const float m = prm ("mud_g"), n = prm ("nasal_g"), h = prm ("harsh_g");
@@ -83,12 +114,12 @@ VelvetVoxAudioProcessorEditor::VelvetVoxAudioProcessorEditor (P& p)
         else if (h < -0.2f)                t << "  " << sdb (h) << " @" << shz (prm ("harsh_f"));
         return t;
     };
-    cards[2]->info = [prm] { return shz (prm ("ds_f")) + "Hz  max " + juce::String (prm ("ds_range"), 0) + " dB"; };
-    cards[3]->info = [prm] { return juce::String (prm ("comp_thr"), 0) + " dB  " + juce::String (prm ("comp_ratio"), 1) + ":1"; };
-    cards[4]->info = [prm] { return "Drive " + juce::String (juce::roundToInt (prm ("sat_drive"))) + " %"; };
-    cards[5]->info = [prm] { return "Pres " + sdb (prm ("pres_g")) + "  Air " + sdb (prm ("air")); };
-    cards[6]->info = [prm] { return P::verbNames[(int) prm ("verb_type")] + "  " + juce::String (juce::roundToInt (prm ("verb_mix"))) + " %"; };
-    cards[7]->info = [prm] { return P::delayNames[(int) prm ("dly_div")] + "  " + juce::String (juce::roundToInt (prm ("dly_mix"))) + " %"; };
+    cards[3]->info = [prm] { return shz (prm ("ds_f")) + "Hz  max " + juce::String (prm ("ds_range"), 0) + " dB"; };
+    cards[4]->info = [prm] { return juce::String (prm ("comp_thr"), 0) + " dB  " + juce::String (prm ("comp_ratio"), 1) + ":1"; };
+    cards[5]->info = [prm] { return "Drive " + juce::String (juce::roundToInt (prm ("sat_drive"))) + " %"; };
+    cards[6]->info = [prm] { return "Pres " + sdb (prm ("pres_g")) + "  Air " + sdb (prm ("air")); };
+    cards[7]->info = [prm] { return P::verbNames[(int) prm ("verb_type")] + "  " + juce::String (juce::roundToInt (prm ("verb_mix"))) + " %"; };
+    cards[8]->info = [prm] { return P::delayNames[(int) prm ("dly_div")] + "  " + juce::String (juce::roundToInt (prm ("dly_mix"))) + " %"; };
 
     setSize (1180, 730);
     select (selected);
@@ -99,12 +130,14 @@ VelvetVoxAudioProcessorEditor::~VelvetVoxAudioProcessorEditor() { stopTimer(); s
 
 void VelvetVoxAudioProcessorEditor::select (int module)
 {
-    selected = juce::jlimit (0, 7, module);
+    selected = juce::jlimit (0, 8, module);
     for (size_t i = 0; i < cards.size(); ++i) { cards[i]->selected = (int) i == selected; cards[i]->repaint(); }
     for (size_t m = 0; m < moduleKnobs.size(); ++m)
         for (auto* k : moduleKnobs[m]) k->setVisible ((int) m == selected);
-    verbType.setVisible (selected == 6);
-    delayTime.setVisible (selected == 7);
+    verbType.setVisible (selected == 7);
+    delayTime.setVisible (selected == 8);
+    tuneKey.setVisible (selected == 0);
+    tuneScale.setVisible (selected == 0);
     resized();
     repaint();
 }
@@ -122,7 +155,9 @@ void VelvetVoxAudioProcessorEditor::timerCallback()
     for (auto* k : moduleKnobs[(size_t) selected]) k->dim (on);
     verbType.setAlpha (on ? 1.0f : 0.4f);
     delayTime.setAlpha (on ? 1.0f : 0.4f);
-    if (selected == 1) hpf.dim (on);
+    if (selected == 2) hpf.dim (on);
+    tuneKey.setAlpha (on || selected != 0 ? 1.0f : 0.4f);
+    tuneScale.setAlpha (on || selected != 0 ? 1.0f : 0.4f);
     for (auto* k : { &intensity, &input, &output }) k->dim (true);
 }
 
@@ -193,7 +228,7 @@ void VelvetVoxAudioProcessorEditor::resized()
     curve.setBounds (area.removeFromTop (190));
     area.removeFromTop (12);
     auto strip = area.removeFromTop (70);
-    const int gap = 14, cw = (strip.getWidth() - gap * 7) / 8;
+    const int gap = 10, cw = (strip.getWidth() - gap * 8) / 9;
     for (auto& c : cards) { c->setBounds (strip.removeFromLeft (cw)); strip.removeFromLeft (gap); }
 
     area.removeFromTop (12);
@@ -209,9 +244,17 @@ void VelvetVoxAudioProcessorEditor::resized()
     velvet::placeRow (oa.withSizeKeepingCentre (oa.getWidth(), juce::jmin (oa.getHeight(), 150)), { &input, &output });
 
     auto da = inner (detailArea);
-    if (selected == 6 || selected == 7)
+    if (selected == 0)
     {
-        auto seg = da.removeFromLeft (selected == 6 ? 340 : 400).withSizeKeepingCentre (selected == 6 ? 320 : 380, 34);
+        auto col = da.removeFromLeft (250).withSizeKeepingCentre (230, 80);
+        tuneKey.setBounds (col.removeFromTop (34));
+        col.removeFromTop (12);
+        tuneScale.setBounds (col.removeFromTop (34));
+        da.removeFromLeft (10);
+    }
+    if (selected == 7 || selected == 8)
+    {
+        auto seg = da.removeFromLeft (selected == 7 ? 340 : 400).withSizeKeepingCentre (selected == 7 ? 320 : 380, 34);
         verbType.setBounds (seg);
         delayTime.setBounds (seg);
         da.removeFromLeft (10);

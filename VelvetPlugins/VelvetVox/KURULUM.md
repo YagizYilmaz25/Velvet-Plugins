@@ -1,7 +1,7 @@
 # Velvet Vox – Otomatik vokal zinciri
 
 Vokalini birkaç saniye dinler ve bir vokal zincirini sesine göre kendisi kurar:
-**Gate → Clean EQ → De-Esser → Compressor (+ Leveler) → Saturation → Tone EQ → Reverb / Delay → Limiter**.
+**Tune (autotune, istersen) → Gate → Clean EQ → De-Esser → Compressor (+ Leveler) → Saturation → Tone EQ → Reverb / Delay → Limiter**.
 Her modülü sonra elle de değiştirebilirsin.
 
 ## Kurulum
@@ -30,10 +30,13 @@ listesi, Aralık 2026; Rap'te istek üzerine Yeat de var). Podcast'te sanatçı 
 
 Ayar, o sanatçının ton dengesini, kompresyonunu, saturasyonunu ve reverb / delay'ini hedefler; zincir yine senin sesine göre kurulur.
 "kaynaklı" yazanlar (Billie Eilish, Drake, Kanye West, Metallica) mühendis röportajlarındaki bilgilere dayanır, diğerleri
-kayıtların sesinden tahmindir. Velvet Vox'ta Auto-Tune yok; Travis Scott, Future, Yeat, Post Malone gibi sesler için zincir
-Auto-Tune'un etrafını kurar.
+kayıtların sesinden tahmindir. 1.2.0'dan beri Yeat, Travis Scott, Future, Juice WRLD ve Post Malone tonu TUNE modülünü
+hızlı / sert ayarla, Drake ve 21 Savage hafif ayarla açar (hızlar tahmin). Diğer sanatçılarda TUNE kapanır.
 
 ## Modüller
+- **TUNE** (1.2.0): Velvet Tune'un autotune motoru, zincirin başında. Ton (Oto ya da elle), gam, SPEED (0 ms = sert robot sesi),
+  HUMANIZE (uzun notalarda daha doğal), AMOUNT. Açılınca yaklaşık 39 ms gecikme bildirir; FL Studio bunu otomatik telafi eder.
+  Daha fazla ayar (formant, transpoze, MIDI ile nota, canlı mod) için ayrı **Velvet Tune** eklentisini kullan.
 - **GATE**: aradaki gürültüyü kısar (1:3 expander, 60 ms hold). THRESHOLD, RANGE.
 - **CLEAN EQ**: LOW CUT (sesin en pes notasına göre), MUD (150–500 Hz), NASAL (600–1600 Hz), HARSH (2–5 kHz) kesimleri.
   Sadece senin sesinde gerçekten öne çıkan bölgeleri keser.

@@ -32,6 +32,7 @@ PRODUCTS=(
   "synth     VelvetSynth     Velvet Synth     plugin"
   "drive     VelvetDrive     Velvet Drive     plugin"
   "vox       VelvetVox       Velvet Vox       plugin"
+  "tune      VelvetTune      Velvet Tune      plugin"
   "amp       VelvetAmp       Velvet Amp       amp"
   "drummer   VelvetDrummer   Velvet Drummer   app"
   "mixdoc    VelvetLens      Velvet Lens      app"

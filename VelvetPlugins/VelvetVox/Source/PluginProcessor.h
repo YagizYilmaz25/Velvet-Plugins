@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <mutex>
 #include "VoxAnalysis.h"
+#include "../../VelvetTune/Source/TuneEngine.h"
 
 class VelvetVoxAudioProcessor : public juce::AudioProcessor, private juce::Timer
 {
@@ -39,6 +40,8 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     vox::Chain& getChain() { return chain; }
+    vtune::Engine& getTune() { return tune; }
+    static juce::StringArray tuneKeyNames();
     float getParam (const char* id) const;
 
     // ---- learn ----
@@ -70,6 +73,11 @@ private:
     };
 
     vox::Chain chain;
+    vtune::Engine tune;
+    std::atomic<int> tuneWanted { 0 };      // message thread -> audio thread (with the latency change)
+    int tuneRunning = 0;                    // audio thread
+    int baseLatency = 0;
+    void updateTuneLatency();
     double sr = 44100.0;
     int maxBlock = 4096;
 
