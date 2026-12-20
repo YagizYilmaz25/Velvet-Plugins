@@ -35,8 +35,9 @@ Kick'in olduğu yer eğrinin başıdır. Kick tam vuruşta değilse **OFFSET** i
 Kick'in düzensiz olduğu (trap, breakbeat, fill'ler) durumlar için.
 1. Mixer'da **kick kanalını** seç.
 2. Velvet Sidechain'in olduğu kanalın altındaki küçük oka sağ tıkla → **Sidechain to this track**.
-3. Velvet Sidechain penceresinin sol üstündeki **dişli (wrapper ayarları)** → **Processing** sekmesi → sidechain girişini (Input 2)
-   kick'ten gelen sidechain'e bağla. FL sürümüne göre adı biraz farklı olabilir.
+3. Velvet Sidechain penceresinin sol üstündeki **dişli (wrapper ayarları)** → **Processing** sekmesi → **Connections** bölümünde
+   **Auto map inputs**'a bas. FL, kick'ten gelen sidechain'i eklentinin ikinci girişine (Sidechain) bağlar.
+   Olmazsa ikinci girişin numara kutusuna sağ tıkla ve listeden kick'i seç.
 4. Eklentide Trigger: **Audio**, Source: **Sidechain**. Sağdaki **SC** ışığı yanıyorsa sinyal geliyor demektir.
 5. **THRESHOLD**'u, her kick'te **TRIG** ışığı yanacak şekilde ayarla. **SC HIGH CUT**'ı 200–400 Hz'e çekersen hi-hat'ler tetiklemez.
 
@@ -46,11 +47,31 @@ Source: **Input** seçersen eklenti sidechain'e gerek duymadan kendi kanalındak
 Trigger: **MIDI**. FL'de bir kanala **MIDI Out** koy, portunu (örn. 1) Velvet Sidechain'in wrapper ayarlarındaki MIDI **Input port** ile aynı yap.
 O kanalın piyano rulosuna koyduğun her nota eğriyi baştan başlatır.
 
+## Trap ve House hazır ayarları (1.1.0)
+Üstteki preset menüsü artık **GENEL**, **TRAP** ve **HOUSE** başlıklarına ayrılmış durumda.
+
+**Trap** (140 BPM civarı, kick her vuruşta değil):
+- **Trap - 808 Duck (Kick In)**: 808'i kick'in altından çeker, sadece alt bantta (üst frekanslar sabit). Yukarıdaki Audio adımlarıyla
+  kick'i sidechain'e bağla. THRESHOLD -12 dB; kick'lerin hepsinde **TRIG** yanmıyorsa THRESHOLD'u düşür.
+- **Trap - 808 Duck (MIDI)**: aynısı, ama tetikleme piyano rulosundan (MIDI Out ile, yukarıdaki MIDI adımları).
+- **Trap - Melody Duck (Kick In)**: melodiyi/pad'i kick'te hafifçe (%45) geri çeker, kick ve 808 öne çıkar.
+- **Trap - Half-Time Pump**: yarım notada yumuşak pompa, half-time hissi.
+- **Trap - Triplet Gate 1/8T**: triole kesik ses (stutter) efekti.
+
+**House** (124 BPM civarı, four-on-the-floor):
+- **House - Classic Pump 1/4**: klasik house pompası, sidechain bağlamadan tempoya göre çalışır.
+- **House - Bass Off-Beat**: basın kick'te tamamen çekilip off-beat'te zirve yaptığı house bas hareketi (3 bant: alt %100, orta %70, üst %20).
+- **House - Deep Pad Pump**: pad ve akorlar için derin, nefes alan pompa.
+- **House - Mix Bus Pump**: tüm mix'e hafif (%35) French house pompası; Master'a ya da bir grup kanala koy.
+- **House - Kick In (Audio)**: gerçek kick'e göre tetiklenen house pompası (kick'i sidechain'e bağla).
+
+Yeni eğriler: **808**, **HOUSE**, **OFFBEAT** (alttaki eğri kutularının sonunda).
+
 ## Eğri editörü
 - **Noktayı sürükle**: taşı. **Shift** ile ızgaraya oturur.
 - **Çift tık (boş yer)**: nokta ekle. **Çift tık / sağ tık (nokta)**: sil.
 - **Segment ortasındaki küçük elmas**: yukarı/aşağı sürükle → eğriyi bük. Çift tık → düzleştir.
-- Alttaki 12 kutu hazır eğriler: Classic, Hard, Soft, Snap, Long, Pump, Half, Gate, Bounce, Trance, Swing, Wave.
+- Alttaki 15 kutu hazır eğriler: Classic, Hard, Soft, Snap, Long, Pump, Half, Gate, Bounce, Trance, Swing, Wave, 808, House, Offbeat.
 - Arkadaki dalga formu: gri = gelen ses, turkuaz = işlenmiş ses. Ducking'in sese ne yaptığını canlı gösterir.
 
 ## Kontroller (Shape)

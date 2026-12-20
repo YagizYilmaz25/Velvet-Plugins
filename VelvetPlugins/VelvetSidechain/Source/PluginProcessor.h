@@ -27,6 +27,7 @@ public:
     int getCurrentProgram() override { return currentPreset; }
     void setCurrentProgram (int index) override { applyPreset (index); }
     const juce::String getProgramName (int index) override;
+    juce::String getProgramCategory (int index) const;
     void changeProgramName (int, const juce::String&) override {}
     void applyPreset (int index);
 
