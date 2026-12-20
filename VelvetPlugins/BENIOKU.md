@@ -3,7 +3,7 @@
 **Yeni:** Her şey ücretsiz ve **Velvet Hub** üzerinden dağıtılıyor. Kullanıcı yalnızca `Velvet-Hub-Setup.exe`'yi indirir,
 istediği eklentiyi Hub'dan kurar. Yayınlama ayarı için `VelvetHub/KURULUM.md`'ye bak (herkese açık `Velvet-Audio` deposu + `RELEASES_TOKEN`).
 
-Eklentiler: Reverb, EQ, HalfTime, Sidechain, Delay, Chorus, Sampler, Layer, Piano, Synth, Drive, Vox, Rewind, Tune (autotune), Amp (program + VST3).
+Eklentiler: Reverb, EQ, HalfTime, Sidechain, Delay, Chorus, Sampler, Layer, Piano, Synth, Drive, Vox, Rewind, Tune (autotune), 808 (808 bas), Amp (program + VST3).
 
 ---
 

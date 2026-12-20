@@ -117,6 +117,28 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
             g.setColour (ink.withAlpha (0.8f)); g.fillPath (t);
         }
     }
+    else if (id == "bass808")
+    {
+        // 808 note: a sine that slides down into a long, fat tail, with a speaker cone behind
+        for (int i = 0; i < 3; ++i)
+        {
+            const float rr = s * (0.16f + 0.1f * (float) i);
+            g.setColour (ink.withAlpha (0.12f + 0.08f * (float) (2 - i)));
+            g.drawEllipse (juce::Rectangle<float> (rr * 2.0f, rr * 2.0f).withCentre ({ cx, cy }), 2.0f);
+        }
+        g.setColour (ink); g.fillEllipse (juce::Rectangle<float> (s * 0.12f, s * 0.12f).withCentre ({ cx, cy }));
+        juce::Path w;
+        for (int i = 0; i <= 80; ++i)
+        {
+            const float t = (float) i / 80.0f;
+            const float x = cx - s * 0.4f + s * 0.8f * t;
+            const float cyc = 2.0f + 9.0f * t;                    // pitch drop: cycles stretch out
+            const float env = std::exp (-2.2f * t);
+            const float y = cy + s * 0.22f * env * std::sin (cyc * t * 6.2832f);
+            i == 0 ? w.startNewSubPath (x, y) : w.lineTo (x, y);
+        }
+        stroke (w, 2.6f, ink);
+    }
     else if (id == "vox")
     {
         // microphone with a vocal waveform running through the chain
