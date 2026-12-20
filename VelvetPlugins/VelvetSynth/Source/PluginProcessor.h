@@ -6,6 +6,7 @@
 #include "SynthEngine.h"
 #include "Arp.h"
 #include "Presets.h"
+#include "SpaceFx.h"
 
 class VelvetSynthAudioProcessor : public juce::AudioProcessor
 {
@@ -25,7 +26,7 @@ public:
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 4.0; }
+    double getTailLengthSeconds() const override { return 10.0; }
 
     int getNumPrograms() override { return vsynth::factoryPresetCount(); }
     int getCurrentProgram() override { return currentProgram; }
@@ -68,12 +69,14 @@ public:
 
 private:
     vsynth::Params readParams (double bpm) const;
+    vsynth::SpaceParams readSpace() const;
     vsynth::Arpeggiator::Settings readArp() const;
     void handleMidi (const juce::MidiMessage& m);
     void setupOversampling (double sampleRate, int blockSize);
 
     vsynth::Engine engine;
     vsynth::Arpeggiator arp;
+    vsynth::SpaceFx space;
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;
     int osFactor = 1;
     juce::AudioBuffer<float> directBuffer;     // used when no oversampling is needed (host at 176.4 kHz and above)
