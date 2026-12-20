@@ -21,7 +21,7 @@ inline juce::String manifestUrl()
     const auto env = juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_MANIFEST", {});
     return env.isNotEmpty() ? env : juce::String ("https://github.com/YagizYilmaz25/Velvet-Audio/releases/latest/download/manifest.json");
 }
-inline juce::String hubVersion() { return "1.3.1"; }
+inline juce::String hubVersion() { return "1.3.2"; }
 
 //==============================================================================
 inline int compareVersions (const juce::String& a, const juce::String& b)
