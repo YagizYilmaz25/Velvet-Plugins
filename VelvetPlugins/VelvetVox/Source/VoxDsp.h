@@ -75,7 +75,7 @@ struct Settings
 struct Fade
 {
     float v = 1.0f, step = 0.001f;
-    void prepare (double sr, bool on) { step = 1.0f / (float) (0.02 * sr); v = on ? 1.0f : 0.0f; }
+    void prepare (double sr, bool on, double seconds = 0.02) { step = 1.0f / (float) (seconds * sr); v = on ? 1.0f : 0.0f; }
     float next (bool on) { v = on ? std::min (1.0f, v + step) : std::max (0.0f, v - step); return v; }
     bool silent (bool on) const { return ! on && v <= 0.0f; }
 };
@@ -191,7 +191,7 @@ public:
         limAtt = 1.0f - std::exp (-5.0f / (float) limLook);
         limRel = 1.0f - timeCoef (80.0f, sr);
 
-        fGate.prepare (sr, s.gateOn); fDs.prepare (sr, s.dsOn); fComp.prepare (sr, s.compOn); fSat.prepare (sr, s.satOn);
+        fGate.prepare (sr, s.gateOn); fDs.prepare (sr, s.dsOn); fComp.prepare (sr, s.compOn, 0.06); fSat.prepare (sr, s.satOn);
         fVerb.prepare (sr, s.verbOn); fDly.prepare (sr, s.dlyOn); fLim.prepare (sr, s.limitOn);
         inGain = dbToGain (s.inputDb); outGain = dbToGain (s.outDb);
         compGrSm = levGrSm = gateGainSm = 1.0f; dsGrSm = 0.0f; gateEnv = 0.0f; holdCount = 0;

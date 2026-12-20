@@ -16,13 +16,13 @@ VelvetVoxAudioProcessorEditor::VelvetVoxAudioProcessorEditor (P& p)
       styleControl (*p.apvts.getParameter ("style"), P::styleNames),
       verbType (*p.apvts.getParameter ("verb_type"), P::verbNames),
       delayTime (*p.apvts.getParameter ("dly_div"), P::delayNames),
-      learn (p), curve (p),
+      learn (p), artistButton (p), curve (p),
       inMeter (p.getChain().uiIn, "IN"), outMeter (p.getChain().uiOut, "OUT")
 {
     setLookAndFeel (&lnf);
     for (juce::Component* c : { (juce::Component*) &styleControl, (juce::Component*) &verbType, (juce::Component*) &delayTime,
                                 (juce::Component*) &learn, (juce::Component*) &curve, (juce::Component*) &inMeter,
-                                (juce::Component*) &outMeter, (juce::Component*) &limitButton })
+                                (juce::Component*) &outMeter, (juce::Component*) &limitButton, (juce::Component*) &artistButton })
         addAndMakeVisible (*c);
     styleControl.setFontSize (13.5f);
     verbType.setFontSize (12.0f);
@@ -112,6 +112,7 @@ void VelvetVoxAudioProcessorEditor::select (int module)
 void VelvetVoxAudioProcessorEditor::timerCallback()
 {
     curve.refresh();
+    artistButton.refresh();
     const auto n = proc.getNotes();
     const auto st = proc.getStatus();
     if (n != shownNotes || st != shownStatus) { shownNotes = n; shownStatus = st; repaint (notesArea); }
@@ -142,12 +143,13 @@ void VelvetVoxAudioProcessorEditor::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
     g.setColour (velvet::ui::accentA.withAlpha (0.85f));
     g.drawText (shownStatus, tr.removeFromTop (18), juce::Justification::centredLeft);
-    g.setFont (juce::FontOptions (12.0f));
+    g.setFont (juce::FontOptions (11.5f));
+    const int lineH = shownNotes.size() > 5 ? 15 : 17;
     for (const auto& line : shownNotes)
     {
-        if (tr.getHeight() < 14) break;
+        if (tr.getHeight() < 13) break;
         g.setColour (juce::Colours::white.withAlpha (0.72f));
-        g.drawFittedText (line, tr.removeFromTop (17), juce::Justification::centredLeft, 1, 0.9f);
+        g.drawFittedText (line, tr.removeFromTop (lineH), juce::Justification::centredLeft, 1, 0.9f);
     }
 
     // chain arrows between the cards
@@ -172,6 +174,8 @@ void VelvetVoxAudioProcessorEditor::resized()
     auto area = getLocalBounds().reduced (18, 0);
     auto header = area.removeFromTop (60).reduced (0, 14);
     styleControl.setBounds (header.removeFromRight (560));
+    header.removeFromRight (70);
+    artistButton.setBounds (header.removeFromRight (290));
 
     area.removeFromTop (6);
     auto top = area.removeFromTop (128);

@@ -21,6 +21,7 @@ private:
     VelvetVoxAudioProcessor& proc;
     velvet::ui::SegmentedControl styleControl, verbType, delayTime;
     voxui::LearnButton learn;
+    voxui::ArtistButton artistButton;
     voxui::CurveView curve;
     voxui::LevelMeter inMeter, outMeter;
     velvet::ui::PowerButton limitButton;

@@ -370,10 +370,15 @@ inline std::string fmt (float v, int dec = 0)
 inline std::string fmtHz (float hz) { return hz >= 1000.0f ? fmt (hz / 1000.0f, 1) + " kHz" : fmt (hz) + " Hz"; }
 inline std::string fmtDb (float db) { return (db > 0.05f ? "+" : "") + fmt (db, 1) + " dB"; }
 
-inline BuildResult buildChain (const Profile& p, int style, float intensity)
+inline BuildResult buildChain (const Profile& p, int style, float intensity, const StyleRef* artistRef = nullptr)
 {
     using namespace detail;
-    const auto& r = styleRef (style);
+    const auto& r = artistRef != nullptr ? *artistRef : styleRef (style);
+    // An artist's tone is a step away from its style's balance. The style target decides how far the
+    // voice has to move; the artist's difference is then added on top, so it is always audible even
+    // when the voice is far from the target and the correction runs into its limit.
+    const auto& sr = styleRef (style);
+    const float dPres = r.presence - sr.presence, dAir = r.air - sr.air, dBody = r.body - sr.body;
     const float I = std::clamp (intensity, 0.0f, 1.5f);
     BuildResult out;
     auto& s = out.s;
@@ -421,8 +426,8 @@ inline BuildResult buildChain (const Profile& p, int style, float intensity)
 
     // ---- tone: bring the balance to the style's target ----
     const float B = bandEnergyDb (spec, 100.0f, 250.0f) - bandEnergyDb (spec, 500.0f, 2000.0f);
-    float body = r.body - B;
-    s.bodyDb = std::abs (body) < 0.75f ? 0.0f : std::clamp (body, -4.0f, 3.0f) * I;
+    float body = sr.body - B;
+    s.bodyDb = std::clamp ((std::abs (body) < 0.75f ? 0.0f : std::clamp (body, -4.0f, 3.0f)) * I + dBody * I, -6.0f, 6.0f);
     applyCurve (band (veq::LowShelf, 180.0f, s.bodyDb, 0.7f));
 
     const float P = bandEnergyDb (spec, 2000.0f, 6000.0f) - bandEnergyDb (spec, 150.0f, 600.0f);
@@ -431,13 +436,15 @@ inline BuildResult buildChain (const Profile& p, int style, float intensity)
         for (int i = 0; i < kBands; ++i)
             if (bandHz (i) >= 2800.0f && bandHz (i) <= 5500.0f && dev[(size_t) i] < dip) { dip = dev[(size_t) i]; presHz = bandHz (i); }
     s.presenceHz = presHz;
-    s.presenceDb = std::clamp (r.presence - P, -3.0f, 6.0f) * I;
+    s.presenceDb = std::clamp (sr.presence - P, -3.0f, 6.0f) * I;
     if (std::abs (s.presenceDb) < 0.5f) s.presenceDb = 0.0f;
+    s.presenceDb = std::clamp (s.presenceDb + dPres * I, -6.0f, 9.0f);
     applyCurve (band (veq::Bell, s.presenceHz, s.presenceDb, 0.9f));
 
     const float A = bandEnergyDb (spec, 8000.0f, 14000.0f) - bandEnergyDb (spec, 2000.0f, 6000.0f);
-    s.airDb = std::clamp (r.air - A, -2.0f, 6.0f) * I;
+    s.airDb = std::clamp (sr.air - A, -2.0f, 6.0f) * I;
     if (std::abs (s.airDb) < 0.5f) s.airDb = 0.0f;
+    s.airDb = std::clamp (s.airDb + dAir * I, -6.0f, 9.0f);
 
     // ---- de-esser ----
     s.dsHz = p.sibHz;

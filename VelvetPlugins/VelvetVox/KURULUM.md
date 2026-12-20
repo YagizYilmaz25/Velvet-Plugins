@@ -19,6 +19,20 @@ mixer insert'ine ekle.
 
 Kartlardan birine tıklayınca altta o modülün düğmeleri açılır. Kartın solundaki nokta modülü açıp kapatır (tıksız).
 
+## Sanatçı ayarları (1.1.0)
+Üstteki **SANATÇI** düğmesine tıkla: seçili stilin en çok dinlenen 10 sanatçısı listelenir (Spotify'ın tüm zamanlar
+listesi, Aralık 2026; Rap'te istek üzerine Yeat de var). Podcast'te sanatçı ayarı yok.
+- Pop: Taylor Swift, Ed Sheeran, Ariana Grande, Justin Bieber, Post Malone, Billie Eilish, Dua Lipa, Bruno Mars, Lady Gaga, Sabrina Carpenter
+- Rap: Drake, Eminem, Kanye West, Travis Scott, Juice WRLD, Kendrick Lamar, Future, 21 Savage, Yeat, J. Cole
+- Rock: Linkin Park, Queen, Arctic Monkeys, Red Hot Chili Peppers, Nirvana, AC/DC, Metallica, Guns N' Roses, Coldplay, Imagine Dragons
+- R&B: The Weeknd, Rihanna, Chris Brown, SZA, Frank Ocean, Beyonce, Usher, Daniel Caesar, Brent Faiyaz, Giveon
+- Akustik: Lewis Capaldi, Hozier, Noah Kahan, Jason Mraz, Vance Joy, Passenger, James Arthur, Jack Johnson, Tracy Chapman, Norah Jones
+
+Ayar, o sanatçının ton dengesini, kompresyonunu, saturasyonunu ve reverb / delay'ini hedefler; zincir yine senin sesine göre kurulur.
+"kaynaklı" yazanlar (Billie Eilish, Drake, Kanye West, Metallica) mühendis röportajlarındaki bilgilere dayanır, diğerleri
+kayıtların sesinden tahmindir. Velvet Vox'ta Auto-Tune yok; Travis Scott, Future, Yeat, Post Malone gibi sesler için zincir
+Auto-Tune'un etrafını kurar.
+
 ## Modüller
 - **GATE**: aradaki gürültüyü kısar (1:3 expander, 60 ms hold). THRESHOLD, RANGE.
 - **CLEAN EQ**: LOW CUT (sesin en pes notasına göre), MUD (150–500 Hz), NASAL (600–1600 Hz), HARSH (2–5 kHz) kesimleri.

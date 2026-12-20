@@ -35,6 +35,7 @@ public:
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     static const juce::StringArray styleNames, verbNames, delayNames;
+    static juce::StringArray artistNames();
 
     juce::AudioProcessorValueTreeState apvts;
     vox::Chain& getChain() { return chain; }
@@ -58,6 +59,7 @@ private:
     vox::Settings readSettings() const;
     void applyToParameters (const vox::BuildResult& br, bool includeSwitches);
     void requestRebuild();
+    void setParamGesture (const char* id, float plain);
     void finishCapture (bool userStopped);
 
     struct Worker : juce::Thread
@@ -95,10 +97,11 @@ private:
     int profileVersion = 0;
     std::atomic<int> appliedStyle { -1 };
     std::atomic<float> appliedIntensity { -1.0f };
+    std::atomic<int> appliedArtist { 0 };
     vox::Profile rebuildProfile, pendingProfile;
     juce::String pendingNotes;
     bool pendingProfileLoad = false;               // copy for the worker (guarded by resultLock)
-    int rebuildStyle = 0; float rebuildIntensity = 1.0f; bool rebuildSwitches = false;
+    int rebuildStyle = 0, rebuildArtist = 0; float rebuildIntensity = 1.0f; bool rebuildSwitches = false;
     std::atomic<double> lastBpm { 120.0 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetVoxAudioProcessor)

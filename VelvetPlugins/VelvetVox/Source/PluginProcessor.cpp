@@ -1,9 +1,26 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "VoxArtists.h"
 
 const juce::StringArray VelvetVoxAudioProcessor::styleNames { "Pop", "Rap", "Rock", "R&B", "Akustik", "Podcast" };
 const juce::StringArray VelvetVoxAudioProcessor::verbNames  { "Plate", "Room", "Chamber", "Hall" };
 const juce::StringArray VelvetVoxAudioProcessor::delayNames { "1/16", "1/8", "1/8.", "1/4", "1/4.", "1/2" };
+
+juce::StringArray VelvetVoxAudioProcessor::artistNames()
+{
+    juce::StringArray n { juce::String::fromUTF8 ("Stil ayarı") };
+    for (const auto& a : vox::artists()) n.add (styleNames[a.style] + ": " + juce::String::fromUTF8 (a.name));
+    return n;
+}
+
+namespace
+{
+    juce::StringArray defaultNotes()
+    {
+        return { juce::String::fromUTF8 ("Henüz dinlemedim: genel ayarlar açık."),
+                 juce::String::fromUTF8 ("LEARN'e bas, vokali 8 saniye çal: zinciri sesine göre kurayım.") };
+    }
+}
 
 namespace
 {
@@ -56,8 +73,7 @@ VelvetVoxAudioProcessor::VelvetVoxAudioProcessor()
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMETERS", createLayout())
 {
-    notes.add (u8 ("Henüz dinlemedim: genel ayarlar açık."));
-    notes.add (u8 ("LEARN'e bas, vokali 8 saniye çal: zinciri sesine göre kurayım."));
+    notes = defaultNotes();
     status = u8 ("Hazır");
     worker.startThread (juce::Thread::Priority::low);
     startTimerHz (15);
@@ -87,6 +103,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetVoxAudioProcessor::cre
     auto bl  = [&] (const char* id, const char* name, bool def) { add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, def)); };
 
     add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "style", 1 }, "Style", styleNames, 0));
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "artist", 1 }, "Artist", artistNames(), 0));
     fl ("intensity", "Intensity", Range (0.0f, 150.0f, 0.1f), 100.0f, pct);
     fl ("input",  "Input",  Range (-24.0f, 24.0f, 0.1f), d.inputDb, db);
     fl ("output", "Output", Range (-24.0f, 12.0f, 0.1f), d.outDb, db);
@@ -155,6 +172,16 @@ vox::Settings VelvetVoxAudioProcessor::readSettings() const
     s.verbType = (int) getParam ("verb_type");
     s.dlyDiv = (int) getParam ("dly_div");
     return s;
+}
+
+void VelvetVoxAudioProcessor::setParamGesture (const char* id, float plain)
+{
+    if (auto* p = apvts.getParameter (id))
+    {
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (p->convertTo0to1 (plain));
+        p->endChangeGesture();
+    }
 }
 
 void VelvetVoxAudioProcessor::applyToParameters (const vox::BuildResult& br, bool includeSwitches)
@@ -289,9 +316,12 @@ void VelvetVoxAudioProcessor::requestRebuild()
 {
     const int style = (int) getParam ("style");
     const float intensity = getParam ("intensity") / 100.0f;
-    const bool styleChanged = style != appliedStyle.load();
+    const int artist = (int) getParam ("artist");
+    const bool styleChanged = style != appliedStyle.load() || artist != appliedArtist.load();
     appliedStyle.store (style);
     appliedIntensity.store (intensity);
+    appliedArtist.store (artist);
+    const auto* art = vox::artistFor (artist, style);
 
     bool haveClip;
     { std::lock_guard<std::mutex> g (clipLock); haveClip = ! clip.empty(); }
@@ -299,14 +329,17 @@ void VelvetVoxAudioProcessor::requestRebuild()
     {
         std::lock_guard<std::mutex> g (resultLock);
         rebuildProfile = profile;
-        rebuildStyle = style; rebuildIntensity = intensity;
+        rebuildStyle = style; rebuildIntensity = intensity; rebuildArtist = artist;
         rebuildSwitches = rebuildSwitches || styleChanged;
         jobRebuild.store (1);
         return;
     }
-    auto br = vox::buildChain (profile.learned ? profile : vox::defaultProfile(), style, intensity);
+    auto br = vox::buildChain (profile.learned ? profile : vox::defaultProfile(), style, intensity, art != nullptr ? &art->ref : nullptr);
     applyToParameters (br, styleChanged);
-    if (profile.learned) { notes.clear(); for (auto& l : br.notes) notes.add (u8 (l.c_str())); }
+    notes.clear();
+    if (profile.learned) for (auto& l : br.notes) notes.add (u8 (l.c_str()));
+    else notes = defaultNotes();
+    if (art != nullptr) notes.insert (0, u8 (art->name) + ": " + u8 (art->note));
 }
 
 void VelvetVoxAudioProcessor::Worker::run()
@@ -323,7 +356,10 @@ void VelvetVoxAudioProcessor::Worker::run()
             vox::BuildResult br;
             if (p.valid)
             {
-                br = vox::buildChain (p, (int) o.getParam ("style"), o.getParam ("intensity") / 100.0f);
+                const int st = (int) o.getParam ("style");
+                const auto* art = vox::artistFor ((int) o.getParam ("artist"), st);
+                br = vox::buildChain (p, st, o.getParam ("intensity") / 100.0f, art != nullptr ? &art->ref : nullptr);
+                if (art != nullptr) br.notes.insert (br.notes.begin(), std::string (art->name) + ": " + art->note);
                 vox::fitChain (br, c, o.sr, p);
             }
             std::lock_guard<std::mutex> g (o.resultLock);
@@ -333,9 +369,11 @@ void VelvetVoxAudioProcessor::Worker::run()
         }
         if (o.jobRebuild.exchange (0) == 1)
         {
-            vox::Profile p; int style; float intensity;
-            { std::lock_guard<std::mutex> g (o.resultLock); p = o.rebuildProfile; style = o.rebuildStyle; intensity = o.rebuildIntensity; }
-            auto br = vox::buildChain (p, style, intensity);
+            vox::Profile p; int style, artist; float intensity;
+            { std::lock_guard<std::mutex> g (o.resultLock); p = o.rebuildProfile; style = o.rebuildStyle; intensity = o.rebuildIntensity; artist = o.rebuildArtist; }
+            const auto* art = vox::artistFor (artist, style);
+            auto br = vox::buildChain (p, style, intensity, art != nullptr ? &art->ref : nullptr);
+            if (art != nullptr) br.notes.insert (br.notes.begin(), std::string (art->name) + ": " + art->note);
             {
                 std::lock_guard<std::mutex> g (o.clipLock);
                 vox::fitChain (br, o.clip, o.sr, p);
@@ -356,7 +394,7 @@ void VelvetVoxAudioProcessor::timerCallback()
             profile = pendingProfile;
             notes.clear();
             if (profile.learned) notes.addLines (pendingNotes);
-            else { notes.add (u8 ("Henüz dinlemedim: genel ayarlar açık.")); notes.add (u8 ("LEARN'e bas, vokali 8 saniye çal: zinciri sesine göre kurayım.")); }
+            else notes = defaultNotes();
             ++profileVersion;
         }
         if (g.owns_lock() && resultReady)
@@ -371,6 +409,7 @@ void VelvetVoxAudioProcessor::timerCallback()
                     applyToParameters (resultBuild, true);
                     appliedStyle.store ((int) getParam ("style"));
                     appliedIntensity.store (getParam ("intensity") / 100.0f);
+                    appliedArtist.store ((int) getParam ("artist"));
                     notes.clear();
                     for (auto& l : resultBuild.notes) notes.add (u8 (l.c_str()));
                     status = u8 ("Zincir sesine göre kuruldu. Stil ya da yoğunluğu değiştirebilirsin.");
@@ -391,11 +430,24 @@ void VelvetVoxAudioProcessor::timerCallback()
         }
     }
 
-    // style / intensity changed by the user -> rebuild the chain from what we learned
-    const int style = (int) getParam ("style");
+    // style / artist / intensity changed by the user -> rebuild the chain from what we learned
+    int style = (int) getParam ("style");
+    const int artist = (int) getParam ("artist");
     const float intensity = getParam ("intensity") / 100.0f;
-    if (appliedStyle.load() < 0) { appliedStyle.store (style); appliedIntensity.store (intensity); return; }
-    if (style != appliedStyle.load() || std::abs (intensity - appliedIntensity.load()) > 0.004f)
+    if (appliedStyle.load() < 0) { appliedStyle.store (style); appliedIntensity.store (intensity); appliedArtist.store (artist); return; }
+    if (artist > 0 && artist <= (int) vox::artists().size())
+    {
+        const int artistStyle = vox::artists()[(size_t) artist - 1].style;
+        if (artistStyle != style)
+        {
+            if (artist != appliedArtist.load())   // an artist of another style was picked: follow it
+                setParamGesture ("style", (float) artistStyle);
+            else                                  // the style was changed: the artist no longer applies
+                setParamGesture ("artist", 0.0f);
+            return;                               // rebuild on the next tick, with both values settled
+        }
+    }
+    if (style != appliedStyle.load() || artist != appliedArtist.load() || std::abs (intensity - appliedIntensity.load()) > 0.004f)
         requestRebuild();
 }
 
@@ -456,6 +508,7 @@ void VelvetVoxAudioProcessor::setStateInformation (const void* data, int sizeInB
     // the loaded values are the chain: don't rebuild it because style / intensity "changed"
     appliedStyle.store ((int) getParam ("style"));
     appliedIntensity.store (getParam ("intensity") / 100.0f);
+    appliedArtist.store ((int) getParam ("artist"));
     { std::lock_guard<std::mutex> g (clipLock); clip.clear(); }
 }
 

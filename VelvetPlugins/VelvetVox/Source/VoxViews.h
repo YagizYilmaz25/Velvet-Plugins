@@ -4,6 +4,7 @@
 
 #include "PluginProcessor.h"
 #include "UI.h"
+#include "VoxArtists.h"
 
 namespace voxui
 {
@@ -345,6 +346,72 @@ private:
     bool on = true, over = false;
     float onAmt = 1.0f, hover = 0.0f, meterVal = 0.0f;
     juce::ParameterAttachment attachment;
+};
+
+//==============================================================================
+// Pill that shows the chosen artist preset; a click lists the 10 artists of the current style.
+class ArtistButton : public juce::Component
+{
+public:
+    explicit ArtistButton (VelvetVoxAudioProcessor& p)
+        : proc (p), attachment (*p.apvts.getParameter ("artist"), [this] (float v) { value = juce::roundToInt (v); repaint(); }, nullptr)
+    {
+        attachment.sendInitialUpdate();
+        setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto b = getLocalBounds().toFloat().reduced (1.0f);
+        const float r = b.getHeight() * 0.5f;
+        g.setColour (panelDark);
+        g.fillRoundedRectangle (b, r);
+        g.setColour (accentA.withAlpha (over ? 0.7f : 0.35f));
+        g.drawRoundedRectangle (b, r, 1.0f);
+        const auto* a = vox::artistFor (value, (int) proc.getParam ("style"));
+        g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+        g.setColour (juce::Colours::white.withAlpha (0.45f));
+        g.drawText (u8 ("SANATÇI"), b.withWidth (78.0f), juce::Justification::centred);
+        g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
+        g.setColour (a != nullptr ? accentA : juce::Colours::white.withAlpha (0.75f));
+        g.drawText (a != nullptr ? u8 (a->name) : u8 ("Stil ayarı"), b.withTrimmedLeft (78.0f).withTrimmedRight (24.0f), juce::Justification::centredLeft);
+        juce::Path t; const float x = b.getRight() - 16.0f, y = b.getCentreY();
+        t.addTriangle (x - 5.0f, y - 3.0f, x + 5.0f, y - 3.0f, x, y + 3.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.6f));
+        g.fillPath (t);
+    }
+
+    void mouseUp (const juce::MouseEvent& e) override
+    {
+        if (! getLocalBounds().contains (e.getPosition())) return;
+        const int style = (int) proc.getParam ("style");
+        juce::PopupMenu m;
+        m.addSectionHeader (VelvetVoxAudioProcessor::styleNames[style].toUpperCase() + u8 (" · EN ÇOK DİNLENEN 10"));
+        m.addItem (1, u8 ("Stil ayarı (sanatçısız)"), true, value == 0);
+        int count = 0;
+        const auto& list = vox::artists();
+        for (int i = 0; i < (int) list.size(); ++i)
+            if (list[(size_t) i].style == style)
+            {
+                m.addItem (i + 2, u8 (list[(size_t) i].name) + (list[(size_t) i].documented ? u8 ("   · kaynaklı") : juce::String()), true, value == i + 1);
+                ++count;
+            }
+        if (count == 0) m.addItem (-1, u8 ("Bu stilde sanatçı ayarı yok"), false, false);
+        juce::Component::SafePointer<ArtistButton> safe (this);
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int res)
+        {
+            if (safe != nullptr && res > 0) safe->attachment.setValueAsCompleteGesture ((float) (res - 1));
+        });
+    }
+    void mouseEnter (const juce::MouseEvent&) override { over = true; repaint(); }
+    void mouseExit (const juce::MouseEvent&) override { over = false; repaint(); }
+    void refresh() { repaint(); }
+
+private:
+    VelvetVoxAudioProcessor& proc;
+    juce::ParameterAttachment attachment;
+    int value = 0;
+    bool over = false;
 };
 
 //==============================================================================
