@@ -4,14 +4,14 @@ Gitarını ses kartına tak, bilgisayarın amfi olsun. Hem **tek başına çalı
 FL Studio içinde **VST3 eklenti** olarak çalışır.
 
 ## İçinde ne var
-- **235 ton:** 231 gerçek amfi ve pedal kaydı (Neural Amp Modeler) ve 4 Velvet amfi modeli. Kayıtlar NAM topluluğundan,
+- **236 ton:** 231 gerçek amfi ve pedal kaydı (Neural Amp Modeler) ve 5 Velvet gitar amfi modeli. Kayıtlar NAM topluluğundan,
   otomatik kalite taramasından geçirildi (kararlılık, gürültü, tekrarlar elendi). Her kaydın sesi aynı seviyeye
   getirildi; tarayıcıda gezerken ses patlamaz.
-- **Pedalbord (amfiden önce):** Drive pedalı (Velvet Overdrive / Distortion / Fuzz ya da Klon, TS9, HM-2, SD-1, OD808... pedal kayıtları) ve 7 bantlı Velvet grafik EQ pedalı.
-- **FX loop (kabinden sonra, stereo):** Velvet Chorus, Velvet Delay ve Velvet Reverb pedalları. Her pedal gerçek bir pedal gibi görünür: knoblar, LED ve basılan ayak anahtarı.
-- **Kabin:** 4 kabin, 3 mikrofon, konum ve uzaklık; ya da kendi IR dosyan. Kabini zaten içinde olan kayıtlarda
+- **Pedalbord (amfiden önce):** Velvet Comp (sustainer), Drive pedalı (Velvet Overdrive / Distortion / Fuzz ya da Klon, TS9, HM-2, SD-1, OD808... pedal kayıtları), Germanium OD, Velvet Vibe ve 7 bantlı Velvet grafik EQ pedalı.
+- **FX loop (kabinden sonra, stereo):** Velvet Chorus, Velvet Tremolo, Velvet Delay ve Velvet Reverb pedalları. Her pedal gerçek bir pedal gibi görünür: knoblar, LED ve basılan ayak anahtarı.
+- **Kabin:** 5 gitar kabini (4x10 Tweed dahil), 3 mikrofon, konum ve uzaklık; ya da kendi IR dosyan. Kabini zaten içinde olan kayıtlarda
   kabin bölümü otomatik kapanır (AUTO BYPASS).
-- **Gate, akort aleti (TUNER), Delay, Reverb.** 16 hazır rig.
+- **Gate, akort aleti (TUNER), Delay, Reverb.** 25 hazır rig.
 
 ## İlk açılış (Velvet Amp.exe)
 1. Başlat menüsü → **Velvet Amp**. İlk açılışta ses ayarları penceresi açılır.
@@ -55,4 +55,18 @@ ASIO is a registered trademark of Steinberg Media Technologies GmbH.
 - **Load Setup File...**: başka yerdeki bir setup dosyasını açar. Eski sürümde uygulamanın *Options > Save current state...*
   menüsüyle kaydettiğin dosyalar da açılır; açılan dosya bir kez Setups klasörüne kopyalanır, sonra listede görünür.
 - **Load Last Standalone Setup**: Velvet Amp.exe'yi en son kapattığındaki ayarı eklentiye getirir.
+- 1.3.1'den itibaren eski setupların kendiliğinden gelir: Amp ilk açıldığında, uygulamanın *Save current state...* ile
+  kaydettiğin klasördeki setuplar ve uygulamanın son ayarı (**Uygulamadaki son ayar**) bir kez MY SETUPS'a eklenir.
+  Sonradan tekrar aratmak için menüde **Find Old Setups** var.
 - FL Studio projesini açınca eklenti kayıtlı ayarıyla açılır; hazır ayara geri dönmez.
+
+## Tweed 50 amfisi ve Batuhan Mutlugil tonları (1.4.0)
+- **Tweed 50**: 4 adet EL84 lambalı, 50 watt'lık tweed kaplı combo tarzı yeni Velvet amfi modeli. Erken ve dokunuşa duyarlı
+  kırılır, üst ortaları parlaktır; MASTER açıldıkça güç lambaları sıkışıp sesi doldurur. Yanına **4x10 Tweed** kabini geldi.
+- Yeni pedallar: **Comp** (SUSTAIN, TONE, BLEND, LEVEL; BLEND temiz sesi geri karıştırır), **Germanium OD** (germanyum
+  transistör ve diyotlu, yumuşak ve sıcak overdrive), **Vibe** (univibe tarzı; Chorus ya da Vibrato modu) ve FX loop'ta **Tremolo**
+  (SHAPE yumuşak dalgadan sert kesmeye gider). Tarayıcıdaki Velvet sekmesinden de açılıp kapatılırlar.
+- Hazır ayarlar: **Batuhan Clean**, **Batuhan Crunch**, **Batuhan Solo**, **Batuhan Vibe**. Duman'dan Batuhan Mutlugil'in
+  Telecaster + Peavey Classic 50 düzenini örnek alır: Tube Screamer amfiyi itmek için (Overdrive pedalı), solo için Germanium OD,
+  kompresör, analog delay ve vibe. Telecaster'ın köprü manyetiği için ayarlandı; neck manyetiğinde TREBLE'ı biraz aç.
+  Ekipman bilgisi röportajlardan ve hayran fotoğraflarından derlendi; marka adları yalnızca örnek alınan cihazı tanımlar.

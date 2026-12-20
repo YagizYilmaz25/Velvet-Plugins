@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
 #include "DriveEngine.h"
+#include "ExtraPedals.h"
 #include "CabDesigner.h"
 #include "DelayEngine.h"
 #include "ChorusEngine.h"
@@ -45,13 +46,17 @@ public:
     void selectFactoryPreset (int i);                   // from the preset bar: always applies, even if already selected
     bool saveUserSetup (const juce::String& name);
     bool loadUserSetup (const juce::File& file);         // .vasetup, or a file saved with the standalone app's "Save current state..."
-    bool importStandaloneSetup();                        // the standalone app's last session
+    bool importStandaloneSetup();
+    int importOldSetups (bool force) { return va::UserSetups::importOldSetups (apvts.state.getType(), force); }                        // the standalone app's last session
     static bool hasStandaloneSetup();
     juce::String getUserSetupName() const { return userSetupName; }
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray pedalNames, ampNames, cabNames, micNames, delayModes, reverbModes, qualityNames, inputNames, chorusModes, bassVoices, bassMidFreqs;
+    static const juce::StringArray pedalNames, ampNames, cabNames, micNames, delayModes, reverbModes, qualityNames, inputNames, chorusModes, bassVoices, bassMidFreqs, vibeModes;
     static constexpr int kBassPick = 4, kCapture = 5, kUserCab = 6;
+    // added later, so they sit after the older choices (saved setups keep their indices)
+    static constexpr int kTweed = 6, kTweedCab = 7;
+    static bool isBassCab (int cab) { return cab == 4 || cab == 5; }
 
     juce::AudioProcessorValueTreeState apvts;
     float getParam (const char* id) const;
@@ -86,6 +91,10 @@ private:
     dl::Engine delay;
     ch::Engine chorus;
     bp::Engine bassAmp;
+    xp::Compressor comp;
+    xp::GermaniumOD germ;
+    xp::Vibe vibe;
+    xp::Tremolo trem;
     std::array<dv::SVF, 7> geq;
     vrev::ReverbEngine reverb;
     dv::SVF eqBass, eqMid, eqTreble, eqPresence, tightHp;

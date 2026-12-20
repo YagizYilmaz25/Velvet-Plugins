@@ -94,6 +94,59 @@ struct UserSetups
         if (! data.fromBase64Encoding (props.getValue ("filterState")) || data.getSize() == 0) return nullptr;
         return parse (data, stateType);
     }
+
+    // The file the standalone app's "Options > Save current state..." / "Load a saved state..." menu
+    // used last (JUCE keeps it in the same settings file).
+    static juce::File standaloneLastStateFile (juce::File settingsFile = {})
+    {
+        if (settingsFile == juce::File()) settingsFile = standaloneSettingsOptions().getDefaultFile();
+        if (! settingsFile.existsAsFile()) return {};
+        juce::PropertiesFile props (settingsFile, standaloneSettingsOptions());
+        const auto path = props.getValue ("lastStateFile");
+        return juce::File::isAbsolutePath (path) ? juce::File (path) : juce::File();
+    }
+
+    static juce::File importMarker() { return dir().getChildFile (".imported-old-setups"); }
+
+    // Copies setups made before 1.3.0 into the Setups folder, so MY SETUPS shows them:
+    //  - every Velvet Amp state file in the folder the standalone app last saved/loaded a state in
+    //    (the files its "Save current state..." menu wrote), named after the file,
+    //  - the standalone app's last session, as "Uygulamadaki son ayar".
+    // Runs once (a marker file remembers it) unless force is true. Existing setups are never
+    // overwritten. Returns how many setups were added.
+    static int importOldSetups (const juce::Identifier& stateType, bool force = false, juce::File settingsFile = {})
+    {
+        if (settingsFile == juce::File()) settingsFile = standaloneSettingsOptions().getDefaultFile();
+        if (! settingsFile.existsAsFile()) return 0;            // the app never ran: nothing to import
+        if (! force && importMarker().existsAsFile()) return 0;
+
+        int added = 0;
+        auto add = [&] (const juce::String& name, const juce::XmlElement& xml)
+        {
+            if (name.trim().isEmpty()) return;
+            auto target = fileFor (name);
+            if (target.existsAsFile()) return;
+            if (write (target, xml)) ++added;
+        };
+
+        const auto last = standaloneLastStateFile (settingsFile);
+        auto folder = last.existsAsFile() ? last.getParentDirectory() : last;
+        if (folder.isDirectory() && folder != dir())
+        {
+            for (const auto& f : folder.findChildFiles (juce::File::findFiles, false, "*"))
+            {
+                if (f.getSize() <= 0 || f.getSize() > 2 * 1024 * 1024) continue;   // states are small
+                if (auto xml = read (f, stateType)) add (f.getFileNameWithoutExtension(), *xml);
+            }
+        }
+
+        if (auto xml = readStandaloneLastState (stateType, settingsFile))
+            add ("Uygulamadaki son ayar", *xml);
+
+        dir().createDirectory();
+        importMarker().replaceWithText ("imported\n");
+        return added;
+    }
 };
 
 } // namespace va

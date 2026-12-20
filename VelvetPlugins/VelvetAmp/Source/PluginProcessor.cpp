@@ -4,15 +4,16 @@
 
 const juce::StringArray VelvetAmpAudioProcessor::pedalNames   { "Overdrive", "Distortion", "Fuzz", "Capture" };
 const juce::StringArray VelvetAmpAudioProcessor::chorusModes  { "Juno I", "Juno II", "Juno I+II", "Dimension", "Ensemble", "Wide" };
-const juce::StringArray VelvetAmpAudioProcessor::ampNames     { "Clean", "Crunch", "Lead", "Modern", "BassPick", "Capture" };
+const juce::StringArray VelvetAmpAudioProcessor::ampNames     { "Clean", "Crunch", "Lead", "Modern", "BassPick", "Capture", "Tweed 50" };
 const juce::StringArray VelvetAmpAudioProcessor::bassVoices   { "Vintage", "Modern", "Grit" };
 const juce::StringArray VelvetAmpAudioProcessor::bassMidFreqs { "220 Hz", "450 Hz", "800 Hz", "1.6 kHz", "3 kHz" };
-const juce::StringArray VelvetAmpAudioProcessor::cabNames     { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass", "User IR" };
+const juce::StringArray VelvetAmpAudioProcessor::cabNames     { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass", "User IR", "4x10 Tweed" };
 const juce::StringArray VelvetAmpAudioProcessor::micNames     { "Dynamic", "Ribbon", "Condenser" };
 const juce::StringArray VelvetAmpAudioProcessor::delayModes   { "Digital", "Tape", "Analog", "Diffuse" };
 const juce::StringArray VelvetAmpAudioProcessor::reverbModes  { "Room", "Chamber", "Hall", "Plate" };
 const juce::StringArray VelvetAmpAudioProcessor::qualityNames { "4x", "8x", "16x" };
 const juce::StringArray VelvetAmpAudioProcessor::inputNames   { "Input 1", "Input 2", "1 + 2" };
+const juce::StringArray VelvetAmpAudioProcessor::vibeModes    { "Chorus", "Vibrato" };
 
 namespace
 {
@@ -49,6 +50,29 @@ namespace
             { "BassPick Grit",            { { "amp", 4 }, { "bpvoice", 2 }, { "gain", 6.5f }, { "bass", 5.5f }, { "mid", 6 }, { "bpmidf", 3 }, { "treble", 5.5f }, { "bpblend", 25 }, { "cab", 4 }, { "tight", 20 } } },
             { "BassPick 1x15 Dub",        { { "amp", 4 }, { "bpvoice", 0 }, { "gain", 3.5f }, { "bass", 7 }, { "mid", 4 }, { "bpmidf", 0 }, { "treble", 3 }, { "presence", 3 }, { "cab", 5 }, { "mic", 1 }, { "tight", 20 }, { "gateon", 0 } } },
             { "Bass DI Preamp",           { { "amp", 5 }, { "cabon", 0 }, { "gateon", 0 } }, "DP3X" },
+            // Batuhan Mutlugil (Duman): Telecaster (bridge pickup) straight into a 50 W EL84 tweed combo with
+            // 4x10 and 1x15 cabs, a Tube Screamer as a push, a germanium overdrive for leads, compressor,
+            // analog delay, vibe and tremolo. Voiced for a single-coil bridge pickup.
+            { "Batuhan Clean",            { { "amp", 6 }, { "gain", 2.4f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 6.5f }, { "presence", 5.5f }, { "master", 5 }, { "sag", 45 }, { "bright", 1 },
+                                            { "cab", 7 }, { "mic", 0 }, { "micpos", 35 }, { "gate", -70 },
+                                            { "cmpon", 1 }, { "cmpsus", 45 }, { "cmptone", 55 }, { "cmpblend", 60 },
+                                            { "revon", 1 }, { "revmode", 3 }, { "revdecay", 1.8f }, { "revmix", 16 }, { "out", 4 } } },
+            { "Batuhan Crunch",           { { "amp", 6 }, { "gain", 5.2f }, { "bass", 4.5f }, { "mid", 6.5f }, { "treble", 6 }, { "presence", 5.5f }, { "master", 6.5f }, { "sag", 55 },
+                                            { "cab", 7 }, { "mic", 0 }, { "micpos", 35 }, { "gate", -68 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 15 }, { "ptone", 55 }, { "plevel", 4 },
+                                            { "cmpon", 1 }, { "cmpsus", 30 }, { "cmptone", 55 }, { "cmpblend", 45 },
+                                            { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.2f }, { "revmix", 12 } } },
+            { "Batuhan Solo",             { { "amp", 6 }, { "gain", 6.5f }, { "bass", 4.5f }, { "mid", 7 }, { "treble", 6 }, { "presence", 6 }, { "master", 7 }, { "sag", 60 },
+                                            { "cab", 7 }, { "mic", 0 }, { "micpos", 30 }, { "gate", -62 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 30 }, { "ptone", 60 }, { "plevel", 3 },
+                                            { "geon", 1 }, { "gedrive", 45 }, { "getone", 55 }, { "gelevel", 3 },
+                                            { "dlyon", 1 }, { "dlymode", 2 }, { "dlyms", 420 }, { "dlyfb", 30 }, { "dlytone", 4500 }, { "dlymix", 20 },
+                                            { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.2f }, { "revmix", 10 }, { "out", 1.5f } } },
+            { "Batuhan Vibe",             { { "amp", 6 }, { "gain", 4.6f }, { "bass", 4.5f }, { "mid", 6 }, { "treble", 6 }, { "presence", 5.5f }, { "master", 6 }, { "sag", 55 },
+                                            { "cab", 7 }, { "mic", 0 }, { "micpos", 35 }, { "gate", -68 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 12 }, { "ptone", 50 }, { "plevel", 3 },
+                                            { "uvon", 1 }, { "uvmode", 0 }, { "uvspeed", 2.2f }, { "uvint", 65 },
+                                            { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.4f }, { "revmix", 14 }, { "out", 4 } } },
         };
         return list;
     }
@@ -138,6 +162,25 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetAmpAudioProcessor::cre
 
     flt ("out", "Output", Range (-24.0f, 12.0f, 0.1f), 0.0f, db);
     choice ("quality", "Quality", qualityNames, 1);
+
+    // ---- added in 1.4.0 (kept at the end so hosts and saved setups see the older parameters unchanged) ----
+    onOff ("cmpon", "Comp On", false);
+    flt ("cmpsus", "Comp Sustain", Range (0.0f, 100.0f, 0.1f), 40.0f, pct);
+    flt ("cmptone", "Comp Tone", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
+    flt ("cmpblend", "Comp Blend", Range (0.0f, 100.0f, 0.1f), 60.0f, pct);
+    flt ("cmplevel", "Comp Level", Range (-12.0f, 12.0f, 0.1f), 0.0f, db);
+    onOff ("geon", "Germanium OD On", false);
+    flt ("gedrive", "Germanium Drive", Range (0.0f, 100.0f, 0.1f), 45.0f, pct);
+    flt ("getone", "Germanium Tone", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
+    flt ("gelevel", "Germanium Level", Range (-24.0f, 12.0f, 0.1f), 0.0f, db);
+    onOff ("uvon", "Vibe On", false);
+    choice ("uvmode", "Vibe Mode", vibeModes, 0);
+    flt ("uvspeed", "Vibe Speed", velvet::logRange (0.4f, 10.0f), 2.0f, Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 2) + " Hz"; }));
+    flt ("uvint", "Vibe Intensity", Range (0.0f, 100.0f, 0.1f), 60.0f, pct);
+    onOff ("tron", "Tremolo On", false);
+    flt ("trspeed", "Tremolo Speed", velvet::logRange (1.0f, 14.0f), 5.0f, Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 2) + " Hz"; }));
+    flt ("trdepth", "Tremolo Depth", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
+    flt ("trshape", "Tremolo Shape", Range (0.0f, 100.0f, 0.1f), 0.0f, pct);
     return { params.begin(), params.end() };
 }
 
@@ -164,6 +207,7 @@ void VelvetAmpAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     delay.prepare (sr);
     chorus.prepare (sr);
     bassAmp.prepare (sr, maxBlock);
+    comp.prepare (sr); germ.prepare (sr, maxBlock); vibe.prepare (sr); trem.prepare (sr);
     for (auto& f : geq) f.reset();
     reverb.prepare (sr);
     tuner.prepare (sr);
@@ -196,7 +240,7 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     const int nIn = getTotalNumInputChannels(), nOut = getTotalNumOutputChannels();
     const bool pedalOn = getParam ("pedalon") > 0.5f;
     const int pedalType = (int) getParam ("pedal");           // 0 OD, 1 Dist, 2 Fuzz, 3 Capture
-    const int ampSrc = (int) getParam ("amp");                // 0..3 Velvet guitar amps, 4 BassPick, 5 Capture
+    const int ampSrc = (int) getParam ("amp");                // 0..3 Velvet guitar amps, 4 BassPick, 5 Capture, 6 Tweed 50
     const bool velvetPedal = pedalOn && pedalType <= 2, capPedal = pedalOn && pedalType == 3;
     const bool capAmp = ampSrc == kCapture, bassPick = ampSrc == kBassPick;
 
@@ -214,7 +258,7 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         pedE.setParams (dp);
         dv::Params ap;
         ap.inputDb = 0.0f; ap.tightHz = 20.0f; ap.gateOn = false; ap.mix = 1.0f; ap.outDb = 0.0f; ap.pedal = 0;
-        ap.ampOn = true; ap.amp = juce::jmin (ampSrc, 3);
+        ap.ampOn = true; ap.amp = ampSrc == kTweed ? 4 : juce::jmin (ampSrc, 3);
         bp::Params bpp;
         bpp.voice = (int) getParam ("bpvoice"); bpp.midFreq = (int) getParam ("bpmidf"); bpp.blend = getParam ("bpblend") / 100.0f;
         bpp.gain = getParam ("gain"); bpp.bass = getParam ("bass"); bpp.mid = getParam ("mid"); bpp.treble = getParam ("treble");
@@ -241,6 +285,12 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             geq[(size_t) b].set (b == 0 ? dv::SVF::LowShelf : (b == 6 ? dv::SVF::HighShelf : dv::SVF::Bell), hz[b], 1.4f, getParam (ids[b]), fsF);
     }
     const float eqLevel = juce::Decibels::decibelsToGain (getParam ("eqlevel"));
+    // compressor, germanium overdrive, vibe, tremolo
+    const bool cmpOn = getParam ("cmpon") > 0.5f, geOn = getParam ("geon") > 0.5f, uvOn = getParam ("uvon") > 0.5f, trOn = getParam ("tron") > 0.5f;
+    comp.setParams ({ getParam ("cmpsus") / 100.0f, getParam ("cmptone") / 100.0f, getParam ("cmpblend") / 100.0f, getParam ("cmplevel") });
+    germ.setParams ({ getParam ("gedrive") / 100.0f, getParam ("getone") / 100.0f, getParam ("gelevel") });
+    vibe.setParams ({ (int) getParam ("uvmode"), getParam ("uvspeed"), getParam ("uvint") / 100.0f });
+    trem.setParams ({ getParam ("trspeed"), getParam ("trdepth") / 100.0f, getParam ("trshape") / 100.0f });
 
     // chorus / delay / reverb
     const bool choOn = getParam ("choon") > 0.5f;
@@ -300,6 +350,8 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             gateGains[(size_t) i] = gateGain;
         }
         juce::AudioBuffer<float> sub (mono.getArrayOfWritePointers(), 1, 0, m);
+        // ---- compressor (first on the board) ----
+        comp.process (x, m, cmpOn);
         // ---- pedal 1: drive (Velvet or capture) ----
         if (velvetPedal) pedE.process (sub);
         else if (capPedal)
@@ -307,6 +359,9 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             for (int i = 0; i < m; ++i) x[i] *= pedIn;
             if (pedalNam.process (x, m)) for (int i = 0; i < m; ++i) x[i] *= pedOut;
         }
+        // ---- germanium overdrive, then the vibe ----
+        germ.process (x, m, geOn);
+        vibe.process (x, m, uvOn);
         // ---- pedal 2: graphic EQ ----
         if (eqOn)
             for (int i = 0; i < m; ++i)
@@ -353,6 +408,7 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             }
             if (chorusFade <= 0.0f) chorus.reset();
         }
+        trem.process (L, R, m, trOn);
         delay.process (L, R, m, dl::BlockInfo {});
         if (revOn)
         {
@@ -412,7 +468,7 @@ void VelvetAmpAudioProcessor::updateCab (bool force)
             cab.loadImpulseResponse (userIR, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::yes, 0, juce::dsp::Convolution::Normalise::yes);
     }
     else
-        cab.loadImpulseResponse (dv::designCab (c, mic, pos, dist, sr), sr, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
+        cab.loadImpulseResponse (dv::designCab (c == kTweedCab ? 6 : c, mic, pos, dist, sr), sr, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
     cabReady.store (true);
 }
 
@@ -422,9 +478,8 @@ void VelvetAmpAudioProcessor::timerCallback()
     const int amp = (int) getParam ("amp"), c = (int) getParam ("cab");
     if (lastAmpSeen >= 0 && amp != lastAmpSeen)
     {
-        const bool bassCab = c == 4 || c == 5;
-        if (amp == kBassPick && c < 4) setParam ("cab", 4.0f);
-        else if (amp != kBassPick && lastAmpSeen == kBassPick && bassCab) setParam ("cab", 2.0f);
+        if (amp == kBassPick && ! isBassCab (c) && c != kUserCab) setParam ("cab", 4.0f);
+        else if (amp != kBassPick && lastAmpSeen == kBassPick && isBassCab (c)) setParam ("cab", amp == kTweed ? (float) kTweedCab : 2.0f);
     }
     lastAmpSeen = amp;
     updateCab (false);

@@ -112,7 +112,14 @@ public:
     // the editor gives the dialog a place in the window
     std::function<void (const juce::String& suggested)> showSaveDialog;
 
-    explicit SetupBar (VelvetAmpAudioProcessor& p) : proc (p) { setMouseCursor (juce::MouseCursor::PointingHandCursor); startTimerHz (15); }
+    explicit SetupBar (VelvetAmpAudioProcessor& p) : proc (p)
+    {
+        setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        startTimerHz (15);
+        // setups made before 1.3.0 (standalone app) show up in MY SETUPS without any extra step
+        if (const int n = proc.importOldSetups (false); n > 0)
+            flash (juce::String (n) + (n == 1 ? " old setup added to MY SETUPS" : " old setups added to MY SETUPS"));
+    }
     ~SetupBar() override { stopTimer(); }
 
     void save (const juce::String& name)
@@ -205,6 +212,8 @@ private:
         menu.addItem (idLoadFile, "Load Setup File...");
         if (VelvetAmpAudioProcessor::hasStandaloneSetup())
             menu.addItem (idImport, "Load Last Standalone Setup");
+        if (VelvetAmpAudioProcessor::hasStandaloneSetup())
+            menu.addItem (idRescan, "Find Old Setups");
         menu.addItem (idFolder, "Open Setups Folder");
         menu.addSeparator();
         menu.addSectionHeader ("FACTORY PRESETS");
@@ -220,6 +229,11 @@ private:
             else if (res == idSave)         { if (self.showSaveDialog) self.showSaveDialog (self.proc.getUserSetupName()); }
             else if (res == idLoadFile)     self.chooseFile();
             else if (res == idImport)       self.flash (self.proc.importStandaloneSetup() ? "Loaded - use Save Setup to keep it" : "No standalone setup found");
+            else if (res == idRescan)
+            {
+                const int n = self.proc.importOldSetups (true);
+                self.flash (n > 0 ? juce::String (n) + " old setup(s) added to MY SETUPS" : "No new old setups found");
+            }
             else if (res == idFolder)       { va::UserSetups::dir().createDirectory(); va::UserSetups::dir().startAsProcess(); }
             self.repaint();
         });
