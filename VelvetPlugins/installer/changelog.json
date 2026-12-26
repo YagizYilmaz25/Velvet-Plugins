@@ -1,6 +1,8 @@
 {
  "_doc": "Yenilikler: her ürün için güncel sürümün kısa notu (Türkçe, 1-3 cümle). Her grup YALNIZ kendi id satırını yazar. Velvet Hub kartın menüsünde gösterir.",
  "notes": {
-  "hub": "Velvet Hub 1.5.0: kopan indirme kaldığı yerden devam eder, müzik programı açıksa uyarır (kendisi kapatmaz), arama kutusu (eski adla da bulur), her ürün için Yenilikler, Kullanım kılavuzu düğmesi, daha anlaşılır hata mesajları. Yeni adlar ve yeni ürünler artık Hub güncellemesi gerekmeden görünür."
+  "hub": "Velvet Hub 1.5.0: kopan indirme kaldığı yerden devam eder, müzik programı açıksa uyarır (kendisi kapatmaz), arama kutusu (eski adla da bulur), her ürün için Yenilikler, Kullanım kılavuzu düğmesi, daha anlaşılır hata mesajları. Yeni adlar ve yeni ürünler artık Hub güncellemesi gerekmeden görünür.",
+  "bass808": "Velvet Magma 2.0.0 (eski adı Velvet 808): yeni dalga biçimleri ve harmonikler (telefon hoparlöründe de duyulur), lineer / üstel / S eğrili glide, sub temiz kalırken üstü distorsiyona giren mod, glue kompresör, stereo genişlik (sub mono kalır), tavanlı clipper. Aliasing ve tık sorunları giderildi, 36 yeni hazır ses (toplam 50).",
+  "layer": "Velvet Hale 3.0.0 (eski adı Velvet Layer): formant korumalı perde kaydırma (oktav yukarı sincap sesi gibi olmaz), atak koruma, doğal double, kalite modları (düşük gecikme / normal / ped), mono bas, yeni wow/flutter. Blok boyuna bağlı ses farkı ve aşırı tepe sorunları giderildi, 21 yeni hazır ses (toplam 33)."
  }
 }
