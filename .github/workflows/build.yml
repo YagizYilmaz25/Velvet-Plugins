@@ -7,6 +7,14 @@ on:
 permissions:
   contents: write
 
+# Only the trunk (add-velvet-piano) publishes a release. Pushes to any other branch only build
+# (a CI check), so parallel work on branches can never publish by accident.
+# Trunk runs never overlap: a new trunk run waits for the one in progress (GitHub keeps only the
+# newest waiting run; that is fine, because the newest trunk commit contains every older one).
+concurrency:
+  group: ${{ github.ref == 'refs/heads/add-velvet-piano' && 'velvet-trunk-release' || format('velvet-ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/add-velvet-piano' }}
+
 env:
   # fine-grained token with Contents: read/write on the PUBLIC repo YagizYilmaz25/Velvet-Audio
   RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
@@ -75,10 +83,10 @@ jobs:
             VelvetPlugins/build/VelvetAmp/VelvetAmp_artefacts/Release/
 
 
-  # macOS minutes cost 10x on a private repo, so the Mac build runs only when asked:
-  # put [mac] in the commit message, or start the workflow by hand (Actions > Run workflow).
+  # Every trunk release builds macOS too (the repo is public, so Mac minutes are free).
+  # On other branches the Mac build runs only with [mac] in the commit message or by hand.
   mac:
-    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[mac]') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/add-velvet-piano' || contains(github.event.head_commit.message, '[mac]') }}
     runs-on: macos-15
     defaults:
       run:
@@ -110,9 +118,40 @@ jobs:
           name: dist-mac
           path: VelvetPlugins/dist-mac/*.pkg
 
+  # pluginval on every Windows VST3 (does not block the release yet; read its log and fix what it finds)
+  validate:
+    needs: [windows]
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Velvet-Plugins-VST3
+          path: vst3
+      - name: Get pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
+          Expand-Archive pv.zip -DestinationPath pv
+      - name: Validate every plugin (strictness 5)
+        shell: pwsh
+        run: |
+          $fail = @()
+          Get-ChildItem vst3 -Recurse -Directory -Filter *.vst3 | ForEach-Object {
+            Write-Host "=== $($_.Name)"
+            & pv\pluginval.exe --strictness-level 5 --validate-in-process --skip-gui-tests --timeout-ms 300000 --output-dir logs --validate "$($_.FullName)"
+            if ($LASTEXITCODE -ne 0) { $fail += $_.Name }
+          }
+          if ($fail.Count -gt 0) { Write-Host "pluginval FAILED: $($fail -join ', ')"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pluginval-logs
+          path: logs/
+
   release:
     needs: [windows, mac]
-    if: ${{ always() && needs.windows.result == 'success' && (needs.mac.result == 'success' || needs.mac.result == 'skipped') }}
+    if: ${{ always() && github.ref == 'refs/heads/add-velvet-piano' && needs.windows.result == 'success' && (needs.mac.result == 'success' || needs.mac.result == 'skipped') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -131,29 +170,31 @@ jobs:
           ls -la dist
           python3 installer/make_manifest.py "v1.0.${{ github.run_number }}" dist
 
-      - name: Publish as a GitHub Release (easy download link)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Velvet Plugins 1.0.${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          body: "Windows: Velvet-Hub-Setup.exe. Mac: Velvet-Hub-mac.pkg. Hepsi tek dosyada: Velvet Plugins Setup.exe / Velvet-Audio-Tumu-mac.pkg."
-          files: |
-            VelvetPlugins/dist/*.exe
-            VelvetPlugins/dist/*.pkg
-            VelvetPlugins/dist/manifest.json
-
+      # The public repo first: it is what Velvet Hub reads. Retries cover GitHub's occasional
+      # 403 / 5xx on release creation (runs 35, 38, 39 failed on that).
       - name: Publish to the public download repo (what Velvet Hub reads)
         if: ${{ env.RELEASES_TOKEN != '' }}
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: YagizYilmaz25/Velvet-Audio
-          token: ${{ secrets.RELEASES_TOKEN }}
-          tag_name: v1.0.${{ github.run_number }}
-          name: Velvet Audio 1.0.${{ github.run_number }}
-          make_latest: true
-          body: "Velvet Audio - ucretsiz. Windows: Velvet-Hub-Setup.exe indir. Mac: Velvet-Hub-mac.pkg indir (ilk acilista sag tik > Ac). Eklentileri Velvet Hub'dan kur."
-          files: |
-            VelvetPlugins/dist/*.exe
-            VelvetPlugins/dist/*.pkg
-            VelvetPlugins/dist/manifest.json
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          installer/publish_release.sh YagizYilmaz25/Velvet-Audio "v1.0.${{ github.run_number }}" \
+            "Velvet Audio 1.0.${{ github.run_number }}" \
+            "Velvet Audio - ücretsiz. Windows: Velvet-Hub-Setup.exe indir. Mac: Velvet-Hub-mac.pkg indir (ilk açılışta sağ tık > Aç). Eklentileri Velvet Hub'dan kur. Kullanım kılavuzu: Velvet Hub > Kılavuz." \
+            dist latest
+
+      - name: Also publish in this repo (archive copy)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          installer/publish_release.sh "$GITHUB_REPOSITORY" "v1.0.${{ github.run_number }}" \
+            "Velvet Plugins 1.0.${{ github.run_number }}" \
+            "Windows: Velvet-Hub-Setup.exe. Mac: Velvet-Hub-mac.pkg. Hepsi tek dosyada: Velvet Plugins Setup.exe / Velvet-Audio-Tumu-mac.pkg." \
+            dist latest
+
+      - name: Check the public manifest Velvet Hub will read
+        if: ${{ env.RELEASES_TOKEN != '' }}
+        run: |
+          sleep 20
+          python3 installer/check_manifest.py https://github.com/YagizYilmaz25/Velvet-Audio/releases/latest/download/manifest.json "v1.0.${{ github.run_number }}"
