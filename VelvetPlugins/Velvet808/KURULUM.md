@@ -1,38 +1,29 @@
-# Velvet 808 – 808 bas synth'i
+# Velvet Magma (eski adı: Velvet 808) – 808 bas
 
-Rap, trap ve drill için 808 bas: tek ses (mono), kayan notalar (glide / slide), başta pitch "punch"ı, click,
-beş tip distortion ve distortion'dan sonra bile kaybolmayan sub. 14 hazır ses var.
+Rap, trap, drill, phonk ve pop için 808 bas: tek ses (mono), kayan notalar (glide / slide), iki aşamalı perde vuruşu,
+telefon hoparlöründe de duyulan harmonikler, yedi tip aliasing'siz distortion, temiz ve mono kalan sub, glue kompresör
+ve tavanlı clipper. 50 hazır ses var (1.x'in 14 sesi aynı sırada ve aynı seste).
 
 ## Kurulum
-Velvet Hub → **Velvet 808** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**,
-sonra Channel Rack'e **Velvet 808**'i ekle ve piano roll'da çal.
+Velvet Hub → **Velvet Magma** → Kur. Dosya adı değişmedi (`Velvet 808.vst3`), bu yüzden eski FL Studio projelerin
+aynı eklentiyi ve aynı ayarları açar. FL Studio'da **Options → Manage plugins → Find installed plugins**,
+sonra Channel Rack'e **Velvet Magma**'yı ekle ve piano roll'da çal.
 
 ## Slide (glide) nasıl yapılır
 - **GLIDE: Legato** (varsayılan): bir nota çalarken ikinci notaya basarsan ses kayarak oraya gider ve yeniden vurmaz.
   FL Studio piano roll'da iki notayı biraz **üst üste bindir**: ikinci nota kayar. Ayrı duran notalar normal vurur.
-- **Always**: önceki nota hâlâ çınlıyorsa her yeni nota oradan kayarak başlar.
-- **Off**: kayma yok.
-- **GLIDE** düğmesi kaymanın süresidir (ms). **BEND RANGE**: pitch bend tekerleğinin aralığı (varsayılan 12 yarım ses).
+- **Always**: önceki nota hâlâ çınlıyorsa her yeni nota oradan kayarak başlar. **Off**: kayma yok.
+- **GLIDE** düğmesi kaymanın süresidir. İkinci sayfada **GLIDE CURVE** (Linear / Exp / S-Curve) kaymanın biçimini,
+  **GLIDE TIMING** (Time / Rate) süreyi kayış başına mı, oktav başına mı sayacağını seçer.
 
-## Kontroller
-- **TUNE / FINE**: akort (yarım ses / cent).
-- **PUNCH / PUNCH TIME**: nota tizden başlayıp asıl perdesine düşer; 808'in vuruşu buradan gelir. Çok yüksek PUNCH kick davulu gibi çalar.
-- **CLICK**: notanın başına kısa bir tık ekler, küçük hoparlörde 808'in duyulmasına yardım eder.
-- **TAIL DROP**: nota sönerken perdesi yavaşça aşağı iner.
-- **ATTACK / DECAY / SUSTAIN / RELEASE**: ses zarfı. SUSTAIN 0 ise klasik 808 gibi kendi kendine söner (DECAY süresi);
-  SUSTAIN yüksekse tuşa bastığın sürece çalar.
-- **DRIVE TYPE**: Soft (yumuşak), Tape (bant, sıcak), Hard (sert clip), Fold (parlak, agresif), Tube (lamba). Renkler de buna göre değişir.
-- **DRIVE**: distortion miktarı. Ses seviyesi otomatik dengelenir, çevirince patlamaz.
-- **TONE**: distortion'dan sonraki tizleri kısar. **SUB**: temiz sinüs alt bas ekler, distortion'da bile 808'in gövdesi kalır.
-- **VELOCITY**: vuruş gücünün sese etkisi. **OUTPUT**: çıkış seviyesi.
-- Sustain pedalı (CC64) ve pitch bend desteklenir. Ekrandaki klavyeyle de çalabilirsin.
+## İki sayfa
+- **MAIN**: gövde (tune, punch, click, tail drop), zarf ve glide, distortion ve çıkış.
+- **SHAPE & MIX**: dalga formu, harmonikler, oktav katmanı, ikinci perde inişi (sigh), velocity bağlantıları,
+  Keep Sub Clean (altı temiz kalan distortion), stereo genişlik (yalnız tizlerde), glue, clipper, tavan ve low cut.
 
-Ekranda distortion eğrisi, dalga şekli, perdenin zaman içindeki yolu (glide ve punch görünür) ve çalan nota görünür.
-
-## Hazır sesler
-Init 808, Trap Slide, Long Trap 808, Drill Slide, Hard Clipped 808, Rage Distorted 808, Clean Sub, Classic 808 Short,
-Boom Bap 808, Punchy Kick 808, Phonk 808, Tape 808, 808 Tail Drop, Detroit 808.
+Her düğmenin üstüne fareyi getirince kısa bir Türkçe açıklama çıkar. Ayrıntılı kılavuz: Velvet kılavuzunda **Velvet Magma** bölümü.
 
 ## Notlar
-- 808'i şarkının tonuna akort et: kick ile çakışıyorsa TUNE ya da nota ile oyna.
-- Distortion 4 kat oversampling ile çalışır; gecikme çok küçüktür ve FL Studio'ya bildirilir.
+- 808'i şarkının tonuna akort et; ekrandaki nota ve Hz göstergesi yardımcı olur.
+- Distortion 4 kat doğrusal fazlı oversampling ve ADAA ile çalışır; gecikme 38 örnektir ve FL Studio'ya bildirilir.
+- Çıkışta tavanlı bir clipper var: OUTPUT'u ne kadar açarsan aç, ses CEILING'i (varsayılan -0.3 dB) geçmez.
