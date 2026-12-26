@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetSampler VERSION 1.1.0)
+project(VelvetSampler VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -28,6 +28,7 @@ juce_add_plugin(VelvetSampler
     PLUGIN_CODE               Vsm1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Sampler"
+    PLUGIN_NAME               "Velvet Kolaj"
     BUNDLE_ID                 com.velvetaudio.velvetsampler
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Sampler – waveform editor, keyboard and envelope views
+// Velvet Kolaj (formerly Velvet Sampler) – waveform editor, keyboard and envelope views
 
 #include "PluginProcessor.h"
 #include "UI.h"
@@ -96,6 +96,18 @@ public:
                 g.fillRoundedRectangle (tag, 3.0f);
                 g.setColour (lit ? panelDark : juce::Colours::white.withAlpha (0.8f));
                 g.drawText (juce::String (i + 1), tag, juce::Justification::centred);
+                // per-slice settings (right-click a slice to change them)
+                auto& eng = proc.getEngine();
+                juce::String extra;
+                const float sst = eng.sliceSemis[(size_t) i].load(), gd = eng.sliceGainDb[(size_t) i].load();
+                if (std::abs (sst) > 0.01f) extra << (sst > 0 ? "+" : "") << juce::String (juce::roundToInt (sst)) << "st ";
+                if (std::abs (gd) > 0.01f) extra << (gd > 0 ? "+" : "") << juce::String (gd, 0) << "dB ";
+                if (eng.sliceRev[(size_t) i].load()) extra << "REV";
+                if (extra.isNotEmpty())
+                {
+                    g.setColour (accentB.withAlpha (0.85f));
+                    g.drawText (extra.trim(), juce::Rectangle<float> (x + 3.0f, r.getY() + 16.0f, 80.0f, 12.0f), juce::Justification::centredLeft);
+                }
             }
         }
 
@@ -128,6 +140,7 @@ public:
         const double secs = s->numFrames / s->sampleRate;
         juce::String info = juce::String (secs, 2) + " s  |  " + juce::String (s->sampleRate / 1000.0, 1) + " kHz  |  " + (s->numChannels > 1 ? "stereo" : "mono");
         if (s->detectedHz > 0) info << "  |  pitch " << juce::MidiMessage::getMidiNoteName (juce::roundToInt (69 + 12 * std::log2 (s->detectedHz / 440.0)), true, true, 4);
+        if (s->detectedBpm > 0) info << "  |  " << juce::String (s->detectedBpm, 1) << " BPM";
         g.drawText (info, juce::Rectangle<float> (b.getRight() - 420.0f, b.getY() + 6.0f, 404.0f, 16.0f), juce::Justification::centredRight);
     }
 
@@ -143,6 +156,7 @@ public:
 
     void mouseDown (const juce::MouseEvent& e) override
     {
+        if (e.mods.isPopupMenu() && proc.getSample() != nullptr && (int) proc.getParam ("mode") == 1) { sliceMenu (e.position.x); return; }
         drag = hitMarker (e.position.x);
         if (drag >= 0) { if (auto* p = param (drag)) p->beginChangeGesture(); }
         else if (proc.getSample() == nullptr && onLoadRequest) onLoadRequest();
@@ -176,6 +190,43 @@ public:
     }
 
 private:
+    // right-click on a slice: its own tune, level and direction
+    void sliceMenu (float x)
+    {
+        auto s = proc.getSample();
+        auto& eng = proc.getEngine();
+        const int count = eng.sliceCount.load();
+        const float pos = (x - plot().getX()) / plot().getWidth() * (float) s->numFrames;
+        int slice = -1;
+        for (int i = 0; i < count; ++i)
+            if (pos >= (float) eng.slicePos[(size_t) i].load() && pos < (float) eng.slicePos[(size_t) i + 1].load()) slice = i;
+        if (slice < 0) return;
+        const float st = eng.sliceSemis[(size_t) slice].load(), gd = eng.sliceGainDb[(size_t) slice].load();
+        const bool rv = eng.sliceRev[(size_t) slice].load();
+        juce::PopupMenu m, tune, gain;
+        for (int t = 12; t >= -12; --t) tune.addItem (1000 + t + 100, (t > 0 ? "+" : "") + juce::String (t) + " st", true, juce::roundToInt (st) == t);
+        for (int d : { 6, 3, 0, -3, -6, -9, -12, -18, -24 }) gain.addItem (2000 + d + 100, (d > 0 ? "+" : "") + juce::String (d) + " dB", true, juce::roundToInt (gd) == d);
+        m.addSectionHeader ("SLICE " + juce::String (slice + 1) + "  (key " + juce::MidiMessage::getMidiNoteName (60 + slice, true, true, 4) + ")");
+        m.addSubMenu ("Tune", tune);
+        m.addSubMenu ("Level", gain);
+        m.addItem (3, "Reverse", true, rv);
+        m.addSeparator();
+        m.addItem (4, "Reset this slice");
+        m.addItem (5, "Reset all slices");
+        juce::Component::SafePointer<WaveView> safe (this);
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withMousePosition(), [safe, slice, st, gd, rv] (int res)
+        {
+            if (safe == nullptr || res == 0) return;
+            auto& pr = safe->proc;
+            if (res >= 2000)      pr.setSliceSetting (slice, st, (float) (res - 2100), rv);
+            else if (res >= 1000) pr.setSliceSetting (slice, (float) (res - 1100), gd, rv);
+            else if (res == 3)    pr.setSliceSetting (slice, st, gd, ! rv);
+            else if (res == 4)    pr.setSliceSetting (slice, 0.0f, 0.0f, false);
+            else if (res == 5)    for (int i = 0; i < smp::kMaxSlices; ++i) pr.setSliceSetting (i, 0.0f, 0.0f, false);
+            safe->repaint();
+        });
+    }
+
     juce::Rectangle<float> plot() const { return getLocalBounds().toFloat().reduced (16.0f, 28.0f).withTrimmedTop (-4.0f); }
     float xOf (float n) const { const auto r = plot(); return r.getX() + n * r.getWidth(); }
 
@@ -413,6 +464,45 @@ public:
         g.setColour (on ? panelDark : juce::Colours::white.withAlpha (0.85f));
         g.drawText (getButtonText(), b, juce::Justification::centred);
     }
+};
+
+//==============================================================================
+// Drag the slices out as a MIDI clip (one note per slice, at the slice's own time, at the sample's BPM).
+class MidiDragButton : public PillButton
+{
+public:
+    explicit MidiDragButton (VelvetSamplerAudioProcessor& p) : PillButton ("DRAG MIDI"), proc (p) {}
+    void mouseDrag (const juce::MouseEvent& e) override
+    {
+        if (dragging || e.getDistanceFromDragStart() < 6) return;
+        auto s = proc.getSample();
+        auto& eng = proc.getEngine();
+        const int count = eng.sliceCount.load();
+        if (s == nullptr || count < 1) return;
+        dragging = true;
+        const double bpm = juce::jlimit (40.0, 240.0, (double) proc.getParam ("srcbpm"));
+        const int ppq = 960;
+        juce::MidiMessageSequence seq;
+        seq.addEvent (juce::MidiMessage::tempoMetaEvent ((int) std::round (60000000.0 / bpm)), 0);
+        const double t0 = eng.slicePos[0].load() / s->sampleRate;
+        for (int i = 0; i < count && 60 + i < 128; ++i)
+        {
+            const double a = eng.slicePos[(size_t) i].load() / s->sampleRate - t0, b = eng.slicePos[(size_t) i + 1].load() / s->sampleRate - t0;
+            const double ta = a * bpm / 60.0 * ppq, tb = juce::jmax (ta + 1.0, b * bpm / 60.0 * ppq - 1.0);
+            seq.addEvent (juce::MidiMessage::noteOn (1, 60 + i, (juce::uint8) 100), ta);
+            seq.addEvent (juce::MidiMessage::noteOff (1, 60 + i), tb);
+        }
+        seq.updateMatchedPairs();
+        juce::MidiFile mf; mf.setTicksPerQuarterNote (ppq); mf.addTrack (seq);
+        auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Velvet Kolaj " + juce::File::createLegalFileName (s->name) + " slices.mid");
+        f.deleteFile();
+        if (auto os = f.createOutputStream()) { mf.writeTo (*os); os->flush(); }
+        juce::DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this, [this] { dragging = false; });
+    }
+    void mouseUp (const juce::MouseEvent& e) override { dragging = false; PillButton::mouseUp (e); }
+private:
+    VelvetSamplerAudioProcessor& proc;
+    bool dragging = false;
 };
 
 } // namespace smv

@@ -12,9 +12,43 @@ const juce::StringArray VelvetSamplerAudioProcessor::filterNames   { "Off", "LP1
 const juce::StringArray VelvetSamplerAudioProcessor::lfoShapeNames { "Sine", "Tri", "Saw", "Square", "S&H" };
 const juce::StringArray VelvetSamplerAudioProcessor::lfoDestNames  { "Pitch", "Cutoff", "Volume", "Pan" };
 const juce::StringArray VelvetSamplerAudioProcessor::sliceNames    { "Auto", "4", "8", "16", "32" };
+const juce::StringArray VelvetSamplerAudioProcessor::warpNames     { "Off", "Repitch", "Stretch" };
+const juce::StringArray VelvetSamplerAudioProcessor::stretchNames  { "Drums", "Balanced", "Smooth" };
+const juce::StringArray VelvetSamplerAudioProcessor::characterNames { "Clean", "Vintage 12-Bit", "Vintage 8-Bit", "Tape" };
 
 namespace
 {
+    // Factory sounds change only the "playing" side (envelopes, filter, LFO, character, tempo sync...),
+    // never the sample itself, its root, start/end, loop points or slices.
+    const std::vector<velvet::FactoryPreset>& presets()
+    {
+        static const std::vector<velvet::FactoryPreset> list {
+            { "Init", {} },
+            { "Lo-Fi Chop",            { { "character", 1 }, { "drive", 20 }, { "ftype", 1 }, { "cutoff", 9000 }, { "gain", -1.5f } } },
+            { "Vintage 12-Bit Drums",  { { "character", 1 }, { "drive", 30 }, { "velamp", 40 }, { "gain", -2.0f } } },
+            { "Crunchy 8-Bit",         { { "character", 2 }, { "drive", 45 }, { "gain", -2.2f } } },
+            { "Tape Warmth",           { { "character", 3 }, { "drive", 25 }, { "ftype", 1 }, { "cutoff", 14000 }, { "gain", -1.0f } } },
+            { "Soft Pad",              { { "attack", 0.8f }, { "release", 2.5f }, { "ftype", 2 }, { "cutoff", 3500 }, { "lfodest", 1 }, { "lfoamt", 15 }, { "lforate", 0.3f }, { "gain", 2.0f } } },
+            { "Plucked Keys",          { { "decay", 0.6f }, { "sustain", 30 }, { "release", 0.4f }, { "ftype", 1 }, { "cutoff", 2500 }, { "fenv", 50 }, { "fdecay", 0.4f }, { "gain", 6.5f } } },
+            { "Vocal Chop",            { { "attack", 0.005f }, { "release", 0.12f }, { "ftype", 4 }, { "cutoff", 250 }, { "choke", 1 }, { "gain", 1.5f } } },
+            { "Mono Bass Glide",       { { "voice", 1 }, { "glide", 80 }, { "ftype", 2 }, { "cutoff", 900 }, { "reso", 30 }, { "velamp", 30 }, { "gain", 1.5f } } },
+            { "Wobble Filter",         { { "ftype", 2 }, { "cutoff", 800 }, { "reso", 50 }, { "lfodest", 1 }, { "lfoamt", 60 }, { "lforate", 4 }, { "gain", 3.0f } } },
+            { "Tremolo Gate",          { { "lfodest", 2 }, { "lfoamt", 80 }, { "lfoshape", 3 }, { "lforate", 8 }, { "gain", 2.0f } } },
+            { "Warped Loop",           { { "warp", 2 }, { "stretchmode", 0 } } },
+            { "Turntable Loop",        { { "warp", 1 } } },
+            { "Reverse Swell",         { { "reverse", 1 }, { "attack", 0.3f }, { "release", 0.6f } } },
+            { "Velocity Dynamic Hits", { { "velamp", 100 }, { "velstart", 40 }, { "fvel", 50 }, { "ftype", 1 }, { "cutoff", 6000 } } },
+            { "Choked Slices",         { { "choke", 1 }, { "release", 0.05f } } },
+        };
+        return list;
+    }
+    bool isSampleParam (const juce::String& id)
+    {
+        for (auto* k : { "mode", "root", "start", "end", "loop", "loopstart", "loopend", "xfade", "srcbpm", "slices", "sens" })
+            if (id == k) return true;
+        return false;
+    }
+
     juce::String noteName (int n) { return juce::MidiMessage::getMidiNoteName (n, true, true, 4); }
     juce::String secText (float s) { return s < 1.0f ? juce::String (juce::roundToInt (s * 1000.0f)) + " ms" : juce::String (s, 2) + " s"; }
 }
@@ -90,6 +124,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetSamplerAudioProcessor:
     add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "sens", 1 }, "Slice Sensitivity", Range (0.0f, 100.0f, 0.1f), 50.0f, pct));
     add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "gain", 1 }, "Gain", Range (-36.0f, 12.0f, 0.1f), 0.0f,
             Attr().withStringFromValueFunction ([] (float v, int) { return (v > 0 ? "+" : "") + juce::String (v, 1) + " dB"; })));
+    // 2.0 (appended so older projects keep their parameter order)
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "warp", 1 }, "Tempo Sync", warpNames, 0));
+    add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "srcbpm", 1 }, "Sample BPM", Range (40.0f, 240.0f, 0.01f), 120.0f,
+            Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 2) + " BPM"; })));
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "stretchmode", 1 }, "Stretch Mode", stretchNames, 1));
+    add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "choke", 1 }, "Choke", false));
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "character", 1 }, "Character", characterNames, 0));
+    add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "drive", 1 }, "Drive", Range (0.0f, 100.0f, 0.1f), 0.0f, pct));
+    add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "velstart", 1 }, "Velocity Start", Range (0.0f, 100.0f, 0.1f), 0.0f, pct));
     return { params.begin(), params.end() };
 }
 
@@ -141,6 +184,14 @@ smp::Params VelvetSamplerAudioProcessor::readParams() const
     p.lfoDest = (int) getParam ("lfodest");
     p.lfoAmt = getParam ("lfoamt") / 100.0f;
     p.gainDb = getParam ("gain");
+    p.warp = juce::jlimit (0, 2, (int) getParam ("warp"));
+    p.srcBpm = getParam ("srcbpm");
+    p.hostBpm = (float) hostBpm;
+    p.stretchMode = juce::jlimit (0, 2, (int) getParam ("stretchmode"));
+    p.choke = getParam ("choke") > 0.5f;
+    p.character = juce::jlimit (0, 3, (int) getParam ("character"));
+    p.drive = getParam ("drive") / 100.0f;
+    p.velStart = getParam ("velstart") / 100.0f;
     return p;
 }
 
@@ -150,19 +201,26 @@ bool VelvetSamplerAudioProcessor::isSupportedFile (const juce::String& path) con
     return formats.findFormatForFileExtension (juce::File (path).getFileExtension()) != nullptr;
 }
 
-bool VelvetSamplerAudioProcessor::loadFile (const juce::File& f, juce::String* error)
+bool VelvetSamplerAudioProcessor::loadFile (const juce::File& f, juce::String* error, bool fromUser)
 {
     auto fail = [&] (const juce::String& msg) { lastError = msg; if (error) *error = msg; return false; };
     if (! f.existsAsFile()) return fail ("File not found: " + f.getFileName());
     std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (f));
     if (reader == nullptr) return fail ("Unsupported file: " + f.getFileName());
-    const auto maxFrames = (juce::int64) (reader->sampleRate * 600.0);   // 10 minutes
-    const int n = (int) juce::jmin (reader->lengthInSamples, maxFrames);
-    if (n < 16) return fail ("File is empty: " + f.getFileName());
+    if (! installFromReader (*reader, f.getFileNameWithoutExtension(), f.getFullPathName(), fromUser))
+        return fail ("File is empty: " + f.getFileName());
+    return true;
+}
 
-    juce::AudioBuffer<float> buf ((int) juce::jlimit (1u, 2u, reader->numChannels), n);
-    reader->read (&buf, 0, n, 0, true, buf.getNumChannels() > 1);
-    auto s = smp::analysis::makeSample (buf, reader->sampleRate, f.getFileNameWithoutExtension(), f.getFullPathName());
+bool VelvetSamplerAudioProcessor::installFromReader (juce::AudioFormatReader& reader, const juce::String& name, const juce::String& path, bool fromUser)
+{
+    const auto maxFrames = (juce::int64) (reader.sampleRate * 600.0);   // 10 minutes
+    const int n = (int) juce::jmin (reader.lengthInSamples, maxFrames);
+    if (n < 16) return false;
+
+    juce::AudioBuffer<float> buf ((int) juce::jlimit (1u, 2u, reader.numChannels), n);
+    reader.read (&buf, 0, n, 0, true, buf.getNumChannels() > 1);
+    auto s = smp::analysis::makeSample (buf, reader.sampleRate, name, path);
 
     if (currentSample != nullptr) retired.push_back (currentSample);
     currentSample = s;
@@ -171,11 +229,41 @@ bool VelvetSamplerAudioProcessor::loadFile (const juce::File& f, juce::String* e
         pendingForAudio = s;
         hasPending.store (true);
     }
-    apvts.state.setProperty ("samplePath", f.getFullPathName(), nullptr);
+    apvts.state.setProperty ("samplePath", path, nullptr);
     lastError.clear();
     sampleVersion.fetch_add (1);
+    if (fromUser)
+    {
+        // a new sample starts with neutral slice settings and, for loops, its own tempo
+        for (int i = 0; i < smp::kMaxSlices; ++i) setSliceSetting (i, 0.0f, 0.0f, false);
+        if (s->detectedBpm > 0.0) setParam ("srcbpm", (float) s->detectedBpm);
+    }
     refreshSlices();
     return true;
+}
+
+void VelvetSamplerAudioProcessor::setSliceSetting (int slice, float semis, float gainDb, bool reversed)
+{
+    if (slice < 0 || slice >= smp::kMaxSlices) return;
+    auto tree = apvts.state.getOrCreateChildWithName ("SLICES", nullptr);
+    tree.setProperty ("t" + juce::String (slice), semis, nullptr);
+    tree.setProperty ("g" + juce::String (slice), gainDb, nullptr);
+    tree.setProperty ("r" + juce::String (slice), reversed, nullptr);
+    engine.sliceSemis[(size_t) slice].store (semis);
+    engine.sliceGainDb[(size_t) slice].store (gainDb);
+    engine.sliceRev[(size_t) slice].store (reversed);
+}
+
+void VelvetSamplerAudioProcessor::syncSlicesFromState()
+{
+    auto tree = apvts.state.getChildWithName ("SLICES");
+    for (int i = 0; i < smp::kMaxSlices; ++i)
+    {
+        const auto k = juce::String (i);
+        engine.sliceSemis[(size_t) i].store (tree.isValid() ? juce::jlimit (-24.0f, 24.0f, (float) tree.getProperty ("t" + k, 0.0f)) : 0.0f);
+        engine.sliceGainDb[(size_t) i].store (tree.isValid() ? juce::jlimit (-48.0f, 12.0f, (float) tree.getProperty ("g" + k, 0.0f)) : 0.0f);
+        engine.sliceRev[(size_t) i].store (tree.isValid() && (bool) tree.getProperty ("r" + k, false));
+    }
 }
 
 void VelvetSamplerAudioProcessor::detectRoot()
@@ -245,6 +333,9 @@ void VelvetSamplerAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
     }
 
     keyboardState.processNextMidiBuffer (midi, 0, n, true);
+    if (auto* ph = getPlayHead())
+        if (auto pos = ph->getPosition())
+            if (auto bpm = pos->getBpm()) if (*bpm > 1.0) hostBpm = *bpm;
     engine.setParams (readParams());
 
     float* L = buffer.getWritePointer (0);
@@ -261,9 +352,39 @@ void VelvetSamplerAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
 
 juce::AudioProcessorEditor* VelvetSamplerAudioProcessor::createEditor() { return new VelvetSamplerAudioProcessorEditor (*this); }
 
+// The sample's audio travels inside the project (FLAC, up to ~3 minutes), so the project still opens
+// with its sound when the file was moved, renamed or the project was sent to another computer.
+static constexpr double kEmbedMaxSeconds = 180.0;
+
 void VelvetSamplerAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
+    state.setProperty ("stateVersion", 2, nullptr);
+    state.removeProperty ("sampleData", nullptr);
+    if (auto s = currentSample; s != nullptr && s->numFrames / s->sampleRate <= kEmbedMaxSeconds)
+    {
+        if (embedCache.getSize() == 0 || embedVersion != sampleVersion.load())
+        {
+            embedCache.reset();
+            juce::FlacAudioFormat flac;
+            auto* mos = new juce::MemoryOutputStream (embedCache, false);
+            const double rate = juce::jlimit (8000.0, 192000.0, s->sampleRate);   // FLAC caps the rate
+            std::unique_ptr<juce::AudioFormatWriter> w (flac.createWriterFor (mos, rate, (unsigned int) s->numChannels, 24, {}, 5));
+            if (w != nullptr)
+            {
+                const float* chans[2] = { s->channel (0, false), s->channel (juce::jmin (1, s->numChannels - 1), false) };
+                w->writeFromFloatArrays (chans, s->numChannels, s->numFrames);
+                w.reset();
+            }
+            else { delete mos; embedCache.reset(); }
+            embedVersion = sampleVersion.load();
+        }
+        if (embedCache.getSize() > 0)
+        {
+            state.setProperty ("sampleData", embedCache.toBase64Encoding(), nullptr);
+            state.setProperty ("sampleName", s->name, nullptr);
+        }
+    }
     std::unique_ptr<juce::XmlElement> xml (state.createXml());
     copyXmlToBinary (*xml, destData);
 }
@@ -272,13 +393,44 @@ void VelvetSamplerAudioProcessor::setStateInformation (const void* data, int siz
 {
     std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary (data, sizeInBytes));
     if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
-    apvts.replaceState (juce::ValueTree::fromXml (*xml));
+    auto tree = juce::ValueTree::fromXml (*xml);
+    const juce::String embedded = tree.getProperty ("sampleData").toString();
+    const juce::String embeddedName = tree.getProperty ("sampleName").toString();
+    tree.removeProperty ("sampleData", nullptr);
+    apvts.replaceState (tree);
+    currentPreset = juce::jlimit (0, getNumPrograms() - 1, (int) apvts.state.getProperty ("preset", 0));
+    syncSlicesFromState();
     const juce::String path = apvts.state.getProperty ("samplePath").toString();
-    if (path.isNotEmpty())
+    juce::File f (path);
+    if (path.isNotEmpty() && f.existsAsFile() && loadFile (f, nullptr, false)) return;
+    if (embedded.isNotEmpty())
     {
-        juce::File f (path);
-        if (! loadFile (f)) lastError = "Missing sample: " + f.getFileName();
+        juce::MemoryBlock mb;
+        if (mb.fromBase64Encoding (embedded))
+        {
+            juce::FlacAudioFormat flac;
+            std::unique_ptr<juce::AudioFormatReader> r (flac.createReaderFor (new juce::MemoryInputStream (mb, true), true));
+            if (r != nullptr && installFromReader (*r, embeddedName.isNotEmpty() ? embeddedName : f.getFileNameWithoutExtension(), path, false))
+            {
+                apvts.state.setProperty ("samplePath", path, nullptr);   // keep looking for the original next time
+                return;
+            }
+        }
     }
+    if (path.isNotEmpty()) lastError = "Missing sample: " + f.getFileName();
+}
+
+int VelvetSamplerAudioProcessor::getNumPrograms() { return (int) presets().size(); }
+const juce::String VelvetSamplerAudioProcessor::getProgramName (int i) { return presets()[(size_t) juce::jlimit (0, getNumPrograms() - 1, i)].name; }
+void VelvetSamplerAudioProcessor::setCurrentProgram (int i)
+{
+    currentPreset = juce::jlimit (0, getNumPrograms() - 1, i);
+    for (auto* prm : getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm))
+            if (! isSampleParam (rp->getParameterID())) rp->setValueNotifyingHost (rp->getDefaultValue());
+    for (const auto& [id, value] : presets()[(size_t) currentPreset].values)
+        if (auto* rp = apvts.getParameter (id)) rp->setValueNotifyingHost (rp->convertTo0to1 (value));
+    apvts.state.setProperty ("preset", currentPreset, nullptr);
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new VelvetSamplerAudioProcessor(); }
