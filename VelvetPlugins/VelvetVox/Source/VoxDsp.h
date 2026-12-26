@@ -832,7 +832,7 @@ private:
     struct RmsDet
     {
         float ms = 0.0f, c = 0.0f;
-        void prepare (double sr, float timeMs) { c = timeCoef (timeMs, sr); ms = 0.0f; }
+        void prepare (double sampleRate, float timeMs) { c = timeCoef (timeMs, sampleRate); ms = 0.0f; }
         float tick (float x) { ms = c * ms + (1.0f - c) * x * x; return 10.0f * std::log10 (ms + 1.0e-12f) + 3.01f; }
     };
 
