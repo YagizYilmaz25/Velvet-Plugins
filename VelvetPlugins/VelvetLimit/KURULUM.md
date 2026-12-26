@@ -1,55 +1,32 @@
-# Velvet Limit – Master limiter ve LUFS ölçer
+# Velvet Zenith (eski adı: Velvet Limit) – Master limiter ve LUFS ölçer
 
-Şarkının son halini (master) yükseltir ve tepeleri seçtiğin tavanın (true peak, dBTP) altında tutar.
-Yanında EBU R128 / ITU-R BS.1770 LUFS ölçer var: Spotify, Apple Music, YouTube gibi platformların şarkını
-ne kadar kısacağını gösterir. **AUTO** düğmesi şarkını dinler ve GAIN'i hedefe göre kendisi ayarlar.
+Şarkının son halini yükseltir, tepeleri seçtiğin tavanın (true peak, dBTP) altında tutar. EBU R128 / ITU-R BS.1770 LUFS ölçer,
+PSR / PLR dinamik göstergeleri, AUTO kazanç ve son dışa aktarım için dither var.
+FL Studio'da **Velvet Zenith** adıyla görünür; dosya adı (`Velvet Limit.vst3`) aynı kaldığı için eski projeler aynı sesle açılır.
 
 ## Kurulum
-Velvet Hub → **Velvet Limit** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**,
-sonra **Master** kanalının mixer insert'lerinde en sona (son eklenti olarak) ekle.
+Velvet Hub → **Velvet Zenith** → Kur. FL Studio'da **Master** kanalının insert'lerinde en sona ekle.
 
-## Hızlı kullanım (Spotify seviyesine getirmek)
-1. TARGET menüsünden platformu seç (ör. **Spotify (-14 LUFS)**).
-2. Şarkıyı çal (en yüksek bölümü ya da tamamını), **AUTO**'ya bas.
-3. En az 5 saniye (ideali şarkının tamamı, en fazla 3 dakika) dinlettikten sonra **FINISH**'e bas.
-4. Velvet Limit dinlediği sesi arka planda limiter'dan geçirerek dener ve GAIN'i hedef LUFS'a göre ayarlar.
-   Platform daha düşük bir tavan öneriyorsa (Spotify Loud: -2 dBTP) CEILING'i de indirir. Sonucu altta yazar.
-5. Şarkıyı baştan sona çal: büyük **INTEGRATED** değeri hedefe 1 LU yakınsa yeşil olur.
-
-## Hedefler
-| Hedef | LUFS | Önerilen tavan |
-|---|---|---|
-| Spotify | -14 | -1 dBTP |
-| Spotify Loud | -11 | -2 dBTP |
-| Apple Music | -16 | -1 dBTP |
-| YouTube, Amazon Music, Tidal | -14 | -1 dBTP |
-| Deezer | -15 | -1 dBTP |
-| Club / Loud (platform hedefi değil, yüksek master) | -9 | -1 dBTP |
-| Podcast | -16 | -1 dBTP |
-
-Spotify kendi sayfasında: normal ayar -14 LUFS, Loud -11, Quiet -19; true peak -1 dBTP'nin altında,
-şarkı -14 LUFS'tan yüksekse -2 dBTP'nin altında olsun diyor. Diğer platformların değerleri iZotope'un platform tablosundan.
-Hedeften yüksek bir şarkıyı platform kısar: daha yüksek duyulmaz, sadece daha sıkıştırılmış duyulur.
+## Hızlı kullanım
+1. TARGET'tan platformu seç (Spotify -14, Apple Music -16, YouTube -14…).
+2. Şarkıyı çal, **AUTO**'ya bas, en az 5 saniye (ideali tamamı) sonra **FINISH**. GAIN hedefe göre ayarlanır.
+3. Şarkıyı baştan sona çal: INTEGRATED hedefe 1 LU yakınsa yeşil olur. **PSR** 8 dB'in üstünde kalsın.
 
 ## Kontroller
-- **GAIN**: limiter'a giren ses (-12 … +24 dB). Ses yükseldikçe limiter daha çok bastırır.
-- **CEILING**: çıkışın aşamayacağı tepe, -3 … 0 dBTP (varsayılan -1).
-- **RELEASE**: bastırmanın ne hızla bırakılacağı. **AUTO RELEASE** açıkken kısa vuruşlarda hızlı, uzun bölümlerde yavaş bırakır (pompalama azalır).
-- **STYLE**: Transparent (5 ms önden bakma, en temiz), Balanced (3 ms), Punchy (1.5 ms, vuruşlar daha canlı), Aggressive (0.7 ms, en yüksek ses).
-- **CLIP**: limiter'dan önce 4 kat örneklemeli yumuşak clipper. Davul vuruşlarının en sivri ucunu traşlar; daha yüksek, yoğun master için. 0 = kapalı.
-- **STEREO LINK**: %100'de iki kanal birlikte bastırılır (stereo görüntü kaymaz). Düşürünce kanallar ayrı bastırılır.
-- **TRUE PEAK**: açıkken tepeler örneklerin arasında da (8 kat) aranır. Kapalıysa sadece örnek tepeleri.
-- **LEVEL MATCH**: sonucu girişle aynı yükseklikte dinletir (kısa süreli LUFS'a göre). Böylece "daha yüksek = daha iyi" yanılgısı olmadan limiter'ın sese etkisini duyarsın. Dinledikten sonra kapat.
-- **DELTA**: sadece limiter ve clipper'ın kestiği kısmı dinletir. Burada müzik net duyuluyorsa fazla bastırıyorsun.
+- **STYLE**: Transparent (en temiz), Balanced, Punchy, Aggressive, **Modern** (iki aşamalı bırakma, yüksek ama pompalamayan), **Safe** (en az bozulma; akustik, klasik).
+- **GAIN**: limiter'a giren ses. **CEILING**: tavan (streaming -1.0, -14'ten yüksek master için Spotify -2.0, CD -0.3).
+- **RELEASE**, **AUTO RELEASE**: bırakma hızı.
+- **CLIP**: limiter'dan önce yumuşak clipper.
+- **STEREO LINK**: vuruş anında kanalların birlikte kısılması. **REL LINK**: bırakma aşamasındaki bağlantı; düşürmek geniş mix'te kenarların nefes almasını sağlar.
+- **TRUE PEAK, DC FILTER, LEVEL MATCH, DELTA**: örnekler arası tepe kontrolü, 5 Hz altı DC temizliği, eşit seviyede karşılaştırma, sadece kesilen kısmı dinleme.
+- **DITHER** (Off, 24, 20, 18, 16 bit) ve **SHAPING** (None, Basic, Optimized): son dışa aktarım. 16 bit WAV/CD için 16 bit + Optimized. Başka işlem gelecekse kapalı bırak. DELTA ve LEVEL MATCH açıkken dither devre dışıdır.
+- Ölçer: INTEGRATED, SHORT-TERM, MOMENTARY, RANGE (LRA), TRUE PEAK, **PSR** (son 3 saniyenin tepe-yükseklik farkı), **PLR** (bütün şarkı).
 
-Ekranın solunda: limiter'a giren ses (soluk), çıkış (sarı), yukarıdan sarkan kırmızı alan bastırma miktarı, kesikli çizgi tavan.
-Sağda: INTEGRATED (tüm şarkı), SHORT-TERM (3 sn), MOMENTARY (0.4 sn), RANGE (LRA), TRUE PEAK. **RESET** ölçümü sıfırlar.
-
-## Hazır ayarlar
-Spotify Pop, Rap Loud, Trap 808, Club / EDM, Rock Master, Acoustic / Jazz, Lo-fi Chill, Classical / Film,
-YouTube Video, Podcast Voice, Safety Limiter. Hazır ayarlar GAIN'e dokunmaz (şarkıya göre değişir, AUTO kullan).
+## Hazır ayarlar (20)
+Init, Spotify Pop, Rap Loud, Trap 808, Club / EDM, Rock Master, Acoustic / Jazz, Lo-fi Chill, Classical / Film, YouTube Video,
+Podcast Voice, Safety Limiter, Modern Master, Streaming Safe, CD Master 16-bit, Hip-Hop Punch, EDM Max Loud, Acoustic Transparent,
+Metal Wall, Synthwave Gloss. Hazır ayarlar GAIN'e dokunmaz (AUTO kullan).
 
 ## Notlar
-- Gecikme yaklaşık 6 ms; FL Studio bunu otomatik telafi eder (PDC).
-- INTEGRATED ölçümü şarkı baştan sona çalınınca doğrudur. Yeni bir çalıştan önce RESET'e bas.
-- 20 kHz üstünde çok güçlü içerik olan seslerde (filtresiz dijital testere dalgası gibi) bazı ölçerler true peak'i birkaç onda bir dB yüksek okuyabilir. Emin olmak için CEILING'i -1.2 yap.
+- Gecikme yaklaşık 6.6 ms (48 kHz); FL Studio otomatik telafi eder.
+- True peak, bağımsız 16 kat örneklemeli bir ölçümle bütün stillerde tavanın altında doğrulandı.

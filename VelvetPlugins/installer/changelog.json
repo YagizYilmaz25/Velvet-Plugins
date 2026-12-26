@@ -1,6 +1,11 @@
 {
  "_doc": "Yenilikler: her ürün için güncel sürümün kısa notu (Türkçe, 1-3 cümle). Her grup YALNIZ kendi id satırını yazar. Velvet Hub kartın menüsünde gösterir.",
  "notes": {
-  "hub": "Velvet Hub 1.5.0: indirmeler kopunca kaldığı yerden devam eder, DAW açıksa uyarır, ürün arama, yenilikler ve kullanım kılavuzu."
+  "hub": "Velvet Hub 1.5.0: indirmeler kopunca kaldığı yerden devam eder, DAW açıksa uyarır, ürün arama, yenilikler ve kullanım kılavuzu.",
+  "eq": "Velvet Contour 2.0 (eski adı Velvet EQ): analog gibi doğal tiz eğrileri (NATURAL), her banda dinamik mod, basılı tutunca bant solo, AUTO GAIN, Tilt Shelf ve 6/72/96 dB/oct eğimler, geri al / yinele ve büyütülebilir pencere. Eski projeler eski sesleriyle açılır.",
+  "comp": "Velvet Clasp 2.0 (eski adı Velvet Comp): Vari-Mu ve Master karakterleri, 10 ms'ye kadar look-ahead, hold ve range, Mid/Side, harici sidechain, sidechain EQ ve LPF, 2x/4x oversampling, 14 yeni hazır ayar (de-esser ve mastering dahil), geri al / yinele.",
+  "limit": "Velvet Zenith 2.0 (eski adı Velvet Limit): Modern ve Safe stilleri, ayrı release link, DC filtre, 16/20/24 bit dither ve noise shaping, PSR ve PLR göstergesi, 8 yeni hazır ayar, geri al / yinele ve büyütülebilir pencere.",
+  "sidechain": "Velvet Tide 2.0 (eski adı Velvet Sidechain): Sync modunda gecikme yok, swing, nudge, MIDI velocity ve nota filtresi, SC LISTEN, Spectral modda hassasiyet, 2 ve 4 bar ile 1/32 uzunluklar, 10 yeni hazır ayar. Örnekleme hızı değişince tetikleyici filtrelerinin yanlış kalması düzeltildi.",
+  "mixdoc": "Velvet Lens 1.3.0: 8 kat örneklemeli true peak, en yoğun bölümlerde vuruş payı (PSR), Spotify'ın -2 dBTP kuralı ve Apple Music satırı, yeni Velvet eklenti adlarıyla öneriler, dosyayı simgeye sürükleyerek açma. Sürüm numarası artık doğru görünür."
  }
 }

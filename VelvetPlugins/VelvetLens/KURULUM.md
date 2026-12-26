@@ -10,13 +10,13 @@
    İki dosyayı birlikte sürüklersen ilki şarkın, ikincisi referans olur.
 
 ## Ne ölçer
-- **Ses yüksekliği**: LUFS (EBU R128 / ITU BS.1770), true peak, clipping. Spotify/YouTube'un şarkıyı ne kadar kısacağını söyler.
-- **Dinamik**: PLR (tepe ile ortalama farkı), LRA, nakarat ile kıta arasındaki fark.
+- **Ses yüksekliği**: LUFS (EBU R128 / ITU BS.1770), true peak (8 kat örnekleme), clipping. Spotify, YouTube ve Apple Music'in şarkıyı ne kadar kısacağını söyler; -14 LUFS'tan yüksek masterlarda Spotify'ın -2 dBTP önerisini kontrol eder.
+- **Dinamik**: PLR (tepe ile ortalama farkı), **PSR** (en yoğun bölümlerdeki vuruş payı), LRA, nakarat ile kıta arasındaki fark, en yüksek 3 saniyelik bölüm.
 - **Frekans dengesi**: 10 bölge, türün hedefiyle; alt-orta çınlamaları, sert s sesleri.
 - **Stereo**: korelasyon (mono uyumu), genişlik, basın ortada olup olmadığı, sol-sağ dengesi.
 - **Temizlik**: DC offset, baştaki/sondaki hışırtı.
 
-Her bulgunun altında **Ne yapmalı** kısmı var (Velvet EQ, FL Studio'nun kendi efektleri ile somut ayarlar).
+Her bulgunun altında **Ne yapmalı** kısmı var (Velvet Contour, Velvet Zenith, Velvet Tide ve FL Studio'nun kendi efektleri ile somut ayarlar).
 Bir bulguya tıklayınca grafikte ilgili frekans ya da zaman işaretlenir.
 
 ## Dinleme
@@ -26,3 +26,7 @@ Bir bulguya tıklayınca grafikte ilgili frekans ya da zaman işaretlenir.
 - **Raporu kaydet**: bütün bulguları bir metin dosyasına yazar.
 
 Not: Hedefler türün ortalamasıdır. Bilerek yaptığın bir karakter (ör. lo-fi boğukluk) "sorun" görünebilir; o zaman görmezden gel ya da referans kullan.
+- Dosyayı programın simgesinin üstüne sürükleyerek ya da "Birlikte aç → Velvet Lens" ile de açabilirsin (ikinci dosya referans olur).
+
+## Doğruluk
+LUFS, LRA ve true peak EBU Tech 3341 / 3342 test sinyallerinde ve ffmpeg'in ebur128 ölçeriyle karşılaştırıldı (fark 0.1 LU / 0.1 dB içinde).
