@@ -1,5 +1,5 @@
 #pragma once
-// Velvet Drummer – writes a drum part for an analysed song: genre grooves per intensity level,
+// Velvet Tokmak (formerly Velvet Drummer) – writes a drum part for an analysed song: genre grooves per intensity level,
 // fills into the next section (bigger into a chorus), crashes on section starts, swing, humanising,
 // optional kick accents that follow the song's low end. Plain C++17.
 
@@ -7,6 +7,7 @@
 #include <map>
 #include <cstring>
 #include <random>
+#include <array>
 
 namespace vdr
 {
@@ -25,6 +26,7 @@ struct Note
     double dur = 0.08;
     int bar = 0;
     float step = 0;      // 16th position in the bar (for display)
+    double cut = -1;     // open hi-hat: time a closed / pedal hat chokes it (preview only), -1 = rings out
 };
 
 struct GenOptions
@@ -61,6 +63,8 @@ struct Genre
     float layBackMs = 0.0f;       // snare/clap played this much behind the grid (hats half of it)
     int velOffset = 0;            // softer / harder overall
     bool lofi = false;            // preview kit sounds dusty (vinyl) by default
+    bool sparseCrash = false;     // crash only when a chorus starts (understated styles)
+    float pushMs = 0.0f;          // hats / ride played this much ahead of the grid (driving styles)
 };
 
 inline const std::vector<Genre>& genres()
@@ -154,7 +158,7 @@ inline const std::vector<Genre>& genres()
         // ------------------------------------------------------------------ Trip-Hop (Bristol: slow, laid back, sparse, dusty)
         {
             Genre G { "Trip-Hop", "Hip-hop", 8, 0.0f, 0.3f };
-            G.layBackMs = 22.0f; G.velOffset = -14; G.lofi = true;
+            G.layBackMs = 22.0f; G.velOffset = -14; G.lofi = true; G.sparseCrash = true;
             G.lvl[0] = { { { { HatClosed, "x...x...x...x..." }, { Kick, "x..............." } } } };
             G.lvl[1] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.........x....." }, { Snare, "....x.......x..." } } } };
             G.lvl[2] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x......x..x....." }, { Snare, "....X..g....X..." } } },
@@ -215,6 +219,192 @@ inline const std::vector<Genre>& genres()
             G.bigFills = { { { { Snare, "........x.x.x..." }, { TomMid, "............x..." }, { TomFloor, "..............x." } }, 2 } };
             v.push_back (G);
         }
+
+        // ================================================================== added in 2.0
+        // ------------------------------------------------------------------ House (four on the floor)
+        {
+            Genre G { "House", "Elektronik", 8, 0.0f, 0.15f };
+            G.kickFollow = false; G.pushMs = 2.0f;
+            G.lvl[0] = { { { { Kick, "x...x...x...x..." } } } };
+            G.lvl[1] = { { { { Kick, "x...x...x...x..." }, { HatOpen, "..x...x...x...x." } } } };
+            G.lvl[2] = { { { { Kick, "x...x...x...x..." }, { HatOpen, "..x...x...x...x." }, { Clap, "....X.......X..." } } },
+                         { { { Kick, "x...x...x...x..." }, { HatOpen, "..x...x...x...x." }, { Clap, "....X.......X..." }, { Shaker, "xgxgxgxgxgxgxgxg" } } } };
+            G.lvl[3] = { { { { Kick, "x...x...x...x..." }, { HatOpen, "..x...x...x...x." }, { HatClosed, "x.gxx.gxx.gxx.gx" }, { Clap, "....X.......X..." } } },
+                         { { { Kick, "x...x...x...x..." }, { HatOpen, "..x...x...x...x." }, { HatClosed, "xgxgxgxgxgxgxgxg" }, { Clap, "....X.......X..." }, { Shaker, "..g...g...g...g." } } } };
+            G.smallFills = { { { { Kick, "x...x...x...x..." }, { Clap, "............xxxx" } }, 1 } };
+            G.bigFills = { { { { Kick, "x...x...x...x..." }, { Snare, "........xxxxxxxx" } }, 2 },
+                           { { { Kick, "x...x...x...x..." }, { Snare, "x...x...x.x.xxxx" } }, 4 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Drill (half-time, sliding kicks, swung hats)
+        {
+            Genre G { "Drill", "Hip-hop", 8, 0.0f, 0.45f };
+            G.lvl[0] = { { { { HatClosed, "x..x..x.x..x..x." } } } };
+            G.lvl[1] = { { { { HatClosed, "x..x..x.x..x..x." }, { Snare, "........X......." }, { Kick, "x..........x...." } } } };
+            G.lvl[2] = { { { { HatClosed, "x..x..x.x..x.3x." }, { Snare, "........X.....x." }, { Kick, "x......x...x...." } } },
+                         { { { HatClosed, "x..x..x2x..x..x." }, { Snare, "...g....X......x" }, { Kick, "x.x........x..x." } } } };
+            G.lvl[3] = { { { { HatClosed, "x..x.3x.x..x.3x." }, { Snare, "...g....X.....x." }, { Kick, "x......x...x..x." }, { HatOpen, "......x........." } } },
+                         { { { HatClosed, "x.3x..x2x..x3.x." }, { Snare, "........X..g...x" }, { Kick, "x.x....x...x...." } } } };
+            G.smallFills = { { { { HatClosed, "............3333" }, { Snare, "..............xx" } }, 1 } };
+            G.bigFills = { { { { Snare, "........x..x..xx" }, { HatClosed, "........3333...." }, { Kick, "........x......." } }, 2 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Reggaeton (dembow: 3 + 3 + 2)
+        {
+            Genre G { "Reggaeton", "Latin / Afro", 8, 0.0f, 0.0f };
+            G.kickFollow = false;
+            G.lvl[0] = { { { { Kick, "x...x...x...x..." } } } };
+            G.lvl[1] = { { { { Kick, "x...x...x...x..." }, { SideStick, "...x..x....x..x." } } } };
+            G.lvl[2] = { { { { Kick, "x...x...x...x..." }, { Snare, "...x..x....x..x." }, { HatClosed, "x.x.x.x.x.x.x.x." } } } };
+            G.lvl[3] = { { { { Kick, "x...x...x...x..." }, { Snare, "...X..x....X..x." }, { HatClosed, "x.x.x.x.x.x.x.x." }, { Shaker, "xgxgxgxgxgxgxgxg" } } },
+                         { { { Kick, "x...x...x...x..." }, { Snare, "...X..x.x..X..x." }, { HatClosed, "x.x.x.x.x.x.x.x." }, { TomHigh, "..............x." } } } };
+            G.smallFills = { { { { Snare, "...........xxx.x" } }, 1 } };
+            G.bigFills = { { { { Snare, "........x.xxx.x." }, { TomMid, "............x..." }, { TomFloor, "..............x." } }, 2 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Afrobeats (rim clave on the off-beats, loose 16ths)
+        {
+            Genre G { "Afrobeats", "Latin / Afro", 8, 0.0f, 0.3f };
+            G.layBackMs = 6.0f;
+            G.lvl[0] = { { { { Shaker, "xgxgxgxgxgxgxgxg" } } } };
+            G.lvl[1] = { { { { Shaker, "xgxgxgxgxgxgxgxg" }, { SideStick, "...x..x...x..x.." }, { Kick, "x.......x......." } } } };
+            G.lvl[2] = { { { { Shaker, "xgxgxgxgxgxgxgxg" }, { SideStick, "...x..x...x..x.." }, { Kick, "x..x....x.x....." }, { Clap, "........x......." } } } };
+            G.lvl[3] = { { { { Shaker, "xgxgxgxgxgxgxgxg" }, { SideStick, "...x..x...x..x.." }, { Kick, "x..x..x.x.x....." }, { Clap, "....x.......x..." }, { HatOpen, "..x.......x....." } } },
+                         { { { Shaker, "xgxgxgxgxgxgxgxg" }, { SideStick, "...x..x...x..x.." }, { Kick, "x..x....x.x..x.." }, { Clap, "....x.......x..." }, { TomHigh, "..............x." } } } };
+            G.smallFills = { { { { TomHigh, "............x.x." }, { TomMid, "..............x." } }, 1 } };
+            G.bigFills = { { { { TomHigh, "........x.x....." }, { TomMid, "..........x.x..." }, { TomFloor, "..............xx" } }, 2 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Neo-Soul (lazy 16ths, late snare, ghost notes)
+        {
+            Genre G { "Neo-Soul", "Funk / Soul", 8, 0.0f, 0.6f };
+            G.layBackMs = 18.0f; G.velOffset = -6; G.sparseCrash = true;
+            G.lvl[0] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x..............." } } } };
+            G.lvl[1] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x......x..x....." }, { SideStick, "....x.......x..." } } } };
+            G.lvl[2] = { { { { HatClosed, "x.xgx.xgx.xgx.xg" }, { Kick, "x......x..x..x.." }, { Snare, "....X..g.g..X..g" } } },
+                         { { { HatClosed, "x.xgx.xgx.xgx.xg" }, { Kick, "x.....x...x....." }, { Snare, "....X.g.....X.g." } } } };
+            G.lvl[3] = { { { { HatClosed, "x.xgx.xgx.xgx.xo" }, { Kick, "x......x..x..x.." }, { Snare, "..g.X..g.g..X.gg" } } },
+                         { { { Ride, "x.x.x.x.x.x.x.x." }, { Kick, "x.....x...x..x.." }, { Snare, "..g.X.g..g..X.g." } } } };
+            G.smallFills = { { { { Snare, "............g.gX" } }, 1 }, { { { Snare, "..........g.xg.x" }, { Kick, "..............x." } }, 1 } };
+            G.bigFills = { { { { Snare, "........g.x.gxg." }, { TomMid, "..........x....." }, { TomFloor, "..............x." } }, 2 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Metal (double kick, china, blast on top)
+        {
+            Genre G { "Metal", "Pop / Rock", 8, 0.0f, 0.0f };
+            G.velOffset = 6; G.crashPitch = China; G.kickFollow = false;
+            G.lvl[0] = { { { { Ride, "x.x.x.x.x.x.x.x." }, { Kick, "x.......x......." } } } };
+            G.lvl[1] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.x.....x.x....." }, { Snare, "....X.......X..." } } } };
+            G.lvl[2] = { { { { Ride, "X.x.X.x.X.x.X.x." }, { Kick, "xxxxxxxxxxxxxxxx" }, { Snare, "....X.......X..." } } },
+                         { { { HatOpen, "x.x.x.x.x.x.x.x." }, { Kick, "x.xxx.xxx.xxx.xx" }, { Snare, "....X.......X..." } } } };
+            G.lvl[3] = { { { { China, "x...x...x...x..." }, { Kick, "xxxxxxxxxxxxxxxx" }, { Snare, "....X.......X..." } } },
+                         { { { Ride, "x.x.x.x.x.x.x.x." }, { Kick, "x.x.x.x.x.x.x.x." }, { Snare, ".x.x.x.x.x.x.x.x" } } } };
+            G.smallFills = { { { { Snare, "............xxxx" }, { Kick, "............xxxx" } }, 1 } };
+            G.bigFills = { { { { Snare, "........xxxx...." }, { TomHigh, "............xx.." }, { TomFloor, "..............xx" }, { Kick, "........xxxxxxxx" } }, 2 },
+                           { { { Snare, "xxxxxxxx........" }, { TomMid, "........xxxx...." }, { TomFloor, "............xxxx" }, { Kick, "xxxxxxxxxxxxxxxx" } }, 4 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Punk (fast, driving; skank beat when it is loud)
+        {
+            Genre G { "Punk", "Pop / Rock", 8, 0.0f, 0.0f };
+            G.velOffset = 4; G.pushMs = 3.0f;
+            G.lvl[0] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.......x......." } } } };
+            G.lvl[1] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.x.....x.x....." }, { Snare, "....X.......X..." } } } };
+            G.lvl[2] = { { { { HatOpen, "x.x.x.x.x.x.x.x." }, { Kick, "x.x...x.x.x....." }, { Snare, "....X.......X..." } } } };
+            G.lvl[3] = { { { { Crash, "x...x...x...x..." }, { Kick, "x...x...x...x..." }, { Snare, "..X...X...X...X." } } },
+                         { { { Ride, "X.x.X.x.X.x.X.x." }, { Kick, "x...x...x...x..." }, { Snare, "..X...X...X...X." } } } };
+            G.smallFills = { { { { Snare, "............xxxx" } }, 1 } };
+            G.bigFills = { { { { Snare, "........xxxxxxxx" }, { Kick, "........x...x..." } }, 2 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Shuffle (triplet feel, half-time ghosts when full)
+        {
+            Genre G { "Shuffle", "Funk / Soul", 8, 1.0f, 0.0f };
+            G.lvl[0] = { { { { HatClosed, "x.x.x.x.x.x.x.x." } } } };
+            G.lvl[1] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.......x......." }, { Snare, "....X.......X..." } } } };
+            G.lvl[2] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.....x.x......." }, { Snare, "..g.X.g...g.X.g." } } } };
+            G.lvl[3] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.....x.x.....x." }, { Snare, "..g.g.g.X.g.g.g." } } },
+                         { { { Ride, "x.x.x.x.x.x.x.x." }, { Kick, "x.....x.x......." }, { Snare, "..g.X.g...g.X.g." } } } };
+            G.smallFills = { { { { Snare, "............x.x." }, { TomFloor, "..............x." } }, 1 } };
+            G.bigFills = { { { { Snare, "........x.x.x.x." }, { TomMid, "..........x....." }, { TomFloor, "............x.x." }, { Kick, "..............X." } }, 2 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Drum & Bass (two-step, fast)
+        {
+            Genre G { "Drum & Bass", "Elektronik", 8, 0.0f, 0.0f };
+            G.kickFollow = false; G.pushMs = 1.5f;
+            G.lvl[0] = { { { { HatClosed, "x.x.x.x.x.x.x.x." } } } };
+            G.lvl[1] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.........x....." }, { Snare, "....X.......X..." } } } };
+            G.lvl[2] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.........x....." }, { Snare, "....X..g....X..g" } } },
+                         { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.x.......x....." }, { Snare, "....X.......X.g." } } } };
+            G.lvl[3] = { { { { Ride, "x.x.x.x.x.x.x.x." }, { Kick, "x.........x..x.." }, { Snare, "....X..g.g..X..g" }, { Shaker, "xgxgxgxgxgxgxgxg" } } },
+                         { { { HatOpen, "..x...x...x...x." }, { HatClosed, "x...x...x...x..." }, { Kick, "x.x.......x....." }, { Snare, "....X..g....X.g." } } } };
+            G.smallFills = { { { { Snare, "............xxxx" } }, 1 } };
+            G.bigFills = { { { { Snare, "........x.xxx.xx" }, { Kick, "........x......." } }, 2 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Lo-Fi Hip-Hop (lazy, dusty, soft)
+        {
+            Genre G { "Lo-Fi Hip-Hop", "Hip-hop", 8, 0.0f, 0.5f };
+            G.layBackMs = 15.0f; G.velOffset = -10; G.lofi = true; G.sparseCrash = true;
+            G.lvl[0] = { { { { HatClosed, "x...x...x...x..." }, { Kick, "x..............." } } } };
+            G.lvl[1] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x......x..x....." }, { Snare, "....x.......x..." } } } };
+            G.lvl[2] = { { { { HatClosed, "x.xgx.xgx.xgx.xg" }, { Kick, "x......x..x....." }, { Snare, "....X.......X..g" } } },
+                         { { { HatClosed, "x.xgx.xgx.xgx.xg" }, { Kick, "x.x.......x..x.." }, { Snare, "....X..g....X..." } } } };
+            G.lvl[3] = { { { { HatClosed, "x.xgx.xgx.xgx.xo" }, { Kick, "x......x..x..x.." }, { Snare, "....X..g....X.g." }, { Shaker, "..g...g...g...g." } } } };
+            G.smallFills = { { { { Snare, "............g.gx" } }, 1 } };
+            G.bigFills = { { { { Snare, "........g...x.gX" }, { Kick, "........x......." } }, 2 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Phonk (cowbell riff, half-time clap)
+        {
+            Genre G { "Phonk", "Hip-hop", 8, 0.0f, 0.0f };
+            G.lvl[0] = { { { { Cowbell, "x..x..x...x.x..." } } } };
+            G.lvl[1] = { { { { Cowbell, "x..x..x...x.x..." }, { Kick, "x.........x....." }, { Clap, "........X......." } } } };
+            G.lvl[2] = { { { { Cowbell, "x..x..x...x.x..." }, { HatClosed, "x.x.x.x.x.x.x3x." }, { Kick, "x......x..x....." }, { Clap, "........X......." } } } };
+            G.lvl[3] = { { { { Cowbell, "x..x..x.x.x.x..x" }, { HatClosed, "x.x.x3x.x.x.x3x." }, { Kick, "x......x..x..x.." }, { Clap, "........X......." }, { HatOpen, "..............x." } } },
+                         { { { Cowbell, "x..x..x...x.x..." }, { HatClosed, "x2x.x.x.x2x.x.x." }, { Kick, "x..x......x....." }, { Clap, "........X......." } } } };
+            G.smallFills = { { { { HatClosed, "............3333" }, { Clap, "..............x." } }, 1 } };
+            G.bigFills = { { { { Clap, "........x.x.xxxx" }, { HatClosed, "........3333...." } }, 2 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Reggae One Drop (nothing on 1, kick + rim on 3)
+        {
+            Genre G { "Reggae One Drop", "Latin / Afro", 8, 0.6f, 0.0f };
+            G.kickFollow = false; G.layBackMs = 8.0f; G.sparseCrash = true;
+            G.lvl[0] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { SideStick, "........x......." } } } };
+            G.lvl[1] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { SideStick, "........x......." }, { Kick, "........x......." } } } };
+            G.lvl[2] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { SideStick, "........X......." }, { Kick, "........x......." }, { HatOpen, "..............x." } } } };
+            G.lvl[3] = { { { { HatClosed, "x.xgx.xgx.xgx.xg" }, { Snare, "........X......." }, { Kick, "........x......." }, { HatOpen, "......x.......x." } } } };
+            G.smallFills = { { { { Snare, "............x.x." } }, 1 } };
+            G.bigFills = { { { { Snare, "........x.x.x..." }, { TomMid, "............x..." }, { TomFloor, "..............x." } }, 2 } };
+            G.crashPitch = Crash;
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Anadolu Rock (rock backbeat with davul-like floor tom)
+        {
+            Genre G { "Anadolu Rock", "Funk / Latin / Türk", 8, 0.0f, 0.0f };
+            G.lvl[0] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { TomFloor, "x.....x.x......." } } } };
+            G.lvl[1] = { { { { HatClosed, "x.x.x.x.x.x.x.x." }, { Kick, "x.....x.x......." }, { Snare, "....x.......x..." } } } };
+            G.lvl[2] = { { { { HatClosed, "X.x.X.x.X.x.X.x." }, { Kick, "x.....x.x......." }, { Snare, "....X.......X..." }, { TomFloor, "......x.......x." } } } };
+            G.lvl[3] = { { { { Ride, "X.x.X.x.X.x.X.x." }, { Kick, "x.....x.x.x....." }, { Snare, "....X.......X..." }, { TomFloor, "......x.......x." } } },
+                         { { { HatOpen, "x.x.x.x.x.x.x.x." }, { Kick, "x.....x.x......." }, { Snare, "....X.......X.x." }, { TomFloor, "..x...x.......x." } } } };
+            G.smallFills = { { { { Snare, "............x.x." }, { TomFloor, "..............xx" } }, 1 } };
+            G.bigFills = { { { { Snare, "........x.x....." }, { TomMid, "..........x.x..." }, { TomFloor, "..............XX" }, { Kick, "........x...x..." } }, 2 } };
+            v.push_back (G);
+        }
+        // ------------------------------------------------------------------ Halay (davul: big floor tom "düm", stick "tek")
+        {
+            Genre G { "Halay", "Funk / Latin / Türk", 8, 0.0f, 0.0f };
+            G.kickFollow = false; G.velOffset = 4;
+            G.lvl[0] = { { { { TomFloor, "x.......x......." }, { SideStick, "....x.x.....x.x." } } } };
+            G.lvl[1] = { { { { TomFloor, "x.......x......." }, { Kick, "x.......x......." }, { SideStick, "....x.x.....x.x." } } } };
+            G.lvl[2] = { { { { TomFloor, "x.....x.x......." }, { Kick, "x.......x......." }, { Snare, "....x.x.....x.x." }, { HatClosed, "x.x.x.x.x.x.x.x." } } } };
+            G.lvl[3] = { { { { TomFloor, "X.....x.X.....x." }, { Kick, "x.....x.x.....x." }, { Snare, "..g.X.x...g.X.x." }, { HatOpen, "x.x.x.x.x.x.x.x." } } } };
+            G.smallFills = { { { { TomFloor, "............x.x." }, { Snare, "............xxx." } }, 1 } };
+            G.bigFills = { { { { Snare, "........x.x.x.x." }, { TomFloor, "........x...x.XX" } }, 2 } };
+            v.push_back (G);
+        }
         return v;
     }();
     return g;
@@ -232,7 +422,8 @@ public:
         const int steps = A.eighthsPerBar * 2;
         const float sw8 = o.swing >= 0 ? o.swing : G.swing8;
         const float sw16 = o.swing >= 0 ? o.swing * 0.6f : G.swing16;
-        layBack = G.layBackMs; velOffset = G.velOffset;
+        layBack = G.layBackMs; velOffset = G.velOffset; push = G.pushMs;
+        drift.fill (0.0); velDrift.fill (0.0);
 
         for (size_t si = 0; si < A.sections.size(); ++si)
         {
@@ -289,7 +480,7 @@ public:
                 if (G.kickFollow && o.follow > 0.01f && level >= 1) followKick (A, bar, steps, fillFromStep, o, sw8, sw16);
 
                 // section start: crash + kick (not on the very first bar of a quiet intro)
-                const bool wantCrash = G.lofi ? (si > 0 && S.label == "Chorus")              // understated styles: only into a chorus
+                const bool wantCrash = G.sparseCrash ? (si > 0 && S.label == "Chorus")              // understated styles: only into a chorus
                                               : (level >= 2 || (si > 0 && S.label == "Chorus"));
                 if (b == 0 && wantCrash)
                 {
@@ -313,6 +504,11 @@ public:
         }
         std::sort (notes.begin(), notes.end(), [] (const Note& a, const Note& b) { return a.time < b.time || (a.time == b.time && a.pitch < b.pitch); });
         dedupe();
+        // a closed or pedal hat chokes a ringing open hat (preview kit; MIDI keeps the plain notes)
+        for (size_t i = 0; i < notes.size(); ++i)
+            if (notes[i].pitch == HatOpen)
+                for (size_t j = i + 1; j < notes.size() && notes[j].time < notes[i].time + 3.0; ++j)
+                    if ((notes[j].pitch == HatClosed || notes[j].pitch == HatPedal) && notes[j].time > notes[i].time + 0.01) { notes[i].cut = notes[j].time; break; }
         return notes;
     }
 
@@ -345,11 +541,19 @@ private:
         const double s = swung (step, sw8, sw16);
         double t = A.stepTime (bar, s);
         const bool cymbal = pitch == HatClosed || pitch == HatOpen || pitch == Ride || pitch == HatPedal || pitch == Shaker;
-        t += gauss() * o.humanize * (cymbal ? 0.004 : 0.007);
-        // "laid back": the backbeat sits behind the grid, hats a little less
-        if (pitch == Snare || pitch == Clap || pitch == SideStick) t += layBack * 0.001;
-        else if (cymbal) t += layBack * 0.0005;
-        int v = vel + velOffset + (int) std::lround (gauss() * o.humanize * 9.0);
+        // Players drift slowly rather than jitter at random: each limb keeps its own slowly wandering
+        // offset (AR(1), about 1/f-like over a few bars) plus a small independent part. At humanize 100 %
+        // that is about +-8 ms, which is where good human drummers sit.
+        const int limb = cymbal ? 0 : pitch == Kick ? 1 : (pitch == Snare || pitch == Clap || pitch == SideStick) ? 2 : 3;
+        auto& d = drift[(size_t) limb];
+        d = 0.88 * d + 0.475 * (double) gauss();
+        t += o.humanize * (0.0055 * d + 0.0022 * (double) gauss());
+        // "laid back": the backbeat sits behind the grid, hats a little less; driving styles push the hats
+        if (limb == 2) t += layBack * 0.001;
+        else if (limb == 0) t += layBack * 0.0005 - push * 0.001 * (0.4 + 0.6 * o.humanize);
+        auto& vd = velDrift[(size_t) limb];
+        vd = 0.8 * vd + 0.6 * (double) gauss();
+        int v = vel + velOffset + (int) std::lround ((0.6 * vd + 0.8 * (double) gauss()) * o.humanize * 8.0);
         notes.push_back ({ std::max (0.0, t), pitch, std::clamp (v, 1, 127), pitch == Crash || pitch == Crash2 ? 1.2 : 0.1, bar, (float) step });
     }
 
@@ -451,8 +655,9 @@ private:
 
     std::vector<Note> notes;
     std::mt19937 rng;
-    float layBack = 0.0f;
+    float layBack = 0.0f, push = 0.0f;
     int velOffset = 0;
+    std::array<double, 4> drift {}, velDrift {};
 };
 
 //==============================================================================
@@ -471,7 +676,7 @@ inline std::vector<uint8_t> writeMidi (const std::vector<Note>& notes, const Ana
     auto ticks = [&] (double sec) { return (uint32_t) std::max (0.0, std::round (sec * tempoBpm / 60.0 * ppq)); };
 
     std::vector<uint8_t> t0;   // tempo / meter / markers
-    vlq (t0, 0); t0.insert (t0.end(), { 0xFF, 0x03 }); { const char* nm = "Velvet Drummer"; vlq (t0, (uint32_t) std::strlen (nm)); t0.insert (t0.end(), nm, nm + std::strlen (nm)); }
+    vlq (t0, 0); t0.insert (t0.end(), { 0xFF, 0x03 }); { const char* nm = "Velvet Tokmak"; vlq (t0, (uint32_t) std::strlen (nm)); t0.insert (t0.end(), nm, nm + std::strlen (nm)); }
     const uint32_t us = (uint32_t) std::round (60000000.0 / tempoBpm);
     vlq (t0, 0); t0.insert (t0.end(), { 0xFF, 0x51, 0x03, (uint8_t) (us >> 16), (uint8_t) (us >> 8), (uint8_t) us });
     vlq (t0, 0);
@@ -488,9 +693,22 @@ inline std::vector<uint8_t> writeMidi (const std::vector<Note>& notes, const Ana
 
     struct Ev { uint32_t t; uint8_t a, b, c; };
     std::vector<Ev> ev;
-    for (auto& n : notes)
+    std::map<int, uint32_t> nextOn;   // per pitch: the next note-on, so a note never overlaps the next one of the same pitch (flams)
+    std::vector<uint32_t> offs (notes.size());
+    for (size_t i = notes.size(); i-- > 0;)
     {
-        const uint32_t on = ticks (n.time), off = std::max (on + 1, ticks (n.time + std::min (n.dur, 0.25)));
+        const auto& n = notes[i];
+        const uint32_t on = ticks (n.time);
+        uint32_t off = std::max (on + 1, ticks (n.time + std::min (n.dur, 0.25)));
+        auto it = nextOn.find (n.pitch);
+        if (it != nextOn.end() && it->second > on) off = std::min (off, it->second);
+        offs[i] = std::max (on + 1, off);
+        nextOn[n.pitch] = on;
+    }
+    for (size_t i = 0; i < notes.size(); ++i)
+    {
+        const auto& n = notes[i];
+        const uint32_t on = ticks (n.time), off = offs[i];
         ev.push_back ({ on, 0x99, (uint8_t) n.pitch, (uint8_t) std::clamp (n.vel, 1, 127) });
         ev.push_back ({ off, 0x89, (uint8_t) n.pitch, 0 });
     }

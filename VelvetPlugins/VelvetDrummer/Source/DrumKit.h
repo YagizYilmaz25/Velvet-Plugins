@@ -1,5 +1,5 @@
 #pragma once
-// Velvet Drummer – a small synthesised drum kit for previewing the written part (no samples needed).
+// Velvet Tokmak – a small synthesised drum kit for previewing the written part (no samples needed).
 
 #include "Generator.h"
 #include <array>
@@ -35,7 +35,19 @@ public:
             const long start = (long) std::llround ((it->time - t0) * sr);   // may be negative (already ringing)
             const long len = (long) s->L.size();
             const long a = std::max (0L, start), b = std::min ((long) n, start + len);
-            // hi-hat choke: a closed/pedal hat cuts an open hat
+            // hi-hat choke: a closed/pedal hat cuts an open hat (6 ms fade from the choke point)
+            if (it->cut > it->time)
+            {
+                const long cutAt = start + (long) std::llround ((it->cut - it->time) * sr);
+                const long fade = std::max (1L, (long) (0.006 * sr));
+                const long e = std::min (b, cutAt + fade);
+                for (long i = a; i < e; ++i)
+                {
+                    const float g = i < cutAt ? 1.0f : 1.0f - (float) (i - cutAt) / (float) fade;
+                    L[i] += s->L[(size_t) (i - start)] * v * g; R[i] += s->R[(size_t) (i - start)] * v * g;
+                }
+                continue;
+            }
             for (long i = a; i < b; ++i) { L[i] += s->L[(size_t) (i - start)] * v; R[i] += s->R[(size_t) (i - start)] * v; }
         }
     }

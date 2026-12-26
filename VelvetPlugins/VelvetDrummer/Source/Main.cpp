@@ -1,10 +1,10 @@
-// Velvet Drummer – listens to a song and writes a drum part (MIDI) in the chosen style.
+// Velvet Tokmak (formerly Velvet Drummer) – listens to a song and writes a drum part (MIDI) in the chosen style.
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Views.h"
 
 using namespace vdu;
 
-static juce::String versionString() { return "1.2.0"; }
+static juce::String versionString() { return "2.0.0"; }
 
 //==============================================================================
 class MainComponent : public juce::AudioAppComponent, public juce::FileDragAndDropTarget, private juce::Timer
@@ -102,7 +102,6 @@ public:
         deviceRate = sampleRate;
         kit.prepare (sampleRate);
         lofi.prepare (sampleRate);
-        for (auto& i : interp) i.reset();
         scratchL.resize (8192); scratchR.resize (8192);
     }
     void releaseResources() override {}
@@ -131,7 +130,24 @@ public:
                 float* out = c == 0 ? scratchL.data() : scratchR.data();
                 std::fill (out, out + n, 0.0f);
                 if (std::abs (ratio - 1.0) < 1e-9) std::copy (in, in + juce::jmin (n, avail), out);
-                else { interp[c].reset(); interp[c].process (ratio, in, out, n, avail, 0); }
+                else
+                {
+                    // read straight from the song at its own position (4-point Hermite): continuous across
+                    // blocks, no interpolator state that could be reset mid-song
+                    const float* d = song.getReadPointer (src);
+                    const long len = song.getNumSamples();
+                    auto at = [&] (long k) { return k < 0 || k >= len ? 0.0f : d[k]; };
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const double pos = (t0 + i / deviceRate) * songRate;
+                        const long k = (long) std::floor (pos);
+                        if (k >= len) break;
+                        const float f = (float) (pos - (double) k);
+                        const float y0 = at (k - 1), y1 = at (k), y2 = at (k + 1), y3 = at (k + 2);
+                        const float c1 = 0.5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2.0f * y2 - 0.5f * y3, c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
+                        out[i] = ((c3 * f + c2) * f + c1) * f + y1;
+                    }
+                }
             }
             for (int i = 0; i < n; ++i) { L[i] += scratchL[(size_t) i] * sv; if (R) R[i] += scratchR[(size_t) i] * sv; }
         }
@@ -156,7 +172,7 @@ public:
     {
         velvet::design::paintBackdrop (g, getLocalBounds().toFloat(), vdu::palette());
         auto head = getLocalBounds().reduced (24, 0).removeFromTop (70);
-        velvet::design::paintWordmark (g, head.removeFromLeft (330).toFloat().withTrimmedTop (13).withHeight (44.0f), "DRUMMER", vdu::palette());
+        velvet::design::paintWordmark (g, head.removeFromLeft (330).toFloat().withTrimmedTop (13).withHeight (44.0f), "TOKMAK", vdu::palette());
         g.setColour (dim); g.setFont (juce::FontOptions (14.0f));
         g.drawText (songName.isEmpty() ? TR ("Şarkıyı dinler, seçtiğin türde bateri yazar.") : songName, head.withTrimmedRight (200), juce::Justification::centredLeft);
 
@@ -194,10 +210,12 @@ public:
         statusArea = row;
         r.removeFromTop (6);
         // genres
-        auto gr = r.removeFromTop (44);
-        genreLabel = gr.removeFromLeft (44);
-        const int gw = gr.getWidth() / genreButtons.size();
-        for (auto* b : genreButtons) b->setBounds (gr.removeFromLeft (gw).reduced (3, 3));
+        auto gr = r.removeFromTop (80);
+        genreLabel = gr.removeFromLeft (44).removeFromTop (40);
+        const int perRow = (genreButtons.size() + 1) / 2;
+        const int gw = gr.getWidth() / perRow;
+        for (int i = 0; i < genreButtons.size(); ++i)
+            genreButtons[i]->setBounds (juce::Rectangle<int> (gr.getX() + (i % perRow) * gw, gr.getY() + (i / perRow) * 40, gw, 40).reduced (3, 3));
         r.removeFromTop (10);
         // bottom
         bottomPanel = r.removeFromBottom (168);
@@ -434,7 +452,7 @@ private:
     //==========================================================================
     juce::String exportName() const
     {
-        return (songName.isNotEmpty() ? songName : juce::String ("Velvet Drummer")) + " - " + TR (vdr::genres()[(size_t) genre].name) + " " + fmtBpm (analysis.bpm) + " BPM";
+        return (songName.isNotEmpty() ? songName : juce::String ("Velvet Tokmak")) + " - " + TR (vdr::genres()[(size_t) genre].name) + " " + fmtBpm (analysis.bpm) + " BPM";
     }
     std::vector<uint8_t> midiBytes() const
     {
@@ -491,7 +509,7 @@ private:
 
     void showError (const juce::String& msg)
     {
-        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet Drummer", msg);
+        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet Tokmak", msg);
     }
 
     void updateEnabled()
@@ -551,7 +569,6 @@ private:
     double songRate = 44100, songLength = 0, deviceRate = 48000;
     std::atomic<double> position { 0.0 };
     std::atomic<bool> playing { false };
-    juce::LagrangeInterpolator interp[2];
     std::vector<float> scratchL, scratchR;
     vdr::DrumKit kit;
 
@@ -569,7 +586,7 @@ private:
 class VelvetDrummerApplication : public juce::JUCEApplication
 {
 public:
-    const juce::String getApplicationName() override { return "Velvet Drummer"; }
+    const juce::String getApplicationName() override { return "Velvet Tokmak"; }
     const juce::String getApplicationVersion() override { return versionString(); }
     bool moreThanOneInstanceAllowed() override { return true; }
     void initialise (const juce::String&) override { window = std::make_unique<Window>(); }
@@ -578,12 +595,12 @@ public:
 
     struct Window : juce::DocumentWindow
     {
-        Window() : juce::DocumentWindow ("Velvet Drummer", bg, juce::DocumentWindow::allButtons)
+        Window() : juce::DocumentWindow ("Velvet Tokmak", bg, juce::DocumentWindow::allButtons)
         {
             setUsingNativeTitleBar (true);
             setContentOwned (new MainComponent(), true);
             setResizable (true, true);
-            setResizeLimits (1100, 720, 4000, 3000);
+            setResizeLimits (1280, 760, 4000, 3000);   // below 1280 the export buttons get squeezed
             centreWithSize (getWidth(), getHeight());
             setVisible (true);
         }
