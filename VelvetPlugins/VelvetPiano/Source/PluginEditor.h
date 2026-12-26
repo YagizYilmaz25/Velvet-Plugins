@@ -21,7 +21,10 @@ private:
     velvet::PresetBar<VelvetPianoAudioProcessor> presetBar;
     pv::ModeCards cards;
     pv::Keyboard keyboard;
-    K tone, dynamics, release, mechanics, width, reverb, felt, age, tune, out;
+    K tone, dynamics, release, mechanics, width, reverb, felt, age, tune, out, resonance, stretch, lid;
+    std::unique_ptr<velvet::ui::SegmentedControl> velCurve, perspective;
+    juce::Label velLabel, perspLabel;
+    juce::TooltipWindow tooltips { this, 600 };
     std::vector<std::pair<juce::String, juce::Rectangle<int>>> groups;
     int lastMode = -1;
 
