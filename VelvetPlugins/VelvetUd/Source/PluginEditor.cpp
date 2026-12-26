@@ -3,11 +3,12 @@
 VelvetUdAudioProcessorEditor::VelvetUdAudioProcessorEditor (VelvetUdAudioProcessor& p)
     : AudioProcessorEditor (&p),
       processorRef (p),
-      makamSelector (*p.apvts.getParameter ("makam"), VelvetUdAudioProcessor::makamNames(), 6),
+      makamSelector (*p.apvts.getParameter ("makam"), VelvetUdAudioProcessor::makamNames(), 7),
       kararSelector (*p.apvts.getParameter ("karar"), VelvetUdAudioProcessor::kararNames, 6),
       stringsView (p),
       keyboard (p),
-      modeControl (*p.apvts.getParameter ("mode"), juce::StringArray { "Poly", "Legato", "Mono" })
+      modeControl (*p.apvts.getParameter ("mode"), juce::StringArray { "Poly", "Legato", "Mono" }),
+      presetBar (p)
 {
     setLookAndFeel (&lnf);
 
@@ -64,7 +65,53 @@ VelvetUdAudioProcessorEditor::VelvetUdAudioProcessorEditor (VelvetUdAudioProcess
     addAndMakeVisible (modeControl);
 
 
-    setSize (1120, 800);
+    addAndMakeVisible (presetBar);
+    tuningInfo.setFont (juce::FontOptions (11.5f, juce::Font::bold));
+    tuningInfo.setColour (juce::Label::textColourId, velvet::ui::accentA);
+    tuningInfo.setJustificationType (juce::Justification::centredRight);
+    addAndMakeVisible (tuningInfo);
+    infoTimer.fn = [this]
+    {
+        juce::String t;
+        if (processorRef.isMtsActive()) t = T ("MTS-ESP akortu: ") + processorRef.getMtsScaleName();
+        else if ((int) processorRef.getParam ("makam") == ud::kCustomMakam) t = T ("Özel: tuşun üstünde fare tekerleği = sent (Shift = 10), sağ tık = sıfırla");
+        tuningInfo.setText (t, juce::dontSendNotification);
+    };
+    infoTimer.startTimerHz (4);
+
+    // tooltips (Turkish: what it does, what you hear)
+    const std::pair<const char*, const char*> tips[] = {
+        { "hardness", "Mızrap sertliği: yumuşak mızrap koyu ve yuvarlak, sert mızrap parlak ve vurgulu." },
+        { "pickpos", "Vuruş yeri: küçük = köprüye yakın (ince, tınlı), büyük = sapa doğru (dolgun, yumuşak)." },
+        { "velsens", "Hassasiyet: tuşa basma kuvvetinin sese etkisi. Az = her nota aynı güçte." },
+        { "humanize", "Doğallık: her vuruşta küçük akort, mızrap yeri ve zamanlama farkları; makine gibi değil, insan çalıyor gibi." },
+        { "decay", "Çınlama: telin ne kadar uzun öttüğü." },
+        { "finger", "Parmak: perdesiz sapta parmağın teli boğması. Çok = kısa ve tok, açık teller etkilenmez." },
+        { "damping", "Sönüm: tizlerin ne kadar çabuk söndüğü. Çok = koyu, az = parlak ve metalik." },
+        { "detune", "Çift tel: aynı kurstaki iki telin akort farkı (sent). Çok = koro gibi geniş, az = tek tel gibi temiz." },
+        { "release", "Bırakma: tuşu bırakınca telin susma süresi." },
+        { "body", "Gövde: ud teknesinin rezonansı. Çok = sıcak, tahta sesi." },
+        { "symp", "Rezonans: boştaki tellerin birlikte titreşmesi (makamın perdelerine akortlu)." },
+        { "room", "Oda: küçük, sıcak oda yankısı." },
+        { "width", "Genişlik: stereo genişlik." },
+        { "tremrate", "Tremolo hızı: saniyedeki mızrap sayısı (TREMOLO açıkken ya da mod tekerleği ile)." },
+        { "glide", "Kaydırma: Legato/Mono modunda notalar arası glissando süresi; perdesiz sapta parmak kaydırma." },
+        { "bend", "Pitch bend aralığı (yarım ses)." },
+        { "vibdepth", "Vibrato derinliği: uzun notalarda parmak vibratosu (sent). Aftertouch ile artar." },
+        { "vibrate", "Vibrato hızı." },
+        { "transpose", "Bütün ud'u yarım ses adımlarıyla kaydırır." },
+        { "fine", "İnce akort (sent)." },
+        { "compress", "Kompresör: dinamikleri toparlar, ud miksin içinde öne çıkar." },
+        { "volume", "Çıkış seviyesi." } };
+    for (auto& k : knobs)
+        for (const auto& [id, txt] : tips)
+            if (k->attachment != nullptr && processorRef.apvts.getParameter (id) != nullptr
+                && dynamic_cast<juce::RangedAudioParameter*> (processorRef.apvts.getParameter (id))->getParameterID() == id
+                && k->slider.getProperties()["paramID"].toString() == id)
+                k->slider.setTooltip (T (txt));
+    tremoloButton.setTooltip (T ("Tremolo: tuşa basılı tuttukça mızrap aşağı-yukarı tekrar eder (Arap ve Türk ud çalımının temel tekniği)."));
+
+    setSize (1120, 880);
 }
 
 VelvetUdAudioProcessorEditor::~VelvetUdAudioProcessorEditor()
@@ -85,6 +132,7 @@ VelvetUdAudioProcessorEditor::Knob& VelvetUdAudioProcessorEditor::addKnob (const
     addAndMakeVisible (k->slider);
     addAndMakeVisible (k->label);
     k->attachment = std::make_unique<APVTS::SliderAttachment> (processorRef.apvts, id, k->slider);
+    k->slider.getProperties().set ("paramID", juce::String (id));
 
     if (auto* param = processorRef.apvts.getParameter (id))
         k->slider.setDoubleClickReturnValue (true, param->convertFrom0to1 (param->getDefaultValue()));
@@ -124,13 +172,18 @@ void VelvetUdAudioProcessorEditor::paint (juce::Graphics& g)
 void VelvetUdAudioProcessorEditor::resized()
 {
     auto area = getLocalBounds().reduced (18, 0);
-    area.removeFromTop (60);
+    {
+        auto header = area.removeFromTop (60).reduced (0, 14);
+        presetBar.setBounds (header.removeFromRight (260));
+        header.removeFromRight (16);
+        tuningInfo.setBounds (header.removeFromRight (420));
+    }
 
-    // Selectors
-    auto sel = area.removeFromTop (100);
+    // Selectors (22 makams: 4 rows of 7)
+    auto sel = area.removeFromTop (178);
     sel.removeFromTop (22);
-    makamSelector.setBounds (sel.removeFromLeft (660).withHeight (76));
-    sel.removeFromLeft (40);
+    makamSelector.setBounds (sel.removeFromLeft (720).withHeight (152));
+    sel.removeFromLeft (30);
     kararSelector.setBounds (sel.withHeight (76));
 
     area.removeFromTop (8);

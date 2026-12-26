@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetUd VERSION 1.0.0)
+project(VelvetUd VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -42,7 +42,10 @@ juce_add_plugin(VelvetUd
 target_sources(VelvetUd PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
+    ThirdParty/MTS-ESP/libMTSClient.cpp
 )
+target_include_directories(VelvetUd PRIVATE ThirdParty/MTS-ESP)
+target_link_libraries(VelvetUd PRIVATE ${CMAKE_DL_LIBS})
 
 target_compile_definitions(VelvetUd PUBLIC
     JUCE_WEB_BROWSER=0

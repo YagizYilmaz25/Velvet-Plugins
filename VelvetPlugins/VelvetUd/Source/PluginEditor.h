@@ -3,6 +3,7 @@
 #include "PluginProcessor.h"
 #include "UI.h"
 #include "UdViews.h"
+#include "Common.h"
 
 class VelvetUdAudioProcessorEditor : public juce::AudioProcessorEditor
 {
@@ -46,6 +47,10 @@ private:
     PillToggle tremoloButton { "TREMOLO" };
     std::unique_ptr<APVTS::ButtonAttachment> tremoloAttachment;
     velvet::ui::SegmentedControl modeControl;
+    velvet::PresetBar<VelvetUdAudioProcessor> presetBar;
+    juce::Label tuningInfo;
+    juce::TooltipWindow tooltips { this, 600 };
+    struct InfoTimer : juce::Timer { std::function<void()> fn; void timerCallback() override { fn(); } } infoTimer;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetUdAudioProcessorEditor)
 };

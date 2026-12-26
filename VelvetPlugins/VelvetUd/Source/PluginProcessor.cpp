@@ -15,13 +15,98 @@ juce::StringArray VelvetUdAudioProcessor::makamNames()
              juce::String::fromUTF8 ("Nihavend"),
              juce::String::fromUTF8 ("K\xc3\xbcrdi"),
              juce::String::fromUTF8 ("Buselik"),
-             juce::String::fromUTF8 ("\xc3\x87" "argah") };
+             juce::String::fromUTF8 ("\xc3\x87" "argah"),
+             // 2.0 (appended)
+             juce::String::fromUTF8 ("Segah"),
+             juce::String::fromUTF8 ("H\xc3\xbczzam"),
+             juce::String::fromUTF8 ("Karc\xc4\xb1\xc4\x9f" "ar"),
+             juce::String::fromUTF8 ("Suzinak"),
+             juce::String::fromUTF8 ("K\xc3\xbcrdilihicazk\xc3\xa2r"),
+             juce::String::fromUTF8 ("Rast (Arap)"),
+             juce::String::fromUTF8 ("Bayati"),
+             juce::String::fromUTF8 ("Sikah"),
+             juce::String::fromUTF8 ("H\xc3\xbczam (Arap)"),
+             juce::String::fromUTF8 ("Saba (Arap)"),
+             juce::String::fromUTF8 ("\xc3\x96zel") };
+}
+
+namespace
+{
+    // Factory sounds. Names are styles, never people.
+    const std::vector<std::pair<const char*, std::vector<std::pair<const char*, float>>>>& udPresets()
+    {
+        static const std::vector<std::pair<const char*, std::vector<std::pair<const char*, float>>>> list {
+            { "Init (Hicaz D)", { { "volume", -1 } } },
+            { "Classical Taksim",   { { "makam", 1 }, { "karar", 7 }, { "hardness", 40 }, { "room", 30 }, { "vibdepth", 15 }, { "humanize", 55 } } },
+            { "Arabesque Lament",   { { "makam", 4 }, { "karar", 9 }, { "vibdepth", 28 }, { "glide", 110 }, { "room", 35 }, { "finger", 55 } } },
+            { "Folk Storyteller",   { { "makam", 3 }, { "karar", 9 }, { "hardness", 60 }, { "pickpos", 14 }, { "room", 14 }, { "body", 85 } } },
+            { "Tremolo Risha",      { { "makam", 2 }, { "karar", 9 }, { "tremolo", 1 }, { "tremrate", 13 }, { "hardness", 55 }, { "room", 28 }, { "volume", -8.7f } } },
+            { "Soft Fingers",       { { "hardness", 15 }, { "finger", 75 }, { "velsens", 60 }, { "room", 30 }, { "volume", -4 } } },
+            { "Bright Concert",     { { "hardness", 80 }, { "pickpos", 10 }, { "decay", 5.0f }, { "room", 40 }, { "width", 80 }, { "volume", -3.7f } } },
+            { "Late Night Room",    { { "makam", 12 }, { "karar", 11 }, { "hardness", 30 }, { "room", 55 }, { "symp", 70 }, { "decay", 4.5f }, { "volume", -5.3f } } },
+            { "Ensemble Fasil",     { { "makam", 11 }, { "karar", 11 }, { "detune", 6 }, { "width", 90 }, { "room", 38 }, { "humanize", 70 } } },
+            { "Cinematic Oud",      { { "makam", 8 }, { "karar", 2 }, { "room", 80 }, { "width", 100 }, { "decay", 6.5f }, { "symp", 75 }, { "volume", -5.5f } } },
+            { "Lo-Fi Oud",          { { "makam", 9 }, { "karar", 9 }, { "hardness", 25 }, { "damping", 60 }, { "room", 20 }, { "compress", 60 }, { "volume", -4.9f } } },
+            { "Dry Studio",         { { "room", 0 }, { "symp", 25 }, { "width", 40 }, { "volume", -4.7f } } },
+            { "Maqam Bayati",       { { "makam", 17 }, { "karar", 2 }, { "room", 30 }, { "vibdepth", 22 } } },
+            { "Maqam Rast Arabic",  { { "makam", 16 }, { "karar", 0 }, { "room", 30 } } },
+            { "Sikah Night",        { { "makam", 18 }, { "karar", 4 }, { "room", 45 }, { "symp", 60 } } },
+            { "Saba Sorrow",        { { "makam", 6 }, { "karar", 2 }, { "vibdepth", 30 }, { "room", 40 }, { "hardness", 30 } } },
+        };
+        return list;
+    }
 }
 
 VelvetUdAudioProcessor::VelvetUdAudioProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMETERS", createLayout())
 {
+    mts = MTS_RegisterClient();
+}
+
+VelvetUdAudioProcessor::~VelvetUdAudioProcessor()
+{
+    if (mts != nullptr) MTS_DeregisterClient (mts);
+}
+
+int VelvetUdAudioProcessor::getNumPrograms() { return (int) udPresets().size(); }
+const juce::String VelvetUdAudioProcessor::getProgramName (int i) { return udPresets()[(size_t) juce::jlimit (0, getNumPrograms() - 1, i)].first; }
+void VelvetUdAudioProcessor::setCurrentProgram (int i)
+{
+    currentPreset = juce::jlimit (0, getNumPrograms() - 1, i);
+    for (auto* prm : getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm))
+            if (! rp->getParameterID().startsWith ("pc")) rp->setValueNotifyingHost (rp->getDefaultValue());   // keep the Custom tuning
+    for (const auto& [id, value] : udPresets()[(size_t) currentPreset].second)
+        if (auto* rp = apvts.getParameter (id)) rp->setValueNotifyingHost (rp->convertTo0to1 (value));
+    apvts.state.setProperty ("preset", currentPreset, nullptr);
+}
+
+void VelvetUdAudioProcessor::getTuning (std::array<float, 12>& offsets, std::array<bool, 12>& inScale) const
+{
+    std::array<float, 12> custom {};
+    for (int i = 0; i < 12; ++i) custom[(size_t) i] = getParam (("pc" + juce::String (i)).toRawUTF8());
+    ud::makamOffsets ((int) getParam ("makam"), (int) getParam ("karar"), offsets, inScale, &custom);
+}
+
+void VelvetUdAudioProcessor::setCustomCents (int pc, float cents)
+{
+    if (auto* prm = apvts.getParameter ("pc" + juce::String (juce::jlimit (0, 11, pc))))
+    {
+        prm->beginChangeGesture(); prm->setValueNotifyingHost (prm->convertTo0to1 (juce::jlimit (-100.0f, 100.0f, cents))); prm->endChangeGesture();
+    }
+}
+
+void VelvetUdAudioProcessor::nudgeCustomCents (int pc, float delta)
+{
+    setCustomCents (pc, getParam (("pc" + juce::String (juce::jlimit (0, 11, pc))).toRawUTF8()) + delta);
+}
+
+juce::String VelvetUdAudioProcessor::getMtsScaleName() const
+{
+    if (mts == nullptr || ! mtsActive.load()) return {};
+    if (MTS_HasMaster (mts)) return juce::String::fromUTF8 (MTS_GetScaleName (mts));
+    return "MIDI Tuning";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout VelvetUdAudioProcessor::createLayout()
@@ -66,9 +151,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetUdAudioProcessor::crea
     addFloat ("compress",  "Compression",   Range (0.0f, 100.0f, 0.1f),            35.0f);
     addFloat ("volume",    "Volume",        Range (-24.0f, 6.0f, 0.1f),            -4.0f);
 
-    params.push_back (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { "tremolo", 1 }, "Tremolo", false));
+    params.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "tremolo", 1 }, "Tremolo", juce::StringArray { "Off", "On" }, 0));
     params.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "mode", 1 }, "Play Mode",
                                                                     juce::StringArray { "Poly", "Legato", "Mono" }, 1));
+
+    // 2.0: the Custom makam's 12 pitch classes (cents from 12-TET)
+    static const char* pcNames[12] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
+    for (int i = 0; i < 12; ++i)
+        params.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "pc" + juce::String (i), 1 },
+                                                                       juce::String ("Custom ") + pcNames[i], Range (-100.0f, 100.0f, 0.1f), 0.0f));
 
     return { params.begin(), params.end() };
 }
@@ -109,6 +200,7 @@ ud::UdParams VelvetUdAudioProcessor::readParams() const
     p.vibratoRate  = getParam ("vibrate");
     p.compress     = getParam ("compress") / 100.0f;
     p.volumeDb    = getParam ("volume");
+    for (int i = 0; i < 12; ++i) p.custom[(size_t) i] = getParam (("pc" + juce::String (i)).toRawUTF8());
     return p;
 }
 
@@ -127,6 +219,14 @@ void VelvetUdAudioProcessor::prepareToPlay (double sampleRate, int)
 
 void VelvetUdAudioProcessor::handleMidi (const juce::MidiMessage& m)
 {
+    if (m.isSysEx() && mts != nullptr)
+    {
+        MTS_ParseMIDIDataU (mts, m.getRawData(), m.getRawDataSize());   // MIDI Tuning Standard
+        updateMtsTable();
+        return;
+    }
+    if (m.isNoteOn() && mts != nullptr && mtsActive.load() && MTS_ShouldFilterNote (mts, (char) m.getNoteNumber(), (signed char) (m.getChannel() - 1)))
+        return;   // the tuning master leaves this key unmapped
     if (m.isNoteOn())                     engine.noteOn (m.getNoteNumber(), m.getFloatVelocity());
     else if (m.isNoteOff())               engine.noteOff (m.getNoteNumber());
     else if (m.isPitchWheel())            engine.pitchBend ((float) (m.getPitchWheelValue() - 8192) / 8192.0f);
@@ -147,6 +247,7 @@ void VelvetUdAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     keyboardState.processNextMidiBuffer (midi, 0, numSamples, true);
 
     engine.setParams (readParams());
+    updateMtsTable();
 
     float* L = buffer.getWritePointer (0);
     float* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
@@ -177,6 +278,16 @@ void VelvetUdAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     outputLevel.store (buffer.getMagnitude (0, numSamples));
 }
 
+// MTS-ESP master (or MTS SysEx received): every note gets its tuning from there; otherwise the makam.
+void VelvetUdAudioProcessor::updateMtsTable()
+{
+    const bool active = mts != nullptr && (MTS_HasMaster (mts) || MTS_HasReceivedMTSSysEx (mts));
+    mtsActive.store (active);
+    if (! active) { engine.setNoteTable (nullptr); return; }
+    for (int n = 0; n < 128; ++n) mtsCents[(size_t) n] = (float) (100.0 * MTS_RetuningInSemitones (mts, (char) n, -1));
+    engine.setNoteTable (mtsCents.data());
+}
+
 juce::AudioProcessorEditor* VelvetUdAudioProcessor::createEditor()
 {
     return new VelvetUdAudioProcessorEditor (*this);
@@ -193,7 +304,10 @@ void VelvetUdAudioProcessor::setStateInformation (const void* data, int sizeInBy
 {
     std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary (data, sizeInBytes));
     if (xml != nullptr && xml->hasTagName (apvts.state.getType()))
+    {
         apvts.replaceState (juce::ValueTree::fromXml (*xml));
+        currentPreset = juce::jlimit (0, getNumPrograms() - 1, (int) apvts.state.getProperty ("preset", 0));
+    }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

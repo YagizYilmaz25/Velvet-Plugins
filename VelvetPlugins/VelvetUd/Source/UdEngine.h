@@ -22,41 +22,61 @@ constexpr float kPi    = 3.14159265358979f;
 constexpr float kTwoPi = 6.28318530717959f;
 
 //==============================================================================
-// Maqams: scale degrees in commas above the karar (1 comma = 1200/53 cents)
-struct Makam { const char* name; std::array<int, 7> commas; bool equalTempered; };
+// Maqams. Turkish ones (Arel-Ezgi-Uzdilek) in commas of the 53-comma octave (1 comma = 1200/53 cents),
+// Arabic ones in cents on the 24-tone (quarter-tone) grid. kararCents moves the karar itself off the
+// 12-TET key: Segah / Huzzam rest on Segah, one comma below E (-15 ct); Sikah / Huzam on E half-flat (-50 ct).
+struct Makam { const char* name; std::array<float, 7> steps; int kind; float kararCents; };   // kind: 0 12-TET, 1 commas, 2 cents
+constexpr int kNumMakams = 22, kCustomMakam = 21;
 
-inline const std::array<Makam, 11>& makams()
+inline const std::array<Makam, kNumMakams>& makams()
 {
-    static const std::array<Makam, 11> m {{
-        { "12-TET",   { 0, 9, 18, 22, 31, 40, 49 }, true  },
-        { "Rast",     { 0, 9, 17, 22, 31, 40, 48 }, false },
-        { "Ussak",    { 0, 8, 13, 22, 31, 35, 44 }, false },
-        { "Huseyni",  { 0, 8, 13, 22, 31, 39, 44 }, false },
-        { "Hicaz",    { 0, 5, 17, 22, 31, 39, 44 }, false },
-        { "Hicazkar", { 0, 5, 17, 22, 31, 36, 48 }, false },
-        { "Saba",     { 0, 8, 13, 18, 30, 35, 44 }, false },
-        { "Nihavend", { 0, 9, 13, 22, 31, 35, 48 }, false },
-        { "Kurdi",    { 0, 4, 13, 22, 31, 35, 44 }, false },
-        { "Buselik",  { 0, 9, 13, 22, 31, 35, 44 }, false },
-        { "Cargah",   { 0, 9, 18, 22, 31, 40, 49 }, false },
+    static const std::array<Makam, kNumMakams> m {{
+        { "12-TET",      { 0, 9, 18, 22, 31, 40, 49 }, 0, 0.0f },
+        { "Rast",        { 0, 9, 17, 22, 31, 40, 48 }, 1, 0.0f },
+        { "Ussak",       { 0, 8, 13, 22, 31, 35, 44 }, 1, 0.0f },
+        { "Huseyni",     { 0, 8, 13, 22, 31, 39, 44 }, 1, 0.0f },
+        { "Hicaz",       { 0, 5, 17, 22, 31, 39, 44 }, 1, 0.0f },
+        { "Hicazkar",    { 0, 5, 17, 22, 31, 36, 48 }, 1, 0.0f },
+        { "Saba",        { 0, 8, 13, 18, 30, 35, 44 }, 1, 0.0f },
+        { "Nihavend",    { 0, 9, 13, 22, 31, 35, 48 }, 1, 0.0f },
+        { "Kurdi",       { 0, 4, 13, 22, 31, 35, 44 }, 1, 0.0f },
+        { "Buselik",     { 0, 9, 13, 22, 31, 35, 44 }, 1, 0.0f },
+        { "Cargah",      { 0, 9, 18, 22, 31, 40, 49 }, 1, 0.0f },
+        // 2.0 (appended: older projects keep their index)
+        { "Segah",       { 0, 5, 14, 23, 31, 36, 45 }, 1, -15.09f },
+        { "Huzzam",      { 0, 5, 14, 19, 31, 36, 45 }, 1, -15.09f },
+        { "Karcigar",    { 0, 8, 13, 22, 27, 39, 44 }, 1, 0.0f },
+        { "Suzinak",     { 0, 9, 17, 22, 31, 36, 48 }, 1, 0.0f },
+        { "Kurdilihicazkar", { 0, 4, 13, 22, 27, 39, 44 }, 1, 0.0f },
+        { "Rast (Arabic)",  { 0, 200, 350, 500, 700, 900, 1050 }, 2, 0.0f },
+        { "Bayati",      { 0, 150, 300, 500, 700, 800, 1000 }, 2, 0.0f },
+        { "Sikah",       { 0, 150, 350, 550, 700, 850, 1050 }, 2, -50.0f },
+        { "Huzam",       { 0, 150, 350, 450, 750, 850, 1050 }, 2, -50.0f },
+        { "Saba (Arabic)",  { 0, 150, 300, 400, 700, 800, 1000 }, 2, 0.0f },
+        { "Custom",      { 0, 0, 0, 0, 0, 0, 0 }, 3, 0.0f },
     }};
     return m;
 }
 
-// Cents offset from 12-TET for each pitch class (absolute, C = 0).
-// inScale marks the keys that carry a maqam degree.
-inline void makamOffsets (int makamIndex, int karar, std::array<float, 12>& offsets, std::array<bool, 12>& inScale)
+// Cents offset from 12-TET for each pitch class (absolute, C = 0); inScale marks the keys that carry a
+// degree. Custom: every key, with the 12 offsets the player set.
+inline void makamOffsets (int makamIndex, int karar, std::array<float, 12>& offsets, std::array<bool, 12>& inScale,
+                          const std::array<float, 12>* custom = nullptr)
 {
     offsets.fill (0.0f);
     inScale.fill (false);
-    const auto& mk = makams()[(size_t) std::clamp (makamIndex, 0, (int) makams().size() - 1)];
-
-    for (int c : mk.commas)
+    const auto& mk = makams()[(size_t) std::clamp (makamIndex, 0, kNumMakams - 1)];
+    if (mk.kind == 3)
     {
-        const double cents = c * 1200.0 / 53.0;
-        const int semis = (int) std::lround (cents / 100.0);
+        for (int pc = 0; pc < 12; ++pc) { offsets[(size_t) pc] = custom != nullptr ? (*custom)[(size_t) pc] : 0.0f; inScale[(size_t) pc] = true; }
+        return;
+    }
+    for (float st : mk.steps)
+    {
+        const double cents = mk.kararCents + (mk.kind == 2 ? (double) st : st * 1200.0 / 53.0);
+        const int semis = (int) std::floor (cents / 100.0 + 0.5);   // half-flats land on the higher key (E-50 on E)
         const int pc = ((karar + semis) % 12 + 12) % 12;
-        offsets[(size_t) pc] = mk.equalTempered ? 0.0f : (float) (cents - 100.0 * semis);
+        offsets[(size_t) pc] = mk.kind == 0 ? 0.0f : (float) (cents - 100.0 * semis);
         inScale[(size_t) pc] = true;
     }
 }
@@ -172,13 +192,14 @@ struct UdParams
     float vibratoRate  = 6.0f;  // Hz
     float compress   = 0.35f;  // gentle output compression 0..1
     float volumeDb   = -6.0f;
+    std::array<float, 12> custom {};   // Custom makam: cents per pitch class
 };
 
 //==============================================================================
 class UdEngine
 {
 public:
-    static constexpr int kVoices = 16;
+    static constexpr int kVoices = 24, kPolyphony = 16;   // above 16 notes the oldest fades out in 5 ms
 
     void prepare (double sampleRate)
     {
@@ -200,6 +221,7 @@ public:
         scoopDecay  = std::exp (-1.0f / (0.035f * sr));
         clickDecay  = std::exp (-1.0f / (0.004f * sr));
         for (auto& v : voices) v.clickBp.bandpass (sr, 3600.0f, 1.1f, 1.0f);
+        killCoef = std::exp (-1.0f / (0.0012f * sr));   // ~ -60 dB in 8 ms
         compAtt = 1.0f - std::exp (-1.0f / (0.005f * sr));
         compRel = 1.0f - std::exp (-1.0f / (0.12f * sr));
         for (auto& b : bodyModes) b.clear();
@@ -209,10 +231,14 @@ public:
 
     void setParams (const UdParams& np)
     {
-        const bool tuningChanged = firstParams || np.makam != p.makam || np.karar != p.karar;
+        const bool tuningChanged = firstParams || np.makam != p.makam || np.karar != p.karar
+                                   || (np.makam == kCustomMakam && np.custom != p.custom);
         p = np;
         if (tuningChanged)
-            makamOffsets (p.makam, p.karar, offsets, inScale);
+        {
+            makamOffsets (p.makam, p.karar, offsets, inScale, &p.custom);
+            retuneVoices();   // ringing notes glide to the new tuning instead of jumping
+        }
 
         // Body: air (Helmholtz) mode + soundboard modes of a bowl-backed oud
         static constexpr float modes[12][3] = {
@@ -266,7 +292,7 @@ public:
         }
 
         for (auto& v : voices)   // same note again: re-pluck the same string
-            if (v.active && v.note == note) { startVoice (v, note, velocity, false); return; }
+            if (v.active && v.note == note && v.killFade >= 1.0f) { startVoice (v, note, velocity, false); return; }
 
         startVoice (allocateVoice(), note, velocity, true);
     }
@@ -343,6 +369,8 @@ public:
             const float lpDelay = std::atan2 (im, re) / w0;
             const float lpGainComp = std::sqrt (re * re + im * im) / lpA;    // 1 / |H(w0)|
             const float t60Scale = 1.0f - 0.7f * finger;
+            const float detMul = std::exp2 (p.detuneCents * 0.5f / 1200.0f);
+            v.ctlFresh = true;
 
             for (int i = 0; i < numSamples; ++i)
             {
@@ -365,7 +393,20 @@ public:
                     }
                 }
                 const float pitch = v.pitch + bend * p.bendRange + vib + v.attackBend + v.scoop;
-                const float f0 = noteToFreq (pitch);
+                // frequency-dependent loop values change slowly: refresh them every 8 samples
+                if ((i & 7) == 0 || v.ctlFresh)
+                {
+                    v.ctlFresh = false;
+                    v.f0 = noteToFreq (pitch);
+                    const float T60 = releasing ? std::max (0.03f, p.releaseSec) : decayFor (v.f0) * t60Scale;
+                    for (int s2 = 0; s2 < 2; ++s2)
+                    {
+                        const float fs = v.f0 * (s2 == 0 ? detMul : 1.0f / detMul);
+                        v.strF[s2] = fs;
+                        v.strG[s2] = std::min (0.99995f, std::exp (-6.9077553f / (fs * T60)));
+                    }
+                }
+                const float f0 = v.f0;
 
                 // Tremolo: repeated risha strokes while the key is held
                 if (tremActive > 0.0f && v.held)
@@ -398,21 +439,17 @@ public:
                 v.excDelay.push (exc);
 
                 // Two strings of the course
-                const float detune = p.detuneCents * 0.5f / 1200.0f;
                 float outL = 0.0f, outR = 0.0f, mono = 0.0f;
                 for (int s = 0; s < 2; ++s)
                 {
                     auto& st = v.str[(size_t) s];
-                    const float f = f0 * std::exp2 (s == 0 ? detune : -detune);
-                    const float d = sr / f - S - lpDelay;
+                    const float d = sr / v.strF[s] - S - lpDelay;
                     const float y = st.line.readFrac (d);
                     float filtered = (1.0f - S) * y + S * st.prev;
                     st.prev = y;
                     st.lp += lpA * (filtered - st.lp);
                     filtered = st.lp * lpGainComp;
-                    const float T60 = releasing ? std::max (0.03f, p.releaseSec) : decayFor (f) * t60Scale;
-                    const float g = std::min (0.99995f, std::pow (10.0f, -3.0f / (f * T60)));
-                    st.line.push (filtered * g + excOut * (s == 0 ? 1.0f : 0.82f));
+                    st.line.push (filtered * v.strG[s] * v.killFade + excOut * (s == 0 ? 1.0f : 0.82f));
                     outL += y * gL[s];
                     outR += y * gR[s];
                     mono += y;
@@ -425,6 +462,7 @@ public:
                     click += v.clickBp.process (rng.next()) * v.clickAmp * v.clickEnvState;
                     v.clickEnvState *= clickDecay;
                 }
+                if (v.killFade < 1.0f) { v.killFade *= killCoef; outL *= v.killFade; outR *= v.killFade; click *= v.killFade; }
                 L[i] += outL + click;
                 R[i] += outR + click;
 
@@ -432,7 +470,7 @@ public:
                 v.level = a > v.level ? a : v.level * 0.9997f;
             }
 
-            if (releasing && v.level < 2.0e-5f && v.excRemaining <= 0)
+            if ((releasing && v.level < 2.0e-5f && v.excRemaining <= 0) || v.killFade < 1.0e-4f)
                 v.active = false;
             ++v.age;
         }
@@ -527,7 +565,22 @@ public:
     float getNoteLevel (int note) const { return noteLevel[(size_t) std::clamp (note, 0, 127)]; }
     const std::array<float, 12>& getOffsets() const { return offsets; }
     const std::array<bool, 12>&  getInScale() const { return inScale; }
-    float tunedPitch (int note) const { return (float) note + offsets[(size_t) (note % 12)] * 0.01f; }
+    float tunedPitch (int note) const
+    {
+        note = std::clamp (note, 0, 127);
+        if (useNoteTable) return (float) note + noteTable[(size_t) note] * 0.01f;
+        return (float) note + offsets[(size_t) (note % 12)] * 0.01f;
+    }
+    // MTS-ESP / MIDI Tuning Standard: per-note retuning in cents (nullptr = use the makam again)
+    void setNoteTable (const float* centsOrNull)
+    {
+        const bool was = useNoteTable;
+        useNoteTable = centsOrNull != nullptr;
+        bool changed = was != useNoteTable;
+        if (useNoteTable)
+            for (int i = 0; i < 128; ++i) { if (std::abs (noteTable[(size_t) i] - centsOrNull[i]) > 0.01f) changed = true; noteTable[(size_t) i] = centsOrNull[i]; }
+        if (changed) retuneVoices();
+    }
     float noteToFreq (float pitch) const
     {
         return 440.0f * std::exp2 ((pitch + (float) p.transpose + p.fineCents * 0.01f - 69.0f) / 12.0f);
@@ -550,6 +603,9 @@ private:
         float tremPhase = 0.0f, level = 0.0f, heldTime = 0.0f, vibPhase = 0.0f;
         float attackBend = 0.0f, humanCents = 0.0f, pickVar = 1.0f, scoop = 0.0f, vibRateVar = 1.0f;
         float clickAmp = 0.0f, clickEnvState = 0.0f;
+        float killFade = 1.0f;     // < 1: being stolen, fades to silence
+        float f0 = 220.0f, strF[2] { 220.0f, 220.0f }, strG[2] { 0.99f, 0.99f };
+        bool ctlFresh = true;
         Biquad clickBp;
         bool openString = false;
         uint64_t age = 0;
@@ -638,6 +694,7 @@ private:
         v.scoop = (0.5f + 0.5f * rng.next() > 1.0f - 0.35f * hum) ? -(0.2f + 0.3f * (0.5f + 0.5f * rng.next())) : 0.0f;
 
         v.active = true;
+        v.killFade = 1.0f;
         v.held = true;
         v.sustained = false;
         v.note = note;
@@ -652,16 +709,27 @@ private:
 
     Voice& allocateVoice()
     {
-        for (auto& v : voices) if (! v.active) return v;
-
-        Voice* best = &voices[0];   // steal the quietest released voice, else the oldest
+        int sounding = 0;
+        Voice* victim = nullptr;   // the quietest released voice, else the oldest
         float bestScore = 1e9f;
         for (auto& v : voices)
         {
+            if (! v.active || v.killFade < 1.0f) continue;
+            ++sounding;
             const float score = (v.held ? 10.0f : 0.0f) + v.level - (float) v.age * 1e-6f;
-            if (score < bestScore) { bestScore = score; best = &v; }
+            if (score < bestScore) { bestScore = score; victim = &v; }
         }
+        if (sounding >= kPolyphony && victim != nullptr) victim->killFade = 0.9999f;   // starts fading
+        for (auto& v : voices) if (! v.active) return v;
+        Voice* best = &voices[0];   // pool full: take the most faded one
+        for (auto& v : voices) if (v.killFade < best->killFade) best = &v;
         return *best;
+    }
+
+    void retuneVoices()
+    {
+        for (auto& v : voices)
+            if (v.active) v.targetPitch = tunedPitch (v.note) + v.humanCents * 0.01f;
     }
 
     Voice* findMonoVoice()
@@ -686,7 +754,9 @@ private:
     std::array<Biquad, 2> micLp, presence, lowMidCut;
     std::array<float, 4> roomLp {}, roomGain {};
     float compEnv = 0.0f, compAtt = 0.01f, compRel = 0.001f, compRatio = 2.0f, compMakeup = 1.0f;
-    float pressure = 0.0f, attackDecay = 0.999f, scoopDecay = 0.999f, clickDecay = 0.99f;
+    float pressure = 0.0f, attackDecay = 0.999f, scoopDecay = 0.999f, clickDecay = 0.99f, killCoef = 0.99f;
+    bool useNoteTable = false;
+    std::array<float, 128> noteTable {};
 
     std::vector<int> heldStack;
     bool sustainPedal = false;

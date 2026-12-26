@@ -319,7 +319,7 @@ private:
         const int makam = (int) proc.getParam ("makam");
         const int karar = (int) proc.getParam ("karar");
         std::array<float, 12> off; std::array<bool, 12> in;
-        ud::makamOffsets (makam, karar, off, in);
+        proc.getTuning (off, in);
 
         auto box = juce::Rectangle<float> (b.getRight() - 300.0f, b.getY() + 14.0f, 286.0f, 74.0f);
         g.setColour (juce::Colour (0xcc120c09));
@@ -477,14 +477,34 @@ private:
 
     void refresh()
     {
-        const int m = (int) proc.getParam ("makam"), k = (int) proc.getParam ("karar");
-        if (m != makam || k != karar)
-        {
-            makam = m; karar = k;
-            ud::makamOffsets (makam, karar, offsets, inScale);
-        }
+        makam = (int) proc.getParam ("makam"); karar = (int) proc.getParam ("karar");
+        proc.getTuning (offsets, inScale);
         repaint();
     }
+
+public:
+    // Custom makam: the mouse wheel over a key moves that pitch class (1 ct per notch, Shift = 10 ct),
+    // right-click resets it.
+    void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) override
+    {
+        if ((int) proc.getParam ("makam") != ud::kCustomMakam) { juce::MidiKeyboardComponent::mouseWheelMove (e, w); return; }
+        const int note = getNoteAndVelocityAtPosition (e.position).note;
+        if (note < 0) return;
+        const float step = (e.mods.isShiftDown() ? 10.0f : 1.0f) * (w.deltaY > 0 ? 1.0f : -1.0f);
+        proc.nudgeCustomCents (note % 12, step);
+    }
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (e.mods.isPopupMenu() && (int) proc.getParam ("makam") == ud::kCustomMakam)
+        {
+            const int note = getNoteAndVelocityAtPosition (e.position).note;
+            if (note >= 0) proc.nudgeCustomCents (note % 12, -1000.0f);   // clamps to the range, then reset below
+            if (note >= 0) proc.setCustomCents (note % 12, 0.0f);
+            return;
+        }
+        juce::MidiKeyboardComponent::mouseDown (e);
+    }
+private:
 
     VelvetUdAudioProcessor& proc;
     Refresher refresher;

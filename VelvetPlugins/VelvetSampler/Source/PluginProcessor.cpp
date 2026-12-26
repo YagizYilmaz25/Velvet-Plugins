@@ -89,7 +89,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetSamplerAudioProcessor:
     Range xf (0.0f, 500.0f, 0.1f); xf.setSkewForCentre (40.0f);
     add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "xfade", 1 }, "Loop Crossfade", xf, 30.0f,
             Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " ms"; })));
-    add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "reverse", 1 }, "Reverse", false));
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "reverse", 1 }, "Reverse", juce::StringArray { "Off", "On" }, 0));
     add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "voice", 1 }, "Voice Mode", voiceNames, 0));
     Range gl (0.0f, 2000.0f, 0.1f); gl.setSkewForCentre (150.0f);
     add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "glide", 1 }, "Glide", gl, 60.0f,
@@ -129,7 +129,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetSamplerAudioProcessor:
     add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "srcbpm", 1 }, "Sample BPM", Range (40.0f, 240.0f, 0.01f), 120.0f,
             Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 2) + " BPM"; })));
     add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "stretchmode", 1 }, "Stretch Mode", stretchNames, 1));
-    add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "choke", 1 }, "Choke", false));
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "choke", 1 }, "Choke", juce::StringArray { "Off", "On" }, 0));
     add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "character", 1 }, "Character", characterNames, 0));
     add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "drive", 1 }, "Drive", Range (0.0f, 100.0f, 0.1f), 0.0f, pct));
     add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "velstart", 1 }, "Velocity Start", Range (0.0f, 100.0f, 0.1f), 0.0f, pct));
