@@ -5,6 +5,7 @@
 #include <juce_dsp/juce_dsp.h>
 #include "Engine808.h"
 
+// Velvet Magma (formerly Velvet 808): the bundle, plugin code and parameter IDs stay those of Velvet 808.
 class Velvet808AudioProcessor : public juce::AudioProcessor
 {
 public:
@@ -15,6 +16,7 @@ public:
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void reset() override;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -33,12 +35,14 @@ public:
 
     void applyPreset (int index);
     static juce::StringArray presetNames();
+    static juce::String presetCategory (int index);
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray glideModeNames, driveTypeNames;
+    static const juce::StringArray glideModeNames, driveTypeNames, waveNames, glideCurveNames,
+                                   glideTimingNames, driveModeNames, lowCutNames;
 
     juce::AudioProcessorValueTreeState apvts;
     juce::MidiKeyboardState keyboardState;   // on-screen keyboard
@@ -46,32 +50,23 @@ public:
     float get (const char* id) const;
 
     // Read by the UI
-    std::atomic<float> uiPitch { 36.0f }, uiHz { 0.0f }, uiEnv { 0.0f }, uiOut { 0.0f };
+    std::atomic<float> uiPitch { 36.0f }, uiHz { 0.0f }, uiEnv { 0.0f }, uiOut { 0.0f }, uiGr { 0.0f };
     std::atomic<int> uiNote { -1 };
     static constexpr int kScopeSize = 4096;
     void copyScope (float* dest, int n) const;
 
-    static constexpr float kOscAmp = 0.5f;   // sine peak before drive (-6 dBFS)
+    static constexpr float kOscAmp = v808::Engine::kOscAmp;   // sine peak before drive (-6 dBFS)
+    float editorScale = 0.0f;                                   // last editor size (UI only)
 
 private:
     v808::Params readParams() const;
+    v808::FxParams readFxParams() const;
     void handleMidi (const juce::MidiMessage& m);
+    void renderRange (juce::AudioBuffer<float>& buffer, int numOut, int start, int len);
 
-    v808::Voice voice;
-    std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;
-    juce::AudioBuffer<float> work;            // ch0: sine + click (to distort), ch1: clean sine (sub)
-    juce::AudioBuffer<float> clickBuf;
-    v808::DcBlocker dc;
-    v808::SvfLowpass tone;
-    float toneHz = 20000.0f;
-    juce::SmoothedValue<float> outGain, subAmt;
-
-    // drive state (oversampled domain)
-    v808::DriveType activeType = v808::DriveType::Soft, prevType = v808::DriveType::Soft;
-    float gainNow = 1.0f, makeupNow = 1.0f, mixNow = 0.0f;
-    float prevGain = 1.0f, prevMakeup = 1.0f, prevMix = 0.0f;
-    float lastDrive = -1.0f;
-    int lastTypeIdx = -1;
+    v808::Engine engine;
+    static constexpr int kScratch = 256;
+    std::array<float, kScratch> scratchL {}, scratchR {};
 
     std::map<juce::String, std::atomic<float>*> raw;
     std::atomic<int> currentPreset { 0 };

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Velvet808 VERSION 1.1.0)
+project(Velvet808 VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -22,9 +22,12 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
-# 808 bass instrument (mono, glide, punch, oversampled distortion).
+# Velvet Magma (formerly Velvet 808): 808 bass instrument (mono, glide, punch, harmonics, oversampled distortion, mix bus).
+# PLUGIN_NAME is the name the DAW shows; PRODUCT_NAME (bundle file), codes and BUNDLE_ID stay as in 1.x
+# so old projects find the same plugin.
 juce_add_plugin(Velvet808
     COMPANY_NAME              "Velvet"
+    PLUGIN_NAME               "Velvet Magma"
     PLUGIN_MANUFACTURER_CODE  Vlvt
     PLUGIN_CODE               V808
     FORMATS                   ${VELVET_FORMATS}
@@ -62,3 +65,9 @@ target_link_libraries(Velvet808
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
 )
+
+# Offline engine tests (no JUCE). Off by default so the normal / CI build is unchanged.
+option(VELVET808_BUILD_TESTS "Build the Velvet Magma engine tests" OFF)
+if (VELVET808_BUILD_TESTS)
+    add_subdirectory(Tests)
+endif()

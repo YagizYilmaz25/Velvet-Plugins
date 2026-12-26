@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet 808 – custom look & animated components (shared Velvet design)
+// Velvet Magma (formerly Velvet 808) - custom look & animated components (shared Velvet design)
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../../Shared/VelvetDesign.h"
@@ -22,6 +22,8 @@ inline Theme themeFor (int driveType)
         case 2:  return { juce::Colour (0xffff4d4d), juce::Colour (0xffff9a3d) }; // Hard – red
         case 3:  return { juce::Colour (0xffff4fb8), juce::Colour (0xffffa04d) }; // Fold – hot pink
         case 4:  return { juce::Colour (0xffffd25c), juce::Colour (0xffff6a3d) }; // Tube – gold
+        case 5:  return { juce::Colour (0xffff6f3d), juce::Colour (0xffffe066) }; // Diode – lava
+        case 6:  return { juce::Colour (0xffd56bff), juce::Colour (0xffff7ad1) }; // Rectify – violet
         default: return { juce::Colour (0xffff8a3d), juce::Colour (0xffffc95c) }; // Soft – orange
     }
 }
@@ -67,7 +69,7 @@ class AnimatedKnob : public velvet::design::Knob {};
 
 
 //==============================================================================
-class SegmentedControl : public velvet::design::Segmented
+class SegmentedControl : public velvet::design::Segmented, public juce::SettableTooltipClient
 {
 public:
     SegmentedControl (juce::RangedAudioParameter& param, const juce::StringArray& itemNames, VelvetLookAndFeel& l)
@@ -121,9 +123,9 @@ public:
         inner.removeFromLeft (14.0f);
         auto trailBox = inner;
 
-        drawCaption (g, curveBox, "DRIVE  " + Velvet808AudioProcessor::driveTypeNames[juce::jlimit (0, 4, driveType)].toUpperCase());
+        drawCaption (g, curveBox, "DRIVE  " + Velvet808AudioProcessor::driveTypeNames[juce::jlimit (0, 6, driveType)].toUpperCase());
         drawCurve (g, curveBox.withTrimmedTop (18.0f));
-        drawCaption (g, waveBox, "WAVE");
+        drawCaption (g, waveBox, "WAVE  " + Velvet808AudioProcessor::waveNames[juce::jlimit (0, 4, wave)].toUpperCase());
         drawWave (g, waveBox.withTrimmedTop (18.0f));
         drawCaption (g, trailBox, "PITCH  /  GLIDE");
         drawTrail (g, trailBox.withTrimmedTop (18.0f));
@@ -172,12 +174,12 @@ private:
         g.drawLine (p.getX(), p.getCentreY(), p.getRight(), p.getCentreY());
         g.drawLine (p.getCentreX(), p.getY(), p.getCentreX(), p.getBottom());
 
-        const auto type = (v808::DriveType) juce::jlimit (0, 4, driveType);
+        const auto type = (v808::DriveType) juce::jlimit (0, 6, driveType);
         const float gain = v808::driveGain (drive);
         const float mk = v808::makeupGain (type, drive, Velvet808AudioProcessor::kOscAmp);
-        const float mix = juce::jmin (1.0f, drive * 8.0f);
+        const float mix = juce::jmin (1.0f, drive * 8.0f) * driveMix;
         const float a = Velvet808AudioProcessor::kOscAmp;
-        const float offset = type == v808::DriveType::Tape ? v808::shape (type, 0.0f, gain) : 0.0f;
+        const float offset = v808::shape (type, 0.0f, gain);
 
         juce::Path curve;
         for (int i = 0; i <= 96; ++i)
@@ -218,17 +220,17 @@ private:
         for (int i = 0; i < span; ++i) mx = juce::jmax (mx, std::abs (scopeBuf[(size_t) (start + i)]));
         scale += (1.0f / mx - scale) * 0.15f;
 
-        juce::Path wave;
+        juce::Path wavePath;
         for (int i = 0; i < span; i += 2)
         {
             const float px = p.getX() + p.getWidth() * (float) i / (float) span;
             const float py = p.getCentreY() - juce::jlimit (-1.0f, 1.0f, scopeBuf[(size_t) (start + i)] * scale * 0.9f) * p.getHeight() * 0.5f;
-            if (i == 0) wave.startNewSubPath (px, py); else wave.lineTo (px, py);
+            if (i == 0) wavePath.startNewSubPath (px, py); else wavePath.lineTo (px, py);
         }
         g.setColour (lnf.accent2.withAlpha (0.16f));
-        g.strokePath (wave, juce::PathStrokeType (6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.strokePath (wavePath, juce::PathStrokeType (6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         g.setColour (lnf.accent2.withAlpha (0.9f));
-        g.strokePath (wave, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.strokePath (wavePath, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
     void drawTrail (juce::Graphics& g, juce::Rectangle<float> r)
@@ -311,6 +313,12 @@ private:
         g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
         g.drawText (on ? juce::String (hzShown, 1) + " Hz" : juce::String ("- Hz"), p.removeFromTop (20.0f), juce::Justification::centred);
 
+        // glue gain reduction
+        g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+        g.setColour (juce::Colours::white.withAlpha (grShown > 0.05f ? 0.6f : 0.25f));
+        g.drawText (grShown > 0.05f ? "GLUE  -" + juce::String (grShown, 1) + " dB" : juce::String ("GLUE  0.0 dB"),
+                    p.removeFromTop (14.0f), juce::Justification::centred);
+
         // envelope bar
         auto bar = p.removeFromBottom (6.0f).reduced (6.0f, 0.0f);
         g.setColour (juce::Colours::white.withAlpha (0.06f));
@@ -321,8 +329,12 @@ private:
 
     void timerCallback() override
     {
-        driveType = juce::jlimit (0, 4, (int) proc.get ("drivetype"));
+        driveType = juce::jlimit (0, 6, (int) proc.get ("drivetype"));
         drive = proc.get ("drive") / 100.0f;
+        driveMix = proc.get ("drivemix") / 100.0f;
+        wave = juce::jlimit (0, 4, (int) proc.get ("wave"));
+        const float gr = proc.uiGr.load();
+        grShown = gr > grShown ? gr : grShown + (gr - grShown) * 0.15f;
 
         const float out = proc.uiOut.load();
         level = juce::jmax (juce::jmin (1.0f, out), level * 0.9f);
@@ -347,8 +359,8 @@ private:
     int head = 0;
     std::array<float, Velvet808AudioProcessor::kScopeSize> scopeBuf {};
     float level = 0.0f, peakHold = 0.0f, envShown = 0.0f, pitchShown = 36.0f, hzShown = 65.4f;
-    float scale = 1.0f, viewMid = 36.0f, viewHalf = 7.0f, drive = 0.25f;
-    int driveType = 0, peakAge = 0;
+    float scale = 1.0f, viewMid = 36.0f, viewHalf = 7.0f, drive = 0.25f, driveMix = 1.0f, grShown = 0.0f;
+    int driveType = 0, wave = 0, peakAge = 0;
 };
 
 //==============================================================================
@@ -376,7 +388,7 @@ public:
 };
 
 // Preset selector: < name >, click the name for the full list
-class PresetBar : public juce::Component, private juce::Timer, private velvet::design::Animated
+class PresetBar : public juce::Component, public juce::SettableTooltipClient, private juce::Timer, private velvet::design::Animated
 {
 public:
     PresetBar (Velvet808AudioProcessor& p, VelvetLookAndFeel& l) : proc (p), lnf (l)
@@ -402,8 +414,15 @@ public:
         else
         {
             juce::PopupMenu menu;
-            menu.addSectionHeader ("PRESETS");
-            for (int i = 0; i < n; ++i) menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+            juce::StringArray categories;
+            for (int i = 0; i < n; ++i) categories.addIfNotAlreadyThere (Velvet808AudioProcessor::presetCategory (i));
+            for (const auto& cat : categories)
+            {
+                menu.addSectionHeader (cat.toUpperCase());
+                for (int i = 0; i < n; ++i)
+                    if (Velvet808AudioProcessor::presetCategory (i) == cat)
+                        menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+            }
             juce::Component::SafePointer<PresetBar> safe (this);
             menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int r)
             {
