@@ -25,14 +25,16 @@ struct FactoryPreset
 {
     const char* name;
     std::vector<std::pair<const char*, float>> values;   // plain units; choices by index
+    const char* category = "";                           // section in the preset menu
 };
 
-// Resets every parameter to its default, then applies the preset's values.
+// Resets every parameter (except bypass) to its default, then applies the preset's values.
 inline void applyFactoryPreset (juce::AudioProcessor& proc, juce::AudioProcessorValueTreeState& apvts, const FactoryPreset& preset)
 {
     for (auto* p : proc.getParameters())
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
-            rp->setValueNotifyingHost (rp->getDefaultValue());
+            if (rp->getParameterID() != "bypass")
+                rp->setValueNotifyingHost (rp->getDefaultValue());
     for (const auto& [id, value] : preset.values)
         if (auto* rp = apvts.getParameter (id))
             rp->setValueNotifyingHost (rp->convertTo0to1 (value));
@@ -40,7 +42,7 @@ inline void applyFactoryPreset (juce::AudioProcessor& proc, juce::AudioProcessor
 
 //==============================================================================
 template <typename Processor>
-class PresetBar : public juce::Component, private juce::Timer
+class PresetBar : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     explicit PresetBar (Processor& p) : proc (p) { setMouseCursor (juce::MouseCursor::PointingHandCursor); startTimerHz (15); }
@@ -81,8 +83,15 @@ public:
         else
         {
             juce::PopupMenu menu;
-            menu.addSectionHeader ("PRESETS");
-            for (int i = 0; i < n; ++i) menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+            juce::StringArray cats;
+            for (int i = 0; i < n; ++i) cats.addIfNotAlreadyThere (proc.getProgramCategory (i));
+            for (const auto& c : cats)
+            {
+                menu.addSectionHeader (c.isEmpty() ? juce::String ("PRESETS") : c.toUpperCase());
+                for (int i = 0; i < n; ++i)
+                    if (proc.getProgramCategory (i) == c)
+                        menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+            }
             juce::Component::SafePointer<PresetBar> safe (this);
             menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int res)
             {

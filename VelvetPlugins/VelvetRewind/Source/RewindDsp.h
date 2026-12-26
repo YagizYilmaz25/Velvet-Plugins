@@ -21,16 +21,21 @@
 #include <cstdint>
 #include <vector>
 
-#include "../../VelvetReverb/Source/ReverbEngine.h"
+#include <atomic>
+
+#include "../../VelvetReverb/Source/ReverbEngine.h"   // spaces 0-3 (1.x sound, frozen)
+#include "../../VelvetReverb/Source/KubbeEngine.h"    // spaces 4-7 (Velvet Kubbe 2.0 algorithms)
 
 namespace vrw
 {
 
 constexpr float kPi = 3.14159265358979f;
 
+constexpr int kNumSpaces = 8;
+
 struct IrSettings
 {
-    int   space      = 2;       // Room, Chamber, Hall, Plate (Velvet Reverb modes)
+    int   space      = 2;       // Room, Chamber, Hall, Plate (1.x), Vintage Plate, Cathedral, Shimmer, Ambience
     int   color      = 0;       // Modern, 1970s, 1980s, Lo-Fi
     float lengthSec  = 1.0f;    // swell length
     float shape      = 50.0f;   // 0..100
@@ -71,11 +76,20 @@ struct ImpulseResponse
 {
     std::vector<float> left, right;
     int swellSamples = 0;   // the note lines up with this index
+    bool aborted = false;   // the builder was asked to stop part way (result unusable)
 };
+
+// Optional cancel flag for long builds (checked every 512 samples)
+using AbortFlag = const std::atomic<bool>*;
+inline bool shouldAbort (AbortFlag a) { return a != nullptr && a->load (std::memory_order_relaxed); }
 
 namespace detail
 {
-    inline void render (velvet::ReverbEngine& engine, std::vector<float>& L, std::vector<float>& R, int total)
+    // Impulse response of an engine. `amp` keeps nonlinear safety stages out of the way; the
+    // result is scaled back to a unit impulse. Returns false when aborted.
+    template <typename EngineT>
+    inline bool render (EngineT& engine, std::vector<float>& L, std::vector<float>& R, int total,
+                        AbortFlag abort, float amp = 1.0f)
     {
         L.assign ((size_t) total, 0.0f);
         R.assign ((size_t) total, 0.0f);
@@ -83,11 +97,66 @@ namespace detail
         bool first = true;
         for (int pos = 0; pos < total; pos += 512)
         {
+            if (shouldAbort (abort)) return false;
             const int n = std::min (512, total - pos);
             std::fill (in.begin(), in.end(), 0.0f);
-            if (first) { in[0] = 1.0f; first = false; }
+            if (first) { in[0] = amp; first = false; }
             engine.process (in.data(), in.data(), L.data() + pos, R.data() + pos, n);
         }
+        if (amp < 0.999f || amp > 1.001f)
+        {
+            const float g = 1.0f / amp;
+            for (auto& v : L) v *= g;
+            for (auto& v : R) v *= g;
+        }
+        return true;
+    }
+
+    inline velvet::Params engineParams (const IrSettings& s, float decaySec, float earlyLate);
+
+    // Kubbe 2.0 parameters for the appended spaces
+    inline kubbe::Params kubbeParams (const IrSettings& s, float decaySec, float earlyLate)
+    {
+        static constexpr int modeOf[4] = { 4, 5, 6, 7 };   // Vintage Plate, Cathedral, Shimmer, Ambience
+        kubbe::Params p;
+        p.mode       = modeOf[std::clamp (s.space - 4, 0, 3)];
+        p.color      = std::clamp (s.color, 0, 3);
+        p.decaySec   = decaySec;
+        p.size       = std::clamp (s.size, 0.0f, 1.0f);
+        p.predelayMs = 0.0f;
+        p.diffusion  = std::clamp (s.diffusion, 0.0f, 1.0f);
+        p.earlyLate  = earlyLate;
+        p.modDepth   = std::clamp (s.motion, 0.0f, 1.0f);
+        p.modRate    = 0.7f;
+        p.bassMult   = 1.0f;
+        p.bassXHz    = 250.0f;
+        p.hiDampHz   = std::clamp (s.dampHz, 1000.0f, 18000.0f);
+        p.lowCutHz   = 20.0f;
+        p.highCutHz  = 20000.0f;
+        p.width      = 1.0f;
+        p.duck       = 0.0f;
+        p.freeze     = false;
+        p.highMult   = 0.5f;
+        p.shimmer    = 0.6f;
+        p.shimPitch  = 0;
+        return p;
+    }
+
+    // Renders the space's impulse response with the right engine (1.x engine for spaces 0-3)
+    inline bool renderSpace (const IrSettings& s, double sampleRate, float decaySec, float earlyLate,
+                             std::vector<float>& L, std::vector<float>& R, int total, AbortFlag abort)
+    {
+        if (s.space < 4)
+        {
+            velvet::ReverbEngine engine;
+            engine.prepare (sampleRate);
+            engine.setParams (engineParams (s, decaySec, earlyLate));
+            return render (engine, L, R, total, abort);
+        }
+        kubbe::Engine engine;
+        engine.prepare (sampleRate);
+        engine.setParams (kubbeParams (s, decaySec, earlyLate));
+        return render (engine, L, R, total, abort, 0.125f);
     }
 
     // Short-time RMS envelope, interpolated back to sample rate and floored
@@ -159,7 +228,7 @@ namespace detail
     }
 }
 
-inline ImpulseResponse buildImpulseResponse (const IrSettings& s, double sampleRate)
+inline ImpulseResponse buildImpulseResponse (const IrSettings& s, double sampleRate, AbortFlag abort = nullptr)
 {
     const float sr = (float) sampleRate;
     const int swell = std::max (64, (int) std::lround (std::clamp (s.lengthSec, 0.02f, 8.0f) * sr));
@@ -171,11 +240,10 @@ inline ImpulseResponse buildImpulseResponse (const IrSettings& s, double sampleR
     // 1. Swell: reverb noise with the space's colour. Decay = 2x length keeps the envelope's
     //    range small (about 30 dB), so dividing it out stays clean.
     std::vector<float> L, R;
+    if (! detail::renderSpace (s, sampleRate, std::clamp (2.0f * s.lengthSec, 0.4f, 20.0f), 0.92f, L, R, swell + skip, abort))
     {
-        velvet::ReverbEngine engine;
-        engine.prepare (sampleRate);
-        engine.setParams (detail::engineParams (s, std::clamp (2.0f * s.lengthSec, 0.4f, 20.0f), 0.92f));
-        detail::render (engine, L, R, swell + skip);
+        ir.aborted = true;
+        return ir;
     }
 
     const int win = std::max (32, (int) std::lround (0.006f * sr));
@@ -211,10 +279,11 @@ inline ImpulseResponse buildImpulseResponse (const IrSettings& s, double sampleR
     if (tailLen > 0)
     {
         std::vector<float> TL, TR;
-        velvet::ReverbEngine engine;
-        engine.prepare (sampleRate);
-        engine.setParams (detail::engineParams (s, tailDecaySec (s.lengthSec), 0.75f));
-        detail::render (engine, TL, TR, tailLen);
+        if (! detail::renderSpace (s, sampleRate, tailDecaySec (s.lengthSec), 0.75f, TL, TR, tailLen, abort))
+        {
+            ir.aborted = true;
+            return ir;
+        }
 
         const int tailFade = std::max (8, (int) std::lround (0.05f * sr));
         for (int n = 0; n < tailLen; ++n)

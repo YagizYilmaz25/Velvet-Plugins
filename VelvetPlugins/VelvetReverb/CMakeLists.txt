@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetReverb VERSION 1.1.0)
+project(VelvetReverb VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -22,12 +22,17 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
+# Velvet Kubbe (formerly Velvet Reverb). PLUGIN_NAME is the name the DAW shows; PRODUCT_NAME (bundle file),
+# codes and BUNDLE_ID stay as in 1.x so old projects find the same plugin.
 juce_add_plugin(VelvetReverb
     COMPANY_NAME              "Velvet"
     PLUGIN_MANUFACTURER_CODE  Vlvt
     PLUGIN_CODE               Vrv1
     FORMATS                   ${VELVET_FORMATS}
+    PLUGIN_NAME               "Velvet Kubbe"
     PRODUCT_NAME              "Velvet Reverb"
+    VST3_CATEGORIES           Fx Reverb
+    AU_MAIN_TYPE              kAudioUnitType_Effect
     BUNDLE_ID                 com.velvetaudio.velvetreverb
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

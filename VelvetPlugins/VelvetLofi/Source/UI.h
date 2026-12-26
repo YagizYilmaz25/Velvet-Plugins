@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Lofi – custom look & animated components (shared Velvet design)
+// Velvet Sepia (formerly Velvet Lofi) – custom look & animated components (shared Velvet design)
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../../Shared/VelvetDesign.h"
@@ -50,7 +50,7 @@ class AnimatedKnob : public velvet::design::Knob {};
 
 
 //==============================================================================
-class SegmentedControl : public velvet::design::Segmented
+class SegmentedControl : public velvet::design::Segmented, public juce::SettableTooltipClient
 {
 public:
     SegmentedControl (juce::RangedAudioParameter& param, const juce::StringArray& itemNames, VelvetLookAndFeel& l)
@@ -86,8 +86,12 @@ public:
         else
         {
             juce::PopupMenu menu;
-            menu.addSectionHeader ("PRESETS");
-            for (int i = 0; i < n; ++i) menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+            for (int i = 0; i < n; ++i)
+            {
+                const auto section = VelvetLofiAudioProcessor::presetSection (i);
+                if (section.isNotEmpty()) menu.addSectionHeader (section);
+                menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+            }
             juce::Component::SafePointer<PresetBar> safe (this);
             menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int r)
             {
@@ -146,7 +150,7 @@ private:
 
 //==============================================================================
 // Round power switch for a module (bool parameter)
-class PowerToggle : public juce::Component, private juce::Timer
+class PowerToggle : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     PowerToggle (juce::RangedAudioParameter& param, VelvetLookAndFeel& l)
@@ -252,13 +256,16 @@ public:
         g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
         g.setColour (juce::Colours::white.withAlpha (0.42f));
         juce::String left;
-        left << (tapeOn ? "TAPE" : "TAPE OFF");
+        left << (tapeOn ? tapeName : juce::String ("TAPE OFF"));
         if (tapeOn) left << "  " << (cents >= 0 ? "+" : "") << juce::String (cents, 1) << " cents";
         left << "   |   " << (crushOn ? juce::String (juce::roundToInt (bits)) + "-BIT  " + juce::String (rate / 1000.0f, 1) + " kHz  " + modeName
                                      : juce::String ("CRUSH OFF"));
-        left << "   |   " << (vinylOn ? "VINYL" : "VINYL OFF");
+        left << "   |   " << (vinylOn ? rpmName : juce::String ("NOISE OFF"));
+        if (spaceOn) left << "   |   " << spaceName;
         g.drawText (left, footer, juce::Justification::centredLeft);
-        g.drawText ("LATENCY " + juce::String (vlofi::kBaseDelayMs, 0) + " ms", footer, juce::Justification::centredRight);
+        juce::String right = "LATENCY " + juce::String (vlofi::kBaseDelayMs, 0) + " ms";
+        if (vinylOn && stopped && stopNoise) right = juce::String::fromUTF8 ("NOISE WAITS FOR PLAY   ·   ") + right;
+        g.drawText (right, footer, juce::Justification::centredRight);
     }
 
 private:
@@ -282,7 +289,7 @@ private:
         g.fillRoundedRectangle (label, 6.0f);
         g.setColour (juce::Colour (0xff1a1218));
         g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-        g.drawText ("VELVET LOFI   C-60", label.removeFromTop (18.0f).reduced (8.0f, 0.0f), juce::Justification::centredLeft);
+        g.drawText ("VELVET SEPIA   C-60", label.removeFromTop (18.0f).reduced (8.0f, 0.0f), juce::Justification::centredLeft);
 
         // window with the two reels
         auto window = label.reduced (label.getWidth() * 0.1f, label.getHeight() * 0.12f);
@@ -411,7 +418,15 @@ private:
         crushOn = proc.get ("crush_on") > 0.5f;
         bits = proc.get ("bits");
         rate = proc.get ("rate");
-        modeName = VelvetLofiAudioProcessor::crushModeNames[juce::jlimit (0, 1, (int) proc.get ("crushmode"))].toUpperCase();
+        modeName = VelvetLofiAudioProcessor::crushModeNames[juce::jlimit (0, VelvetLofiAudioProcessor::crushModeNames.size() - 1,
+                                                                          juce::roundToInt (proc.get ("crushmode")))].toUpperCase();
+        tapeName = VelvetLofiAudioProcessor::tapeTypeNames[juce::jlimit (0, VelvetLofiAudioProcessor::tapeTypeNames.size() - 1,
+                                                                         juce::roundToInt (proc.get ("tape_type")))].toUpperCase();
+        rpmName = "VINYL " + VelvetLofiAudioProcessor::rpmNames[juce::jlimit (0, 2, juce::roundToInt (proc.get ("vinyl_rpm")))].toUpperCase();
+        spaceOn = proc.get ("space_on") > 0.5f;
+        spaceName = VelvetLofiAudioProcessor::spaceTypeNames[juce::jlimit (0, 2, juce::roundToInt (proc.get ("space_type")))].toUpperCase();
+        stopNoise = proc.get ("noise_stop") > 0.5f;
+        stopped = proc.transportStopped.load();
 
         const float c = proc.wowCents.load();
         cents += (c - cents) * 0.25f;
@@ -457,8 +472,8 @@ private:
     std::vector<Dust> dust;
     int lastClicks = 0;
     float cents = 0.0f, inLvl = 0.0f, outLvl = 0.0f, reelAngle = 0.0f, reelSpeed = 0.0f, bits = 12.0f, rate = 26000.0f;
-    bool tapeOn = true, vinylOn = true, crushOn = false;
-    juce::String modeName;
+    bool tapeOn = true, vinylOn = true, crushOn = false, spaceOn = false, stopNoise = true, stopped = false;
+    juce::String modeName, tapeName, rpmName, spaceName;
 };
 
 } // namespace velvet::ui

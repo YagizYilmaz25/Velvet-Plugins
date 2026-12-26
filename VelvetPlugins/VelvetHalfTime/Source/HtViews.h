@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet HalfTime – animated views
+// Velvet Syrup – animated views
 
 #include "PluginProcessor.h"
 #include "UI.h"
@@ -8,12 +8,12 @@
 //==============================================================================
 // Shows the current loop: input on top, slowed output below, and the ribbon
 // that maps the played part of the input onto the whole output loop.
-class LoopView : public juce::Component, private juce::Timer
+class LoopView : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     explicit LoopView (VelvetHalfTimeAudioProcessor& p) : proc (p)
     {
-        setInterceptsMouseClicks (false, false);
+        setInterceptsMouseClicks (true, false);
         startTimerHz (60);
     }
     ~LoopView() override { stopTimer(); }
@@ -53,8 +53,8 @@ public:
         auto peakAt = [&] (double frac)   // input level at a fraction of the loop
         {
             const int64_t idx = start + (int64_t) (frac * lenPeaks);
-            if (idx > nowPeak || idx < nowPeak - ht::Engine::kPeakRing + 8) return 0.0f;
-            return e.peakRing[(size_t) (idx & (ht::Engine::kPeakRing - 1))].load (std::memory_order_relaxed);
+            if (idx > nowPeak || idx < nowPeak - syrup::Engine::kPeakRing + 8) return 0.0f;
+            return e.peakRing[(size_t) (idx & (syrup::Engine::kPeakRing - 1))].load (std::memory_order_relaxed);
         };
 
         const int cols = std::max (8, (int) (area.getWidth() / 3.0f));
@@ -224,8 +224,8 @@ public:
         g.drawLine (ic.x, ic.y - ir * 1.3f, ic.x, ic.y - ir * 0.15f, 3.0f);
 
         g.setFont (juce::FontOptions (br * 0.36f, juce::Font::bold));
-        g.drawText (VelvetHalfTimeAudioProcessor::speedNames[(int) proc.getParam ("speed")],
-                    body.withTrimmedTop (br * 0.95f).withHeight (br * 0.5f), juce::Justification::centred);
+        g.drawFittedText (VelvetHalfTimeAudioProcessor::speedNames[(int) proc.getParam ("speed")],
+                          body.withTrimmedTop (br * 0.95f).withHeight (br * 0.5f).reduced (br * 0.2f, 0.0f).toNearestInt(), juce::Justification::centred, 1, 0.6f);
         g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
         g.setColour (juce::Colours::white.withAlpha (0.4f + 0.3f * power));
         g.drawText (power > 0.5f ? "ON" : "OFF", body.withTrimmedTop (br * 1.42f).withHeight (16.0f), juce::Justification::centred);

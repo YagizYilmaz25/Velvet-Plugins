@@ -22,7 +22,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 9.0; }
+    double getTailLengthSeconds() const override;
 
     int getNumPrograms() override;
     int getCurrentProgram() override { return currentPreset.load(); }
@@ -32,6 +32,10 @@ public:
 
     void applyPreset (int index);
     static juce::StringArray presetNames();
+    static juce::String presetSection (int index);   // non-empty: a menu section starts at this preset
+
+    juce::AudioProcessorParameter* getBypassParameter() const override { return bypassParam; }
+    void reset() override;
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
@@ -67,7 +71,9 @@ private:
         vrw::IrSettings settings;
     };
 
-    std::unique_ptr<PendingIr> makeIr (const vrw::IrSettings&, double sr) const;
+    std::unique_ptr<PendingIr> makeIr (const vrw::IrSettings&, double sr, vrw::AbortFlag abort = nullptr) const;
+    void stopBuilder();
+    void processChunk (float* outL, float* outR, const float* inL, const float* inR, int n, int numOutChannels);
     void builderTick();
     void takePendingIr();
     void flushTrash();
@@ -90,6 +96,9 @@ private:
     vrw::IrSettings activeSettings;     // audio thread only
     int offlineCheckSamples = 0;
     std::atomic<bool> forceRebuild { false };
+    std::atomic<bool> abortBuild { false };       // asks a running IR build to stop (destructor, prepareToPlay)
+    juce::AudioParameterBool* bypassParam = nullptr;
+    juce::SmoothedValue<float> bypassSmoothed, outputSmoothed;
 
     std::map<juce::String, std::atomic<float>*> raw;
     std::atomic<int> currentPreset { 0 };

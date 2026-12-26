@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Delay – animated echo timeline and freeze button
+// Velvet Canyon – animated echo timeline, freeze button
 
 #include "PluginProcessor.h"
 #include "UI.h"
@@ -35,8 +35,8 @@ public:
         const float fb = freeze ? 1.0f : proc.getParam ("feedback") / 100.0f;
         const int mode = (int) proc.getParam ("mode");
         const float hc = proc.getParam ("highcut");
-        const float darken = (mode == 1 ? 0.12f : (mode == 2 ? 0.2f : 0.0f)) + (hc < 19900.0f ? 0.25f * (1.0f - std::log (hc / 800.0f) / std::log (25.0f)) : 0.0f);
-        const float view = juce::jlimit (0.25f, 8.0f, juce::jmax (tL, tR) * 8.5f);
+        const float darken = (mode == 1 || mode == 4 ? 0.12f : (mode == 2 || mode == 6 ? 0.2f : 0.0f)) + (hc < 19900.0f ? 0.25f * (1.0f - std::log (hc / 800.0f) / std::log (25.0f)) : 0.0f);
+        const float view = juce::jlimit (0.25f, 8.0f, juce::jmax (tL, tR) * (mode == 4 ? 12.0f : 8.5f));
 
         // time grid (every delay time) and centre line
         g.setColour (juce::Colours::white.withAlpha (0.06f));
@@ -53,28 +53,14 @@ public:
         }
 
         // dry hit at t = 0
-        drawTap (g, r, mid, 0.0f, view, 1.0f, true, 0.0f, true);
-        drawTap (g, r, mid, 0.0f, view, 1.0f, false, 0.0f, true);
+        drawTap (g, r, mid, 0.0f, view, 1.0f, true, 0.0f, true, false);
+        drawTap (g, r, mid, 0.0f, view, 1.0f, false, 0.0f, true, false);
 
-        // repeats
-        for (int k = 1; k <= 24; ++k)
-        {
-            const float lvl = std::pow (juce::jmin (1.0f, fb), (float) (k - 1)) * (stereo == 1 && k == 1 ? 1.0f : 1.0f);
-            if (lvl < 0.015f) break;
-            if (stereo == 1)
-            {
-                const float t = tL * (float) k;
-                if (t > view) break;
-                drawTap (g, r, mid, t, view, lvl, k % 2 == 1, darken * (float) k, false);
-            }
-            else
-            {
-                const float t1 = tL * (float) k, t2 = tR * (float) k;
-                if (t1 <= view) drawTap (g, r, mid, t1, view, lvl, true, darken * (float) k, false);
-                if (t2 <= view) drawTap (g, r, mid, t2, view, lvl, false, darken * (float) k, false);
-                if (t1 > view && t2 > view) break;
-            }
-        }
+        // repeats (pattern computed from the current settings: swing, heads, ping-pong, wide offset)
+        computeTaps (tL, tR, fb, stereo, mode);
+        for (const auto& tp : taps)
+            if (tp.t <= view && tp.level >= 0.015f)
+                drawTap (g, r, mid, tp.t, view, juce::jmin (1.0f, tp.level), tp.left, darken * (float) tp.pass, false, mode == 5);
 
         // travelling pulses
         for (const auto& pu : pulses)
@@ -93,7 +79,11 @@ public:
         g.setColour (velvet::design::ink::muted());
         g.drawText ("L", juce::Rectangle<float> (b.getX() + 6.0f, r.getY(), 14.0f, 14.0f), juce::Justification::centred);
         g.drawText ("R", juce::Rectangle<float> (b.getX() + 6.0f, r.getBottom() - 14.0f, 14.0f, 14.0f), juce::Justification::centred);
-        juce::String info = fmtTime (tL) + (stereo == 1 ? juce::String (" ping-pong") : "  |  " + fmtTime (tR));
+        juce::String info = fmtTime (tL) + (stereo == 1 ? juce::String (" ping-pong") : (stereo == 3 ? juce::String (" mono") : "  |  " + fmtTime (tR)));
+        const float groove = proc.getParam ("groove");
+        if (groove > 50.05f && mode != 4 && mode != 5) info << "   swing " << juce::String (groove, 1) << " %";
+        if (mode == 4) info << "   heads " << VelvetDelayAudioProcessor::headNames[(int) proc.getParam ("heads")];
+        if (mode == 5) info << "   reverse";
         g.setColour (accentB.withAlpha (0.85f));
         g.drawText (info, juce::Rectangle<float> (r.getRight() - 300.0f, b.getY() + 6.0f, 296.0f, 16.0f), juce::Justification::centredRight);
         if (freeze)
@@ -121,7 +111,7 @@ private:
 
     static juce::String fmtTime (float s) { return s < 1.0f ? juce::String (juce::roundToInt (s * 1000.0f)) + " ms" : juce::String (s, 2) + " s"; }
 
-    void drawTap (juce::Graphics& g, juce::Rectangle<float> r, float mid, float t, float view, float lvl, bool left, float darken, bool dry)
+    void drawTap (juce::Graphics& g, juce::Rectangle<float> r, float mid, float t, float view, float lvl, bool left, float darken, bool dry, bool reverse)
     {
         const float x = r.getX() + t / view * r.getWidth();
         const float h = (r.getHeight() * 0.5f - 6.0f) * lvl;
@@ -138,6 +128,18 @@ private:
             g.fillRoundedRectangle (bar.expanded (5.0f, 3.0f), 6.0f);
         }
         g.setColour (base.withAlpha (0.55f + 0.45f * lit));
+        if (reverse)
+        {
+            // reverse echo: a ramp that swells into the tap
+            const float w = juce::jmin (40.0f, x - r.getX());
+            juce::Path p;
+            if (left) { p.startNewSubPath (x - w, mid); p.lineTo (x, mid - h); p.lineTo (x, mid); }
+            else      { p.startNewSubPath (x - w, mid); p.lineTo (x, mid + h); p.lineTo (x, mid); }
+            p.closeSubPath();
+            g.setColour (base.withAlpha (0.25f + 0.25f * lit));
+            g.fillPath (p);
+            g.setColour (base.withAlpha (0.55f + 0.45f * lit));
+        }
         g.fillRoundedRectangle (bar, 3.0f);
         g.setColour (juce::Colours::white.withAlpha (0.5f + 0.5f * lit));
         g.fillEllipse (juce::Rectangle<float> (7.0f, 7.0f).withCentre ({ x, left ? mid - h : mid + h }));
@@ -159,13 +161,78 @@ private:
         for (auto& pu : pulses) pu.age += dt;
         pulses.erase (std::remove_if (pulses.begin(), pulses.end(), [] (const Pulse& p) { return p.age > 8.5f; }), pulses.end());
         if (pulses.size() > 24) pulses.erase (pulses.begin());
-        repaint();
+        // repaint only while something moves or a setting changed (idle editor costs ~no CPU)
+        juce::String key;
+        for (auto* id : { "feedback", "stereo", "mode", "groove", "heads", "highcut", "duck", "link" }) key << proc.getParam (id) << ";";
+        key << eng.uiTimeL.load() << ";" << eng.uiTimeR.load();
+        const bool freeze = proc.getParam ("freeze") > 0.5f;
+        const bool duckMoving = proc.getParam ("duck") > 0.5f && std::abs (eng.uiDuck.load() - lastDuck) > 0.002f;
+        lastDuck = eng.uiDuck.load();
+        if (! pulses.empty() || freeze || duckMoving || key != lastKey || wasActive) repaint();
+        wasActive = ! pulses.empty() || freeze;
+        lastKey = key;
     }
 
+    struct Tap { float t, level; bool left; int pass; };
+
+    void computeTaps (float tL, float tR, float fb, int stereo, int mode)
+    {
+        taps.clearQuick();
+        const float sw = juce::jlimit (0.5f, 0.75f, proc.getParam ("groove") / 100.0f);
+        fb = juce::jmin (fb, 1.0f);
+        if (stereo == 2) tR += 0.017f;
+        if (mode == 4)
+        {
+            // multi-head: record signal a[j] (j in units of the head-1 time) = impulse + fb/n * sum of selected heads
+            static constexpr int masks[7] = { 1, 2, 4, 3, 5, 6, 7 };
+            const int m = masks[juce::jlimit (0, 6, (int) proc.getParam ("heads"))];
+            int cnt = 0; for (int k = 0; k < 3; ++k) if (m & (1 << k)) ++cnt;
+            float a[40] {}; a[0] = 1.0f;
+            for (int j = 1; j < 40; ++j)
+            {
+                float wetv = 0.0f;
+                for (int k = 1; k <= 3; ++k) if ((m & (1 << (k - 1))) && j - k >= 0) wetv += a[j - k];
+                a[j] = fb * wetv / (float) cnt;
+                const float lvl = wetv / std::sqrt ((float) cnt);
+                if (lvl > 0.0f)
+                {
+                    if (stereo == 1) { taps.add ({ tL * (float) j, lvl, true, j }); }
+                    else { taps.add ({ tL * (float) j, lvl, true, j }); if (stereo != 3) taps.add ({ tR * (float) j, lvl, false, j }); }
+                }
+            }
+            return;
+        }
+        const bool swing = mode != 5;
+        const float d1L = swing ? 2.0f * tL * sw : tL, d2L = swing ? 2.0f * tL * (1.0f - sw) : tL;
+        const float d1R = swing ? 2.0f * tR * sw : tR, d2R = swing ? 2.0f * tR * (1.0f - sw) : tR;
+        if (stereo == 1)
+        {
+            float t = 0.0f;
+            for (int k = 1; k <= 32; ++k)
+            {
+                t += (k % 2 == 1) ? (swing ? 2.0f * tL * sw : tL) : (swing ? 2.0f * tR * (1.0f - sw) : tR);
+                taps.add ({ t, std::pow (fb, (float) (k - 1)), k % 2 == 1, k });
+            }
+            return;
+        }
+        float t1 = 0.0f, t2 = 0.0f;
+        for (int k = 1; k <= 32; ++k)
+        {
+            t1 += (k % 2 == 1) ? d1L : d2L;
+            t2 += (k % 2 == 1) ? d1R : d2R;
+            const float lvl = std::pow (fb, (float) (k - 1));
+            taps.add ({ t1, lvl, true, k });
+            if (stereo != 3) taps.add ({ t2, lvl, false, k });
+        }
+    }
+
+    juce::Array<Tap> taps;
     struct Pulse { float age, strength; };
     VelvetDelayAudioProcessor& proc;
     std::vector<Pulse> pulses;
-    float time = 0.0f, env = 0.0f, lastIn = 0.0f, lastPulse = -1.0f;
+    float time = 0.0f, env = 0.0f, lastIn = 0.0f, lastPulse = -1.0f, lastDuck = 1.0f;
+    juce::String lastKey;
+    bool wasActive = true;
 };
 
 //==============================================================================

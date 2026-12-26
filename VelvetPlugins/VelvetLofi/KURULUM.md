@@ -1,37 +1,42 @@
-# Velvet Lofi – Lofi ve eski kayıt tınısı
+# Velvet Sepia (eski adı Velvet Lofi) – eski kayıt rengi
 
-Sese eski kaset, plak ve 12-bit sampler karakteri verir: kaset hızının dalgalanması (wow ve flutter), bant
-saturasyonu, plak cızırtısı ve hışırtısı, bit crusher ve sample rate düşürme. Lofi hip hop, chillhop, eski radyo
-ve "nostalji" efektleri için.
+Sese eski kaset, makara bandı, plak ve 12-bit sampler karakteri verir: bant doygunluğu ve hız dalgalanması (wow, flutter,
+dropout, azimut), plak çıtırtısı, aşınma ve eğrilik, hışırtı, uğultu ve şebeke vınlaması, beş renkli bit crusher, küçük oda ve
+yay yankısı. Lofi hip hop, chillhop, trap melodisi, boom-bap davul, synthwave, eski radyo ve mix bus'ı için.
+
+Dosya adı "Velvet Lofi.vst3" olarak kaldı: eski FL Studio projeleri aynı ayarlar ve aynı sesle açılır.
 
 ## Kurulum
-Velvet Hub → **Velvet Lofi** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**,
+Velvet Hub → **Velvet Sepia** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**,
 sonra kanalın mixer insert'ine ekle (tek enstrümana ya da bütün mixe, master'a).
 
 ## Bölümler
 Her bölümün solundaki yuvarlak düğme o bölümü açar ve kapatır (tıklamasız, yumuşak geçişle).
 
-- **TAPE (kaset)**
-  - **SATURATION**: bandın ısınması, hafif sıkışma ve ikinci harmonik. Seviye yaklaşık sabit kalır.
-  - **WOW**: yavaş hız dalgalanması (perde yavaşça kayar). %100'de yaklaşık ±25 cent.
-  - **FLUTTER**: hızlı titreşim (motor). %100'de yaklaşık ±12 cent.
-  - **AGE**: eski bant: tizler kaybolur (20 kHz → yaklaşık 3.5 kHz), 85 Hz civarı hafif "head bump".
-- **VINYL (plak)**
-  - **CRACKLE**: çıtırtılar ve arada büyük "pop"lar. **HISS**: hışırtı. **RUMBLE**: pikabın alçak uğultusu.
-  - **FOLLOW**: gürültüyü sese bağlar. %0: gürültü hep çalar (şarkı susunca da). %100: ses yokken gürültü de susar.
-- **CRUSH (sampler)**
-  - **BITS**: bit derinliği (16 → 2). **RATE**: sample rate (48 kHz → 1 kHz).
-  - **Sampler**: eski 12-bit sampler'lar gibi önce ve sonra filtreler, daha yumuşak. **Raw**: filtresiz, sert ve dijital.
-- **TONE**: **LOW CUT** (en solda 20 Hz = kapalı), **HIGH CUT** (en sağda 20 kHz = kapalı), **WIDTH** (0 = mono).
-- **OUTPUT**: **MIX** (kuru/işlenmiş), **OUTPUT** (çıkış seviyesi).
+- **TAPE**: bant türü (Classic, Ferric Cassette, Chrome Cassette, Studio Reel 15 ips, Reel 7.5 ips, Video Tape, Pocket Recorder),
+  SATURATION, WOW + WOW RATE, FLUTTER + FLUT RATE, AGE, DROPOUTS, AZIMUTH.
+- **CRUSH**: renk (Sampler, Raw, Vintage 12-Bit, Clean, Companded), BITS, RATE, JITTER.
+- **VINYL / NOISE**: plak hızı (33/45/78), şebeke frekansı (50/60 Hz), STOP (çalma durunca gürültü susar), CRACKLE, SIZE, WEAR,
+  WARP, HISS, RUMBLE, HUM, FOLLOW, DUCK.
+- **SPACE**: Room / Spring / Chamber, DECAY, TONE, AMOUNT.
+- **TONE**: LOW CUT (en solda kapalı), HIGH CUT (en sağda kapalı), 12/24 dB eğim, TILT, WIDTH.
+- **MASTER**: INPUT, MAGNITUDE (bütün modüllerin miktarı), FLUX (organik dalgalanma), MIX, OUTPUT.
 
-Ekranda kaset makaraları bandın o anki hızıyla döner, çıkış dalga formu (crusher'ın basamakları görünür) ve her
-çıtırtı için bir toz tanesi görünür.
+Her kontrolün üzerinde durunca Türkçe açıklaması çıkar. Pencere köşeden büyütülüp küçültülebilir (%75 - %200).
+Ayrıntılı kılavuz: Velvet Hub'daki görsel kılavuz.
 
 ## Gecikme
 Eklenti her zaman 7 ms gecikme bildirir (wow için gerekli). FL Studio bunu otomatik telafi eder, şarkı kaymaz.
 
-## Hazır ayarlar
-Lofi Hip Hop Keys, Dusty Vinyl, Old Cassette, Broken Walkman, Worn VHS, 12-Bit Sampler Drums, Gritty Sampler,
-8-Bit Console, Chillhop Guitar, Lofi Master Bus, 1940s Radio, Phone Call, Underwater Wobble, Nostalgia Fade,
+## Hazır ayarlar (43)
+CLASSIC: Init, Lofi Hip Hop Keys, Dusty Vinyl, Old Cassette, Broken Pocket Player, Worn Video Tape, 12-Bit Sampler Drums,
+Gritty Sampler, 8-Bit Console, Chillhop Guitar, Lofi Master Bus, 1940s Radio, Phone Call, Underwater Wobble, Nostalgia Fade,
 Subtle Warmth.
+KEYS & MELODY: Late Night Electric Piano, Lo-Fi Study Keys, Trap Melody Lofi, Bedroom Pop Tape, Video Tape Synth Haze,
+Chillwave Wash, Seasick Tape Warble, Haunted Music Box.
+DRUMS & SAMPLER: Boom Bap 12-Bit Drums, Dusty Vinyl Drums, Bitcrushed Hi-Hats, Clean Downsample 16 kHz, Companded 8-Bit Grit,
+Crunchy Old Sampler.
+VOCALS: Worn Cassette Vocal, Answering Machine, Distant Vocal Memory.
+RADIO & RECORDS: Old Radio Broadcast, 78 RPM Gramophone, Shellac Jazz Record, Dusty 45 Single, Spring Room Guitar,
+Distant Party Next Door.
+MIX BUS: Warm Tape Glue, Reel 7.5 Saturation, Mix Bus Tape Kiss, Memory Loop.

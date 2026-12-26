@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetHalfTime VERSION 1.1.0)
+project(VelvetHalfTime VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -22,8 +22,10 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
+# PLUGIN_NAME is the name the DAW shows; PRODUCT_NAME (bundle file), codes and BUNDLE_ID stay as in 1.x
 juce_add_plugin(VelvetHalfTime
     COMPANY_NAME              "Velvet"
+    PLUGIN_NAME               "Velvet Syrup"
     PLUGIN_MANUFACTURER_CODE  Vlvt
     PLUGIN_CODE               Vht1
     FORMATS                   ${VELVET_FORMATS}
@@ -35,7 +37,7 @@ juce_add_plugin(VelvetHalfTime
     NEEDS_MIDI_INPUT          FALSE
     NEEDS_MIDI_OUTPUT         FALSE
     IS_MIDI_EFFECT            FALSE
-    VST3_CATEGORIES           Fx
+    VST3_CATEGORIES           Fx "Pitch Shift"
     COPY_PLUGIN_AFTER_BUILD   FALSE
 )
 

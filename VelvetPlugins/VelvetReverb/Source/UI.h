@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Reverb – custom look & animated components
+// Velvet Kubbe (formerly Velvet Reverb) – custom look & animated components
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../../Shared/VelvetDesign.h"
@@ -64,7 +64,7 @@ class AnimatedKnob : public velvet::design::Knob {};
 
 
 //==============================================================================
-class SegmentedControl : public velvet::design::Segmented
+class SegmentedControl : public velvet::design::Segmented, public juce::SettableTooltipClient
 {
 public:
     SegmentedControl (juce::RangedAudioParameter& param, const juce::StringArray& itemNames, VelvetLookAndFeel& l)
@@ -135,13 +135,13 @@ private:
 //==============================================================================
 // Animated impulse-response view: early reflections, decay envelope,
 // shimmering density bars and ripples driven by the live reverb level.
-class SpaceDisplay : public juce::Component, private juce::Timer
+class SpaceDisplay : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     SpaceDisplay (VelvetReverbAudioProcessor& p, VelvetLookAndFeel& l) : proc (p), lnf (l)
     {
-        setInterceptsMouseClicks (false, false);
-        startTimerHz (60);
+        setInterceptsMouseClicks (true, false);   // only for the tooltip
+        startTimerHz (30);
     }
 
     ~SpaceDisplay() override { stopTimer(); }
@@ -171,7 +171,7 @@ public:
         const auto plot = inner;
 
         const float preS  = pre * 0.001f;
-        const float total = juce::jmax (0.8f, preS + decay * 1.1f);
+        const float total = juce::jmax (0.8f, preS + (mode == 8 ? juce::jlimit (0.05f, 2.0f, decay) * 1.6f + 0.1f : decay * 1.1f));
         const float base  = plot.getBottom();
         const float H     = plot.getHeight();
 
@@ -210,14 +210,23 @@ public:
             g.drawEllipse (origin.x - rad, origin.y - rad, rad * 2.0f, rad * 2.0f, 1.5f);
         }
 
-        // Late envelope model
+        // Late envelope model (Gated: flat, then shut; Cathedral / Attack: slow swell)
         const float lateAmp = std::sqrt (juce::jlimit (0.0f, 1.0f, el));
-        const float rise    = 0.015f + 0.08f * (1.0f - diff);
+        const bool gated = mode == 8;
+        const float bloom = juce::jmax (attack, mode == 5 ? 0.5f : (mode == 6 ? 0.2f : 0.0f));
+        const float rise  = 0.015f + 0.08f * (1.0f - diff) + 0.22f * bloom * juce::jlimit (0.3f, 1.0f, decay / 2.0f);
         auto env = [&] (float sec)
         {
             const float tt = sec - preS;
             if (tt < 0.0f) return 0.0f;
-            float e = std::exp (-6.9078f * tt / juce::jmax (0.05f, decay));
+            float e;
+            if (gated)
+            {
+                const float gateT = juce::jlimit (0.05f, 2.0f, decay);
+                e = std::exp (-6.9078f * tt / (10.0f * gateT)) * (tt < gateT ? 1.0f : std::exp (-(tt - gateT) / 0.006f));
+            }
+            else
+                e = std::exp (-6.9078f * tt / juce::jmax (0.05f, decay));
             e += (1.0f - e) * frz;
             return lateAmp * e * (1.0f - std::exp (-tt / rise));
         };
@@ -261,9 +270,9 @@ public:
         // Early reflections
         static constexpr float taps[10][2] = { { 4.3f, 0.84f }, { 9.7f, 0.71f }, { 14.9f, 0.62f }, { 21.1f, 0.55f }, { 27.7f, 0.47f },
                                                { 34.3f, 0.41f }, { 42.1f, 0.35f }, { 50.9f, 0.30f }, { 60.7f, 0.25f }, { 71.3f, 0.21f } };
-        static constexpr float erModeScale[4] = { 0.5f, 0.75f, 1.2f, 0.4f };
-        const float erAmp   = std::sqrt (juce::jlimit (0.0f, 1.0f, 1.0f - el)) * (1.0f - frz);
-        const float erScale = (0.5f + size) * erModeScale[juce::jlimit (0, 3, mode)];
+        static constexpr float erModeScale[9] = { 0.5f, 0.75f, 1.2f, 0.4f, 0.0f, 1.9f, 1.2f, 0.33f, 0.7f };
+        const float erAmp   = std::sqrt (juce::jlimit (0.0f, 1.0f, 1.0f - el)) * (1.0f - frz) * (mode == 4 ? 0.0f : 1.0f);
+        const float erScale = (0.5f + size) * erModeScale[juce::jlimit (0, 8, mode)];
 
         if (erAmp > 0.01f)
         {
@@ -297,7 +306,8 @@ public:
         g.setColour (juce::Colours::white.withAlpha (0.4f));
         g.drawText ("IMPULSE RESPONSE", header, juce::Justification::centredLeft);
 
-        const juce::String info = juce::String (decay, 2) + " s   |   PRE " + juce::String ((int) pre) + " ms   |   SIZE "
+        const juce::String info = VelvetReverbAudioProcessor::modeNames[juce::jlimit (0, 8, mode)].toUpperCase() + "   |   "
+                                  + (mode == 8 ? "GATE " : "") + juce::String (decay, 2) + " s   |   PRE " + juce::String ((int) pre) + " ms   |   SIZE "
                                   + juce::String ((int) (size * 100.0f)) + "%";
         g.drawText (info, header, juce::Justification::centredRight);
 
@@ -317,14 +327,16 @@ public:
 private:
     void timerCallback() override
     {
-        constexpr float dt = 1.0f / 60.0f;
+        if (! isShowing()) return;
+        constexpr float dt = 1.0f / 30.0f;
         const float k = first ? 1.0f : 0.12f;
         first = false;
 
         auto approach = [] (float& v, float target, float amount) { v += (target - v) * amount; };
         approach (decay, proc.get ("decay"), k);
         approach (size,  proc.get ("size") / 100.0f, k);
-        approach (pre,   proc.get ("predelay"), k);
+        approach (pre,   effectivePredelay(), k);
+        approach (attack, proc.get ("attack") / 100.0f, k);
         approach (el,    proc.get ("earlylate") / 100.0f, k);
         approach (diff,  proc.get ("diffusion") / 100.0f, k);
         approach (mod,   proc.get ("moddepth") / 100.0f, k);
@@ -353,10 +365,19 @@ private:
 
     struct Ripple { float age, strength; };
 
+    float effectivePredelay() const
+    {
+        static const float notes[10] = { 0.0f, 1.0f / 64.0f, 1.0f / 32.0f, 1.0f / 16.0f, 1.0f / 8.0f, 1.0f / 4.0f,
+                                         1.5f / 8.0f, 1.5f / 16.0f, 1.0f / 12.0f, 1.0f / 24.0f };
+        const int sync = juce::jlimit (0, 9, (int) proc.get ("pdsync"));
+        if (sync == 0) return proc.get ("predelay");
+        return juce::jmin (500.0f, 4.0f * notes[sync] * 60000.0f / juce::jmax (20.0f, proc.hostBpm.load()));
+    }
+
     VelvetReverbAudioProcessor& proc;
     VelvetLookAndFeel& lnf;
 
-    float decay = 2.5f, size = 0.6f, pre = 15.0f, el = 0.7f, diff = 0.75f, mod = 0.4f, frz = 0.0f;
+    float decay = 2.5f, size = 0.6f, pre = 15.0f, el = 0.7f, diff = 0.75f, mod = 0.4f, frz = 0.0f, attack = 0.0f;
     float level = 0.0f, t = 0.0f, sinceRipple = 1.0f;
     int mode = 2;
     bool first = true;
@@ -366,7 +387,7 @@ private:
 
 //==============================================================================
 // Preset selector: < name >, click the name for the full list
-class PresetBar : public juce::Component, private juce::Timer, private velvet::design::Animated
+class PresetBar : public juce::Component, public juce::SettableTooltipClient, private juce::Timer, private velvet::design::Animated
 {
 public:
     PresetBar (VelvetReverbAudioProcessor& p, VelvetLookAndFeel& l) : proc (p), lnf (l)
@@ -379,7 +400,8 @@ public:
 
     void paint (juce::Graphics& g) override
     {
-        velvet::design::paintPresetField (g, getLocalBounds().toFloat(), proc.getProgramName (proc.getCurrentProgram()),
+        const auto name = proc.userPresetName.isNotEmpty() ? proc.userPresetName : proc.getProgramName (proc.getCurrentProgram());
+        velvet::design::paintPresetField (g, getLocalBounds().toFloat(), name,
                                           previousName, change, slideDir, hover.value, hoverZone, lnf.accent, lnf.accent2);
     }
 
@@ -389,18 +411,41 @@ public:
         const int cur = proc.getCurrentProgram();
         if (arrowArea (true).contains (e.position))       proc.applyPreset ((cur - 1 + n) % n);
         else if (arrowArea (false).contains (e.position)) proc.applyPreset ((cur + 1) % n);
-        else
-        {
-            juce::PopupMenu menu;
-            menu.addSectionHeader ("PRESETS");
-            for (int i = 0; i < n; ++i) menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
-            juce::Component::SafePointer<PresetBar> safe (this);
-            menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int r)
-            {
-                if (safe != nullptr && r > 0) safe->proc.applyPreset (r - 1);
-            });
-        }
+        else showMenu();
         repaint();
+    }
+
+    void showMenu()
+    {
+        const int n = proc.getNumPrograms();
+        const int cur = proc.getCurrentProgram();
+        juce::PopupMenu menu;
+        juce::String lastCat;
+        for (int i = 0; i < n; ++i)
+        {
+            const auto cat = VelvetReverbAudioProcessor::presetCategory (i);
+            if (cat != lastCat) { menu.addSectionHeader (cat); lastCat = cat; }
+            menu.addItem (i + 1, proc.getProgramName (i), true, i == cur && proc.userPresetName.isEmpty());
+        }
+
+        userFiles = VelvetReverbAudioProcessor::userPresetFolder().findChildFiles (juce::File::findFiles, false, "*.xml");
+        userFiles.sort();
+        menu.addSectionHeader (juce::String::fromUTF8 ("KENDİ PRESETLERİM"));
+        if (userFiles.isEmpty())
+            menu.addItem (-1, juce::String::fromUTF8 ("(henüz kayıtlı preset yok)"), false);
+        for (int i = 0; i < userFiles.size(); ++i)
+            menu.addItem (kUserBase + i, userFiles[i].getFileNameWithoutExtension(), true,
+                          proc.userPresetName == userFiles[i].getFileNameWithoutExtension());
+        menu.addSeparator();
+        menu.addItem (kSave, juce::String::fromUTF8 ("Şu anki sesi preset olarak kaydet..."));
+        menu.addItem (kLoad, juce::String::fromUTF8 ("Preset dosyası aç..."));
+        menu.addItem (kFolder, juce::String::fromUTF8 ("Preset klasörünü göster"));
+
+        juce::Component::SafePointer<PresetBar> safe (this);
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int r)
+        {
+            if (safe != nullptr) safe->menuResult (r);
+        });
     }
 
     void mouseMove (const juce::MouseEvent& e) override
@@ -412,6 +457,41 @@ public:
     void mouseExit (const juce::MouseEvent&) override  { hover.target = 0.0f; hoverZone = 1; wakeAnimation(); }
 
 private:
+    static constexpr int kUserBase = 10000, kSave = 9001, kLoad = 9002, kFolder = 9003;
+
+    void menuResult (int r)
+    {
+        if (r <= 0) return;
+        if (r < kSave) { proc.applyPreset (r - 1); repaint(); return; }
+        if (r >= kUserBase)
+        {
+            const int i = r - kUserBase;
+            if (juce::isPositiveAndBelow (i, userFiles.size())) proc.loadUserPreset (userFiles[i]);
+            repaint();
+            return;
+        }
+        auto folder = VelvetReverbAudioProcessor::userPresetFolder();
+        folder.createDirectory();
+        if (r == kFolder) { folder.revealToUser(); return; }
+
+        const bool saving = r == kSave;
+        chooser = std::make_unique<juce::FileChooser> (saving ? juce::String::fromUTF8 ("Preset kaydet") : juce::String::fromUTF8 ("Preset aç"),
+                                                       folder, "*.xml");
+        const int chooserFlags = saving ? (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                           | juce::FileBrowserComponent::warnAboutOverwriting)
+                                        : (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles);
+        juce::Component::SafePointer<PresetBar> safe (this);
+        chooser->launchAsync (chooserFlags, [safe, saving] (const juce::FileChooser& fc)
+        {
+            if (safe == nullptr) return;
+            auto f = fc.getResult();
+            if (f == juce::File()) return;
+            if (saving) safe->proc.saveUserPreset (f.withFileExtension ("xml"));
+            else        safe->proc.loadUserPreset (f);
+            safe->repaint();
+        });
+    }
+
     juce::Rectangle<float> arrowArea (bool left) const
     {
         const auto b = getLocalBounds().toFloat();
@@ -422,6 +502,7 @@ private:
     {
         // the host or a parameter can switch presets too; slide the new name in
         const int cur = proc.getCurrentProgram();
+        if (proc.userPresetName != lastUserName) { lastUserName = proc.userPresetName; change = 0.0f; wakeAnimation(); }
         if (cur != lastProgram)
         {
             const int n = juce::jmax (1, proc.getNumPrograms());
@@ -446,7 +527,9 @@ private:
     int hoverZone = 1, lastProgram = 0, slideDir = 1;
     velvet::design::Smoothed hover;
     float change = 1.0f;
-    juce::String previousName;
+    juce::String previousName, lastUserName;
+    juce::Array<juce::File> userFiles;
+    std::unique_ptr<juce::FileChooser> chooser;
 };
 
 } // namespace velvet::ui

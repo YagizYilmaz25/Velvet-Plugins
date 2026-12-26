@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetLofi VERSION 1.1.0)
+project(VelvetLofi VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -22,13 +22,16 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
-# Lo-fi character: tape wow / flutter and saturation, vinyl noise, bit crusher (self-contained DSP in LofiDsp.h).
+# Velvet Sepia (bundle and IDs stay "Velvet Lofi" so old projects open): vintage-media colour - tape (7 types,
+# oversampled saturation, wow/flutter/dropouts/azimuth), vinyl and noise, 5-colour crusher, small spaces.
+# DSP in Source/SepiaDsp.h and Source/SepiaSpace.h.
 juce_add_plugin(VelvetLofi
     COMPANY_NAME              "Velvet"
     PLUGIN_MANUFACTURER_CODE  Vlvt
     PLUGIN_CODE               Vlof
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Lofi"
+    PLUGIN_NAME               "Velvet Sepia"
     BUNDLE_ID                 com.velvetaudio.velvetlofi
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (vokal, gitar, mikrofon) işlemek için kullanır."
@@ -36,7 +39,7 @@ juce_add_plugin(VelvetLofi
     NEEDS_MIDI_INPUT          FALSE
     NEEDS_MIDI_OUTPUT         FALSE
     IS_MIDI_EFFECT            FALSE
-    VST3_CATEGORIES           Fx Distortion
+    VST3_CATEGORIES           Fx Distortion Modulation
     COPY_PLUGIN_AFTER_BUILD   FALSE
 )
 

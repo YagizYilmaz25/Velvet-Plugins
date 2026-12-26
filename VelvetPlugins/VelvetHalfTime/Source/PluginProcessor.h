@@ -1,8 +1,9 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
-#include "HalfTimeEngine.h"
+#include "SyrupEngine.h"
 
+// Velvet Syrup (bundle and class name keep the old "HalfTime" so old projects open)
 class VelvetHalfTimeAudioProcessor : public juce::AudioProcessor, private juce::AsyncUpdater
 {
 public:
@@ -11,8 +12,10 @@ public:
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
+    void reset() override;
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -21,31 +24,40 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override { return engine.tailSeconds(); }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return {}; }
+    int getNumPrograms() override;
+    int getCurrentProgram() override { return currentPreset; }
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
+
+    // factory preset sections (menu headers) and the section of each program
+    static juce::StringArray presetSections();
+    int getPresetSection (int program) const;
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray loopNames, speedNames, modeNames, splitNames;
+    static const juce::StringArray loopNames, speedNames, modeNames, splitNames, latNames;
 
     juce::AudioProcessorValueTreeState apvts;
-    ht::Engine& getEngine() { return engine; }
+    syrup::Engine& getEngine() { return engine; }
     float getParam (const char* id) const;
+    int getReportedLatency() const { return reportedLatency.load(); }
+
+    float editorScale = 0.0f;   // remembered editor size (0 = pick from the screen)
 
 private:
     void handleAsyncUpdate() override;   // reports latency changes on the message thread
-    ht::Params readParams() const;
+    syrup::Params readParams() const;
+    void run (juce::AudioBuffer<float>&, bool bypassed);
 
-    ht::Engine engine;
-    std::atomic<bool> keepPitchReported { false };
+    syrup::Engine engine;
+    std::atomic<int> wantedLatency { 0 }, reportedLatency { 0 };
     double currentSampleRate = 44100.0;
+    int currentPreset = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetHalfTimeAudioProcessor)
 };

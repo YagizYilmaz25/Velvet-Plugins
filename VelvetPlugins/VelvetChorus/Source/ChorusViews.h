@@ -1,15 +1,16 @@
 #pragma once
 
-// Velvet Chorus – animated voice traces + stereo vectorscope
+// Velvet Lagoon – animated voice traces + stereo vectorscope
 
 #include "PluginProcessor.h"
 #include "UI.h"
+#include "Common.h"
 
 namespace chv
 {
 using namespace velvet::ui;
 
-class ChorusView : public juce::Component, private juce::Timer
+class ChorusView : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     explicit ChorusView (VelvetChorusAudioProcessor& p) : proc (p)
@@ -38,15 +39,19 @@ private:
     void drawTraces (juce::Graphics& g, juce::Rectangle<float> r)
     {
         const int mode = (int) proc.getParam ("mode");
-        const int voices = mode == 4 ? 3 : 2;
-        // y range from current history
+        auto& eng = proc.getEngine();
+        const int voices = juce::jlimit (1, 3, eng.uiVoices.load());
+        const bool hz = eng.uiUnit.load() == 1;
+        if (hz != lastHz) { primed = false; lastHz = hz; }
+        // y range from current history (log2 for frequencies)
         float lo = 1e9f, hi = -1e9f;
         for (int v = 0; v < voices; ++v)
             for (float x : hist[(size_t) v]) { lo = juce::jmin (lo, x); hi = juce::jmax (hi, x); }
-        if (hi - lo < 0.5f) { const float c = 0.5f * (hi + lo); lo = c - 0.25f; hi = c + 0.25f; }
+        const float minSpan = hz ? 0.5f : 0.5f;
+        if (hi - lo < minSpan) { const float c = 0.5f * (hi + lo); lo = c - minSpan * 0.5f; hi = c + minSpan * 0.5f; }
         dispLo += (lo - dispLo) * 0.1f; dispHi += (hi - dispHi) * 0.1f;
         const float pad = (dispHi - dispLo) * 0.15f;
-        const float y0 = dispLo - pad, y1 = dispHi + pad;
+        const float y0 = hz ? dispLo - pad : juce::jmax (0.0f, dispLo - pad), y1 = juce::jmax (y0 + 0.25f, dispHi + pad);
 
         g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
         for (int i = 0; i <= 4; ++i)
@@ -54,9 +59,10 @@ private:
             const float y = r.getY() + r.getHeight() * (float) i / 4.0f;
             g.setColour (juce::Colours::white.withAlpha (0.04f));
             g.drawHorizontalLine (juce::roundToInt (y), r.getX(), r.getRight());
-            const float ms = y1 - (y1 - y0) * (float) i / 4.0f;
+            const float val = y1 - (y1 - y0) * (float) i / 4.0f;
             g.setColour (juce::Colours::white.withAlpha (0.3f));
-            g.drawText (juce::String (ms, 1) + " ms", juce::Rectangle<float> (r.getX() + 4.0f, y - 14.0f, 60.0f, 12.0f), juce::Justification::centredLeft);
+            const juce::String txt = hz ? velvet::hzText (std::exp2 (val)) : juce::String (val, 1) + " ms";
+            g.drawText (txt, juce::Rectangle<float> (r.getX() + 4.0f, y - 14.0f, 70.0f, 12.0f), juce::Justification::centredLeft);
         }
 
         const juce::Colour cols[3] { accentA, accentB, juce::Colour (0xfff783ac) };
@@ -80,8 +86,17 @@ private:
             g.setColour (juce::Colours::white);
             g.fillEllipse (juce::Rectangle<float> (7.0f, 7.0f).withCentre ({ r.getRight(), yh }));
         }
+        const char* caption = "VOICE DELAY";
+        switch (mode)
+        {
+            case ch::Wide:    caption = "PITCH-SHIFT TAPS"; break;
+            case ch::Phaser:  caption = "SWEEP FREQUENCY (L / R)"; break;
+            case ch::Rotary:  caption = "HORN / DRUM DOPPLER"; break;
+            case ch::Flanger: caption = "FLANGE DELAY (L / R)"; break;
+            default: break;
+        }
         g.setColour (juce::Colours::white.withAlpha (0.4f));
-        g.drawText (mode == 5 ? "PITCH-SHIFT TAPS" : "VOICE DELAY", juce::Rectangle<float> (r.getRight() - 170.0f, r.getBottom() - 12.0f, 150.0f, 12.0f),
+        g.drawText (caption, juce::Rectangle<float> (r.getRight() - 220.0f, r.getBottom() - 12.0f, 200.0f, 12.0f),
                     juce::Justification::centredRight);
     }
 
@@ -128,14 +143,17 @@ private:
 
     void timerCallback() override
     {
+        if (! isShowing()) return;
         auto& eng = proc.getEngine();
+        const bool hz = eng.uiUnit.load() == 1;
+        auto val = [&] (int v) { const float x = eng.uiVoice[(size_t) v].load(); return hz ? std::log2 (juce::jmax (1.0f, x)) : x; };
         if (! primed)
         {
-            for (int v = 0; v < 3; ++v) hist[(size_t) v].fill (eng.uiVoiceMs[(size_t) v].load());
-            primed = eng.uiVoiceMs[0].load() > 0.0f;
-            if (primed) { dispLo = eng.uiVoiceMs[0].load() - 2.0f; dispHi = eng.uiVoiceMs[0].load() + 2.0f; }
+            for (int v = 0; v < 3; ++v) hist[(size_t) v].fill (val (v));
+            primed = eng.uiVoice[0].load() > 0.0f;
+            if (primed) { dispLo = val (0) - 1.0f; dispHi = val (0) + 1.0f; }
         }
-        for (int v = 0; v < 3; ++v) hist[(size_t) v][(size_t) head] = eng.uiVoiceMs[(size_t) v].load();
+        for (int v = 0; v < 3; ++v) hist[(size_t) v][(size_t) head] = val (v);
         head = (head + 1) % kHist;
         repaint();
     }
@@ -144,7 +162,7 @@ private:
     VelvetChorusAudioProcessor& proc;
     std::array<std::array<float, kHist>, 3> hist {};
     int head = 0;
-    bool primed = false;
+    bool primed = false, lastHz = false;
     float dispLo = 0.0f, dispHi = 8.0f, scopeGain = 4.0f;
 };
 

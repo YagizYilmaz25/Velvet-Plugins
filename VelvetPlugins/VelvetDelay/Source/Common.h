@@ -1,6 +1,6 @@
 #pragma once
 
-// Shared helpers for Velvet effect plugins: parameter ranges, factory presets, preset bar.
+// Shared helpers for Velvet Canyon: parameter ranges, factory presets, preset bar (categories + user presets).
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "UI.h"
@@ -70,7 +70,8 @@ public:
 
         g.setFont (juce::FontOptions (14.0f, juce::Font::bold));
         g.setColour (juce::Colours::white.withAlpha (0.9f));
-        g.drawText (proc.getProgramName (proc.getCurrentProgram()), b.reduced (36.0f, 0.0f), juce::Justification::centred);
+        const auto user = proc.getUserPresetName();
+        g.drawText (user.isNotEmpty() ? user : proc.getProgramName (proc.getCurrentProgram()), b.reduced (36.0f, 0.0f), juce::Justification::centred);
     }
 
     void mouseDown (const juce::MouseEvent& e) override
@@ -78,18 +79,66 @@ public:
         const int n = proc.getNumPrograms(), cur = proc.getCurrentProgram();
         if (arrowArea (true).contains (e.position))       proc.setCurrentProgram ((cur - 1 + n) % n);
         else if (arrowArea (false).contains (e.position)) proc.setCurrentProgram ((cur + 1) % n);
-        else
-        {
-            juce::PopupMenu menu;
-            menu.addSectionHeader ("PRESETS");
-            for (int i = 0; i < n; ++i) menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
-            juce::Component::SafePointer<PresetBar> safe (this);
-            menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int res)
-            {
-                if (safe != nullptr && res > 0) safe->proc.setCurrentProgram (res - 1);
-            });
-        }
+        else showMenu();
         repaint();
+    }
+
+    void showMenu()
+    {
+        const int n = proc.getNumPrograms(), cur = proc.getCurrentProgram();
+        const bool user = proc.getUserPresetName().isNotEmpty();
+        juce::PopupMenu menu;
+        // factory presets grouped by category (program indices stay as they are)
+        juce::StringArray cats;
+        for (int i = 0; i < n; ++i) cats.addIfNotAlreadyThere (Processor::getProgramCategory (i));
+        for (const auto& c : cats)
+        {
+            menu.addSectionHeader (c.toUpperCase());
+            for (int i = 0; i < n; ++i)
+                if (Processor::getProgramCategory (i) == c)
+                    menu.addItem (i + 1, proc.getProgramName (i), true, ! user && i == cur);
+        }
+        // user presets
+        userFiles = Processor::userPresetFolder().findChildFiles (juce::File::findFiles, false, "*.canyon");
+        userFiles.sort();
+        juce::PopupMenu um;
+        for (int i = 0; i < userFiles.size(); ++i)
+            um.addItem (10000 + i, userFiles[i].getFileNameWithoutExtension(), true, user && userFiles[i].getFileNameWithoutExtension() == proc.getUserPresetName());
+        if (userFiles.isEmpty()) um.addItem (-1, juce::String::fromUTF8 ("(henüz kayıtlı preset yok)"), false);
+        menu.addSeparator();
+        menu.addSubMenu (juce::String::fromUTF8 ("Kullanıcı presetleri"), um);
+        menu.addItem (9001, juce::String::fromUTF8 ("Ayarları preset olarak kaydet..."));
+        menu.addItem (9002, juce::String::fromUTF8 ("Preset klasörünü aç"));
+        juce::Component::SafePointer<PresetBar> safe (this);
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int res)
+        {
+            if (safe == nullptr || res == 0) return;
+            if (res >= 10000) { if (res - 10000 < safe->userFiles.size()) safe->proc.loadUserPreset (safe->userFiles[res - 10000]); }
+            else if (res == 9001) safe->askSave();
+            else if (res == 9002) { auto d = Processor::userPresetFolder(); d.createDirectory(); d.startAsProcess(); }
+            else if (res > 0) safe->proc.setCurrentProgram (res - 1);
+            safe->repaint();
+        });
+    }
+
+    void askSave()
+    {
+        auto dir = Processor::userPresetFolder();
+        dir.createDirectory();
+        chooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Preseti kaydet"), dir.getChildFile ("Benim Presetim.canyon"), "*.canyon");
+        juce::Component::SafePointer<PresetBar> safe (this);
+        chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
+                              [safe] (const juce::FileChooser& fc)
+        {
+            if (safe == nullptr) return;
+            auto f = fc.getResult();
+            if (f != juce::File())
+            {
+                if (! f.hasFileExtension ("canyon")) f = f.withFileExtension ("canyon");
+                safe->proc.saveUserPreset (f);
+            }
+            safe->repaint();
+        });
     }
 
     void mouseMove (const juce::MouseEvent& e) override
@@ -106,9 +155,17 @@ private:
         const auto b = getLocalBounds().toFloat();
         return left ? b.withWidth (34.0f) : b.withLeft (b.getRight() - 34.0f);
     }
-    void timerCallback() override { hoverAmt += ((hovering ? 1.0f : 0.0f) - hoverAmt) * 0.3f; repaint(); }
+    void timerCallback() override
+    {
+        const float t = hovering ? 1.0f : 0.0f;
+        const auto name = proc.getUserPresetName() + juce::String (proc.getCurrentProgram());
+        if (std::abs (t - hoverAmt) > 0.002f || name != shownName) { hoverAmt += (t - hoverAmt) * 0.3f; shownName = name; repaint(); }
+    }
+    juce::String shownName;
 
     Processor& proc;
+    juce::Array<juce::File> userFiles;
+    std::unique_ptr<juce::FileChooser> chooser;
     float hoverAmt = 0.0f;
     bool hovering = false;
     int hoverZone = 1;

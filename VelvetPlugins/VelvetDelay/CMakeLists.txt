@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetDelay VERSION 1.1.0)
+project(VelvetDelay VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -28,6 +28,7 @@ juce_add_plugin(VelvetDelay
     PLUGIN_CODE               Vdl1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Delay"
+    PLUGIN_NAME               "Velvet Canyon"
     BUNDLE_ID                 com.velvetaudio.velvetdelay
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."
@@ -35,7 +36,7 @@ juce_add_plugin(VelvetDelay
     NEEDS_MIDI_INPUT          FALSE
     NEEDS_MIDI_OUTPUT         FALSE
     IS_MIDI_EFFECT            FALSE
-    VST3_CATEGORIES           Fx
+    VST3_CATEGORIES           Fx Delay
     COPY_PLUGIN_AFTER_BUILD   FALSE
 )
 

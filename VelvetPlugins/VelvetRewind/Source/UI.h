@@ -345,8 +345,12 @@ public:
         else
         {
             juce::PopupMenu menu;
-            menu.addSectionHeader ("PRESETS");
-            for (int i = 0; i < n; ++i) menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+            for (int i = 0; i < n; ++i)
+            {
+                const auto section = VelvetRewindAudioProcessor::presetSection (i);
+                if (section.isNotEmpty()) menu.addSectionHeader (section);
+                menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+            }
             juce::Component::SafePointer<PresetBar> safe (this);
             menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int r)
             {

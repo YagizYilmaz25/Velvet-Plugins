@@ -10,44 +10,90 @@ namespace
     }
 }
 
+//==============================================================================
 VelvetRewindAudioProcessorEditor::VelvetRewindAudioProcessorEditor (VelvetRewindAudioProcessor& p)
-    : AudioProcessorEditor (&p),
-      processorRef (p),
-      display (p, lnf),
-      modeControl  (*p.apvts.getParameter ("mode"),  VelvetRewindAudioProcessor::modeNames,  lnf),
-      spaceControl (*p.apvts.getParameter ("space"), VelvetRewindAudioProcessor::spaceNames, lnf),
-      colorControl (*p.apvts.getParameter ("color"), VelvetRewindAudioProcessor::colorNames, lnf),
-      syncControl  (*p.apvts.getParameter ("sync"),  VelvetRewindAudioProcessor::syncNames,  lnf),
-      presetBar (p, lnf)
+    : AudioProcessorEditor (&p), processorRef (p), panel (p, lnf)
 {
     const auto theme = velvet::ui::themeFor ((int) processorRef.get ("color"));
     lnf.accent  = theme.accent;
     lnf.accent2 = theme.accent2;
     setLookAndFeel (&lnf);
+    addAndMakeVisible (panel);
 
+    const double savedScale = (double) processorRef.apvts.state.getProperty ("uiScale", 1.0);
+    const double scale = juce::jlimit (0.6, 2.0, savedScale);
+
+    setResizable (true, true);
+    setResizeLimits (juce::roundToInt (RewindPanel::kWidth * 0.6), juce::roundToInt (RewindPanel::kHeight * 0.6),
+                     juce::roundToInt (RewindPanel::kWidth * 2.0), juce::roundToInt (RewindPanel::kHeight * 2.0));
+    if (auto* c = getConstrainer())
+        c->setFixedAspectRatio ((double) RewindPanel::kWidth / (double) RewindPanel::kHeight);
+    setSize (juce::roundToInt (RewindPanel::kWidth * scale), juce::roundToInt (RewindPanel::kHeight * scale));
+}
+
+VelvetRewindAudioProcessorEditor::~VelvetRewindAudioProcessorEditor()
+{
+    setLookAndFeel (nullptr);
+}
+
+void VelvetRewindAudioProcessorEditor::resized()
+{
+    const float scale = (float) getWidth() / (float) RewindPanel::kWidth;
+    panel.setBounds (0, 0, RewindPanel::kWidth, RewindPanel::kHeight);
+    panel.setTransform (juce::AffineTransform::scale (scale));
+    processorRef.apvts.state.setProperty ("uiScale", scale, nullptr);
+}
+
+//==============================================================================
+RewindPanel::RewindPanel (VelvetRewindAudioProcessor& p, velvet::ui::VelvetLookAndFeel& l)
+    : processorRef (p), lnf (l),
+      display (p, l),
+      modeControl  (*p.apvts.getParameter ("mode"),  VelvetRewindAudioProcessor::modeNames,  l),
+      colorControl (*p.apvts.getParameter ("color"), VelvetRewindAudioProcessor::colorNames, l),
+      syncControl  (*p.apvts.getParameter ("sync"),  VelvetRewindAudioProcessor::syncNames,  l),
+      presetBar (p, l)
+{
     addAndMakeVisible (display);
     addAndMakeVisible (modeControl);
-    addAndMakeVisible (spaceControl);
     addAndMakeVisible (colorControl);
     addAndMakeVisible (syncControl);
     addAndMakeVisible (presetBar);
 
-    struct Info { const char* id; const char* name; const char* suffix; };
+    spaceBox.addItemList (VelvetRewindAudioProcessor::spaceNames, 1);
+    spaceBox.setTooltip ("Ters yankının mekânı. Room ve Ambience kısa ve sıkı, Hall ve Cathedral geniş ve yumuşak; "
+                         "Plate ve Vintage Plate parlak ve yoğun, Shimmer bir oktav yukarıdan parıldar.");
+    addAndMakeVisible (spaceBox);
+    spaceAttachment = std::make_unique<APVTS::ComboBoxAttachment> (p.apvts, "space", spaceBox);
+
+    auto caption = [this] (juce::Label& lab, const char* text, const char* tip)
+    {
+        lab.setText (text, juce::dontSendNotification);
+        lab.setFont (velvet::design::captionFont (10.5f));
+        lab.setColour (juce::Label::textColourId, velvet::design::ink::muted());
+        lab.setJustificationType (juce::Justification::centredLeft);
+        lab.setTooltip (tip);
+        addAndMakeVisible (lab);
+    };
+    caption (spaceLabel, "SPACE", "Ters yankının hangi mekândan geldiği.");
+    caption (colorLabel, "COLOR", "Dönem rengi: Modern temiz ve geniş; 1970s koyu ve sıcak; 1980s parlak ve dalgalı; Lo-Fi dar bantlı ve kirli.");
+    caption (syncLabel,  "LENGTH SYNC", "Kabarmanın uzunluğunu şarkının temposuna kilitler. Free seçiliyken LENGTH düğmesi kullanılır.");
+
+    struct Info { const char* id; const char* name; const char* suffix; const char* tip; };
     const Info infos[] = {
         // Row 1: the swell and its space
-        { "length",    "LENGTH",    " ms" },
-        { "shape",     "SHAPE",     " %"  },
-        { "size",      "SIZE",      " %"  },
-        { "diffusion", "DIFFUSION", " %"  },
-        { "motion",    "MOTION",    " %"  },
-        { "damp",      "DAMP",      " Hz" },
-        // Row 2: tail, dynamics, tone, output
-        { "tail",      "TAIL",      " %"  },
-        { "duck",      "DUCKING",   " %"  },
-        { "lowcut",    "LOW CUT",   " Hz" },
-        { "highcut",   "HIGH CUT",  " Hz" },
-        { "width",     "WIDTH",     " %"  },
-        { "mix",       "MIX",       " %"  },
+        { "length",    "LENGTH",    "", "Kabarmanın süresi (SYNC Free iken). Artırınca yankı notadan daha önce başlar ve daha uzun kabarır." },
+        { "shape",     "SHAPE",     "", "Kabarma eğrisi. Düşükte yankı erken ve yumuşak yükselir; yüksekte uzun süre sessiz kalır, sonra notaya doğru patlar." },
+        { "size",      "SIZE",      "", "Mekânın büyüklüğü. Artırınca yankı daha geniş, uzak ve havadar olur." },
+        { "diffusion", "DIFFUSION", "", "Yankının yoğunluğu. Düşükte tek tek yansımalar duyulur; yüksekte pürüzsüz bir bulut olur." },
+        { "motion",    "MOTION",    "", "Yankının içindeki hafif hareket. Artırınca kuyruk daha canlı ve geniş olur, çok yüksekte hafif dalgalanır." },
+        { "damp",      "DAMP",      "", "Yankının içindeki tiz sönümü. Düşürünce yankı koyulaşır ve yumuşar, yükseltince parlak kalır." },
+        { "tail",      "TAIL",      "", "Notadan sonra gelen normal (ileri) yankının seviyesi. 0'da yalnız ters kabarma duyulur." },
+        { "duck",      "DUCKING",   "", "Kuru ses çalarken yankıyı kısar, boşluklarda açar. Vokali bulanıklaştırmadan büyük yankı kullanmanı sağlar." },
+        { "lowcut",    "LOW CUT",   "", "Yankının altını keser. Artırınca çamur azalır, yankı inceleşir; vokalde 200-400 Hz iyi bir başlangıçtır." },
+        { "highcut",   "HIGH CUT",  "", "Yankının üstünü keser. Düşürünce yankı koyulaşır ve arkaya çekilir; sibilans ve parlaklık azalır." },
+        { "width",     "WIDTH",     "", "Yankının stereo genişliği. 0'da mono, 100'de tam geniş." },
+        { "mix",       "MIX",       "", "Kuru ses ile yankının dengesi. Kanal üzerinde %25-40, aux/send kanalında %100 kullan." },
+        { "output",    "OUTPUT",    "", "Çıkış seviyesi. Presetler arasında gezerken ses seviyesini eşitlemek için." },
     };
 
     for (const auto& info : infos)
@@ -55,6 +101,8 @@ VelvetRewindAudioProcessorEditor::VelvetRewindAudioProcessorEditor (VelvetRewind
         auto k = std::make_unique<Knob>();
         k->id = info.id;
         k->slider.setTextValueSuffix (info.suffix);
+        k->slider.setTooltip (info.tip);
+        k->label.setTooltip (info.tip);
 
         k->label.setText (info.name, juce::dontSendNotification);
         k->label.setJustificationType (juce::Justification::centred);
@@ -72,17 +120,16 @@ VelvetRewindAudioProcessorEditor::VelvetRewindAudioProcessorEditor (VelvetRewind
         knobs.push_back (std::move (k));
     }
 
-    setSize (1000, 660);
+    setSize (kWidth, kHeight);
     startTimerHz (30);
 }
 
-VelvetRewindAudioProcessorEditor::~VelvetRewindAudioProcessorEditor()
+RewindPanel::~RewindPanel()
 {
     stopTimer();
-    setLookAndFeel (nullptr);
 }
 
-void VelvetRewindAudioProcessorEditor::timerCallback()
+void RewindPanel::timerCallback()
 {
     // LENGTH is used only when SYNC is Free
     const bool free = (int) processorRef.get ("sync") == 0;
@@ -111,7 +158,7 @@ void VelvetRewindAudioProcessorEditor::timerCallback()
     }
 }
 
-void VelvetRewindAudioProcessorEditor::paint (juce::Graphics& g)
+void RewindPanel::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat();
 
@@ -120,42 +167,43 @@ void VelvetRewindAudioProcessorEditor::paint (juce::Graphics& g)
     velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 360.0f, 44.0f), "REWIND", lnf.palette());
 
     // Section captions
-    g.setFont (velvet::design::captionFont (10.5f));
-    g.setColour (velvet::design::ink::muted());
-    g.drawText ("SPACE", spaceControl.getBounds().translated (-58, 0).withWidth (52), juce::Justification::centredRight);
-    g.drawText ("COLOR", colorControl.getBounds().translated (-58, 0).withWidth (52), juce::Justification::centredRight);
-    g.drawText ("LENGTH SYNC", syncControl.getBounds().translated (0, -16).withHeight (14), juce::Justification::centredLeft);
 
     auto knobPanel = juce::Rectangle<float> (18.0f, (float) display.getBottom() + 12.0f,
                                              b.getWidth() - 36.0f, b.getHeight() - (float) display.getBottom() - 30.0f);
     velvet::design::paintPanel (g, (knobPanel).toFloat(), lnf.palette(), 14.0f);
 }
 
-void VelvetRewindAudioProcessorEditor::resized()
+void RewindPanel::resized()
 {
     auto area = getLocalBounds();
 
     // Header: title (painted), presets, mode
     auto header = area.removeFromTop (64).reduced (18, 12);
     modeControl.setBounds (header.removeFromRight (230).reduced (0, 2));
-    presetBar.setBounds (header.withSizeKeepingCentre (280, 36).translated (70, 0));
+    presetBar.setBounds (header.withSizeKeepingCentre (300, 36).translated (70, 0));
 
-    // Selectors
-    auto selectors = area.removeFromTop (52).reduced (18, 5).withTrimmedTop (8);
-    selectors.removeFromLeft (52);
-    spaceControl.setBounds (selectors.removeFromLeft (290));
-    selectors.removeFromLeft (70);
-    colorControl.setBounds (selectors.removeFromLeft (290));
-    selectors.removeFromLeft (20);
-    syncControl.setBounds (selectors);
+    // Selectors with captions above them
+    auto selectors = area.removeFromTop (62).reduced (18, 4);
+    auto captions = selectors.removeFromTop (16);
+    auto place = [&] (juce::Component& c, juce::Label& lab, int w, int gap)
+    {
+        lab.setBounds (captions.removeFromLeft (w));
+        c.setBounds (selectors.removeFromLeft (w).reduced (0, 2));
+        captions.removeFromLeft (gap);
+        selectors.removeFromLeft (gap);
+    };
+    place (spaceBox, spaceLabel, 190, 18);
+    place (colorControl, colorLabel, 300, 18);
+    syncLabel.setBounds (captions);
+    syncControl.setBounds (selectors.reduced (0, 2));
     syncControl.setFontSize (11.0f);
 
-    area.removeFromTop (8);
+    area.removeFromTop (6);
     display.setBounds (area.removeFromTop (190).reduced (18, 0));
 
-    // Knobs: two rows of six
-    auto knobArea = area.withTrimmedTop (18).reduced (60, 14);
-    const int cols = 6;
+    // Knobs: two rows of seven (13 knobs)
+    auto knobArea = area.withTrimmedTop (18).reduced (40, 14);
+    const int cols = 7;
     const int rowH = knobArea.getHeight() / 2;
     const int colW = knobArea.getWidth() / cols;
 
@@ -163,7 +211,7 @@ void VelvetRewindAudioProcessorEditor::resized()
     {
         const int r = i / cols, c = i % cols;
         juce::Rectangle<int> cell (knobArea.getX() + c * colW, knobArea.getY() + r * rowH, colW, rowH);
-        cell.reduce (10, 6);
+        cell.reduce (8, 6);
         knobs[(size_t) i]->label.setBounds (cell.removeFromTop (16));
         knobs[(size_t) i]->slider.setBounds (cell);
     }
