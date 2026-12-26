@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Layer – layer spectrum view, roll button, module headers, capture chip
+// Velvet Hale (Velvet Layer) – layer spectrum view, roll button, module headers, capture chip
 
 #include "PluginProcessor.h"
 #include "UI.h"
@@ -12,7 +12,7 @@ using namespace velvet::ui;
 //==============================================================================
 // Layer view: the input spectrum (thin line), the harmony layers built on it (gold) and the
 // bloom pad (soft glow), on a log frequency axis. Chips on top show which layers are active.
-class LayerView : public juce::Component, private juce::Timer
+class LayerView : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     explicit LayerView (VelvetLayerAudioProcessor& p) : proc (p) { startTimerHz (40); }
@@ -204,7 +204,7 @@ private:
 
 //==============================================================================
 // Shows the last capture; drag it into the DAW.
-class CaptureChip : public juce::Component
+class CaptureChip : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     void setFile (const juce::File& f) { file = f; repaint(); }
@@ -235,7 +235,7 @@ public:
         g.drawText (file.getFileNameWithoutExtension(), b.withTrimmedLeft (78.0f).withTrimmedBottom (b.getHeight() * 0.45f), juce::Justification::bottomLeft);
         g.setFont (juce::FontOptions (10.5f));
         g.setColour (juce::Colours::white.withAlpha (0.6f));
-        g.drawText ("drag into FL Studio  |  double-click: show file", b.withTrimmedLeft (78.0f).withTrimmedTop (b.getHeight() * 0.55f), juce::Justification::topLeft);
+        g.drawText ("drag into your DAW  |  double-click: show file", b.withTrimmedLeft (78.0f).withTrimmedTop (b.getHeight() * 0.55f), juce::Justification::topLeft);
     }
     void mouseEnter (const juce::MouseEvent&) override { hover = true; setMouseCursor (file.existsAsFile() ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor); repaint(); }
     void mouseExit (const juce::MouseEvent&) override { hover = false; repaint(); }

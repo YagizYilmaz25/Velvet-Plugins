@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet HalfTime – shared look and small animated widgets
+// Velvet Hale (Velvet Layer) – shared look and small animated widgets
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../../Shared/VelvetDesign.h"
@@ -51,7 +51,7 @@ public:
 class AnimatedKnob : public velvet::design::Knob {};
 
 //==============================================================================
-class SegmentedControl : public velvet::design::Segmented
+class SegmentedControl : public velvet::design::Segmented, public juce::SettableTooltipClient
 {
 public:
     SegmentedControl (juce::RangedAudioParameter& param, const juce::StringArray& itemNames)

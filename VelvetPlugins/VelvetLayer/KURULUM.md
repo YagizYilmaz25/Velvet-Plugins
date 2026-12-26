@@ -1,19 +1,18 @@
-# Velvet Layer – Kurulum (Windows + FL Studio)
+# Velvet Hale (eski adı: Velvet Layer) – Kurulum ve kullanım
 
 Melodini saniyeler içinde **uyumlu, dolgun bir katmana** çeviren efekt. Melodinin olduğu kanala (ya da kopyasına) koy:
-oktav altı/üstü, beşli, stereo double ve akoru takip eden bir ped (Bloom) üretir; hepsi çaldığın notaya birebir kilitli.
+oktav altı / üstü, beşli, stereo double, akoru takip eden bir ped (Bloom) ve shimmer üretir; hepsi çaldığın notaya birebir kilitlidir.
+
+Dosya adı değişmedi: `Velvet Layer.vst3`. DAW'da eklenti **Velvet Hale** adıyla görünür; eski projeler aynı dosyayı bulur ve
+v2 ayarlarıyla aynı sesle açılır.
 
 ## Derleme
-### Yol A — GitHub
-1. github.com → **+** → **New repository** → adı `VelvetLayer` → **Create repository**.
-2. **uploading an existing file** → `VelvetLayer` klasörünün **içindeki her şeyi** sürükle (`CMakeLists.txt`, `Source`, `.github`).
-3. **Actions** → 10–15 dk → **Artifacts** → `VelvetLayer-VST3`.
-
-### Yol B — Kendi bilgisayarında
 ```
-cmake -B build
+cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release --target VelvetLayer_VST3
 ```
+Geliştirici testleri (yayın derlemesine girmez): `-DVELVETLAYER_BUILD_TESTS=ON` ile `velvetlayer_engine_tests`
+(perde, formant, atak, gecikme, örnekleme hızı, blok boyu, tık, fuzz, CPU) ve `velvetlayer_snapshot` (arayüz görüntüsü).
 
 ## FL Studio
 `Velvet Layer.vst3` → `C:\Program Files\Common Files\VST3` → **Find installed plugins** → Mixer insert.
@@ -22,38 +21,28 @@ cmake --build build --config Release --target VelvetLayer_VST3
 
 ## Akış
 1. Melodini çal, **ROLL**'a bas. Eklenti gelen sesin tonuna bakar (parlak / sıcak) ve ona uyan yeni bir katman ayarı üretir.
-   Parlak seslerde daha pes ve koyu, sıcak seslerde daha tiz ve havadar sonuçlara yönelir.
 2. Beğenmediysen yine **ROLL**. Bir önceki daha iyiydiyse **UNDO** (32 adım geri).
-3. Bir modülü beğendiysen başlığındaki **kilit** simgesine bas: ROLL o modülü değiştirmez. **Güç** simgesi modülü kapatır.
-4. Sonuç hoşuna gittiyse **CAPTURE**: son 1/2/4/8 bar WAV olarak kaydedilir (*Layer* = sadece katman, *Full Mix* = katman + orijinal).
-   Altta çıkan karttan dosyayı **FL Studio'nun playlist'ine sürükle**. Çift tık → dosyanın klasörünü açar.
-   Dosyalar: `Müzik\Velvet Layer Captures`.
+3. Bir modülü beğendiysen başlığındaki **kilit** simgesine bas: ROLL o modülü değiştirmez. **Güç** simgesi modülü yumuşak bir geçişle kapatır.
+4. Sonuç hoşuna gittiyse **CAPTURE**: son 1/2/4/8 ölçü WAV olarak kaydedilir (*Layer* = yalnız katman, *Full Mix* = katman + orijinal).
+   Altta çıkan karttan dosyayı DAW'ın playlist'ine sürükle. Çift tık dosyanın klasörünü açar. Dosyalar: `Müzik\Velvet Layer Captures`.
 
-## Modüller
-- **HARMONY**: çaldığın sesin temiz kopyaları, her biri ayrı seviye düğmesiyle:
-  - **SUB −1**: bir oktav aşağı (sıcak, alt doldurur). **OCT +1**: bir oktav yukarı. **AIR +2**: iki oktav yukarı, sadece parıltı.
-  - **INTERVAL**: seçtiğin aralıkta bir katman: **5th Up** (beşli), **4th Up** (dörtlü), **4th Down**, **12th Up** (oktav + beşli).
-    Hepsi her tonda uyumlu "tam" aralıklar; ton/gam seçmen gerekmez.
-  - **DOUBLE**: sola ve sağa hafif farklı akortlu iki kopya (çift kayıt etkisi), **SPREAD** aradaki farkı (cent) belirler.
-- **BLOOM**: katmandan yavaşça açılan ve sesi tutan bir ped. **LENGTH** pedin ne kadar uzun kalacağı, **FOLLOW** akor
-  değişince eski notaları ne kadar hızlı temizleyeceği (yüksek = daha temiz geçişler). **Freeze** o anki pedi dondurur.
-- **SPACE**: Hall, Plate, Room, **Shimmer** (yankılar bir oktav yukarı çıkarak parlar). DECAY, AMOUNT.
-- **TEXTURE**: WOBBLE (bant dalgalanması), LO-FI (örnek düşürme + bit azaltma + doygunluk), LOW / HIGH CUT.
-- **MOTION**: tempoya kilitli autopan (1/16 … 2 Bar), AUTOPAN derinliği, WIDTH.
-- **OUTPUT**: LAYER (katman seviyesi), DRY (orijinal ses), OUTPUT.
+## Modüller (kısaca; ayrıntı için Velvet kılavuzu)
+- **HARMONY**: SUB −1, OCT +1, AIR +2, INTERVAL (5th Up, 4th Up, 4th Down, 12th Up), DOUBLE + SPREAD, DBL TIME, OCT DELAY;
+  SUB TONE (Soft / 2k / 3.5k / 5k / Open) ve DOUBLE türü (Natural: iki ayrı kayıt gibi; Spectral: v2 dublesi).
+- **ENGINE**: QUALITY (48 kHz'de Low Lat 23 ms / Normal 44 ms / Pad 87 ms gecikme), FORMANT KEEP (Off / Up / All), FORMANT kaydırma, ATTACK (atak koruma).
+- **TEXTURE**: WOBBLE, WOW ve FLUTTER hızları, LO-FI, LOW / HIGH CUT. **BLOOM**: ped, LENGTH, FOLLOW, Freeze.
+- **SPACE**: Hall, Plate, Room, Shimmer; DECAY, AMOUNT. **MOTION**: tempoya kilitli autopan ve WIDTH.
+- **OUTPUT**: MONO BASS (katmanların 120 Hz altı mono), LAYER, DRY, OUTPUT. Çıkışta -0.3 dBFS güvenlik limiter'ı vardır.
 
-Üstteki ekranda ince beyaz çizgi gelen ses, yeşil alan eklenen katmanlar, mor parıltı Bloom pedi. Üstteki etiketler
-hangi katmanların açık olduğunu gösterir.
+Gecikme: eklenti analiz penceresini (ve 1.5 ms limiter ön-bakışını) DAW'a bildirir; DAW bunu otomatik telafi eder, orijinal ses
+ile katmanlar tam üst üste gelir. QUALITY değişince yeni gecikme de bildirilir (geçiş 20 ms'lik yumuşak bir kısılmayla olur).
 
-Not: Katmanlar sesi analiz etmek için 43 ms'lik bir pencere kullanır. Eklenti bunu FL Studio'ya bildirir, FL de otomatik
-telafi eder: kayıtta ve çalarken orijinal ses ile katmanlar tam üst üste gelir.
+## Ölçülen değerler (v3, offline testler)
+- Perde doğruluğu: bütün katmanlar, sinüs ve harmonik tonlar, C2–C6: en fazla 0,84 cent hata (Pad: 0,03 cent)
+- Formant koruma (sesli harf benzeri ton): OCT +1 katmanında giriş zarfından sapma 6,3 dB → 2,1 dB
+- Atak koruma: notadan önceki "ön yankı" ATTACK %100'de 13–25 dB daha az
+- Gecikme: kuru ses tam olarak bildirilen gecikme kadar geciktirilir; katman zarfı kuru sesle en fazla 0,06 ms kayık
+- 44.1–192 kHz arası seviye farkı 0,3 dB; blok boyu 1–4096 arası çıktı birebir aynı
+- CPU (48 kHz, 512 blok, bu test makinesinde): varsayılan ≈ %2,3, en ağır ayar ≈ %3; sessizlikte ≈ %0,8
 
-## Ölçülen değerler (v2)
-- Perde doğruluğu: Sub, Oct, Air, beşli: en fazla 2 cent hata; seviye kaybı en fazla 1,3 dB
-- Uyum testi (C majörden F majöre geçiş): eski sürümde katmanın %49'u çalınan akorla uyumsuzdu, v2'de %8,5
-  (girişin kendisi %8,8)
-- Tek notada katman saflığı: eski varsayılan ayarda %29 kirli enerji, v2'de %0,1
-- Katman ile orijinal ses arasında kayma: 0,5 ms'nin altında (gecikme telafisiyle)
-- CPU en ağır ayarda (tüm katmanlar + Bloom + reverb): tek çekirdeğin yaklaşık %5'i
-
-Velvet Layer başka bir eklentinin kopyası değildir; aynı türde (melodiden doku katmanı üreten) kendi tasarımımızdır.
+Velvet Hale başka bir eklentinin kopyası değildir; aynı türde (melodiden doku katmanı üreten) kendi tasarımımızdır.

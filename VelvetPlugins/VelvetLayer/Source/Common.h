@@ -1,6 +1,6 @@
 #pragma once
 
-// Shared helpers for Velvet effect plugins: parameter ranges, factory presets, preset bar.
+// Shared helpers for Velvet Hale: parameter ranges, factory presets, preset bar, knob helpers.
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "UI.h"
@@ -40,7 +40,7 @@ inline void applyFactoryPreset (juce::AudioProcessor& proc, juce::AudioProcessor
 
 //==============================================================================
 template <typename Processor>
-class PresetBar : public juce::Component, private juce::Timer
+class PresetBar : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     explicit PresetBar (Processor& p) : proc (p) { setMouseCursor (juce::MouseCursor::PointingHandCursor); startTimerHz (15); }
@@ -80,9 +80,19 @@ public:
         else if (arrowArea (false).contains (e.position)) proc.setCurrentProgram ((cur + 1) % n);
         else
         {
+            // grouped by style (the arrows still step through the program numbers in order)
             juce::PopupMenu menu;
-            menu.addSectionHeader ("PRESETS");
-            for (int i = 0; i < n; ++i) menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+            const auto sections = Processor::presetSections();
+            for (int sct = 0; sct < sections.size(); ++sct)
+            {
+                bool header = false;
+                for (int i = 0; i < n; ++i)
+                    if (proc.getPresetSection (i) == sct)
+                    {
+                        if (! header) { menu.addSectionHeader (sections[sct]); header = true; }
+                        menu.addItem (i + 1, proc.getProgramName (i), true, i == cur);
+                    }
+            }
             juce::Component::SafePointer<PresetBar> safe (this);
             menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int res)
             {

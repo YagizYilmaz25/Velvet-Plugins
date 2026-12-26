@@ -93,7 +93,7 @@ inline std::vector<Product> catalogue()
         { "chorus",    "Velvet Chorus",    "Efekt",      "Juno I / II, Dimension, Ensemble ve Wide chorus.",                                                 "Velvet Chorus.vst3",    0xff4f9fd0, mb (5) },
         { "sidechain", "Velvet Sidechain", "Efekt",      juce::String::fromUTF8 ("Eğri çizerek sidechain pompası; tetikleyiciler ve çok bantlı mod."),                              "Velvet Sidechain.vst3", 0xffff6b8a, mb (5) },
         { "halftime",  "Velvet HalfTime",  "Efekt",      juce::String::fromUTF8 ("Tempoya kilitli yarı hız: tape ya da perdeyi koruyan mod."),                                       "Velvet HalfTime.vst3",  0xffffa35c, mb (5) },
-        { "layer",     "Velvet Layer",     "Efekt",      juce::String::fromUTF8 ("Sese uyumlu armonik katmanlar ekler: genişlik, doku, hareket."),                                   "Velvet Layer.vst3",     0xffb48cff, mb (5) },
+        { "layer",     "Velvet Hale",      "Efekt",      juce::String::fromUTF8 ("Melodine uyumlu armonik katmanlar: oktav, beşli, double, ped, shimmer (eski adı: Velvet Layer)."),   "Velvet Layer.vst3",     0xffb48cff, mb (5) },
     };
 }
 
