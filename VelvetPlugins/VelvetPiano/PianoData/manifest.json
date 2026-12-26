@@ -6,273 +6,543 @@
    "source": "Salamander Grand Piano V3 by Alexander Holm (CC-BY 3.0)",
    "regions": [
     {
-     "file": "grand/A0_v2.flac",
+     "file": "grand/A0_v1.flac",
      "key": 21,
      "lokey": 21,
      "hikey": 22,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": 10
     },
     {
-     "file": "grand/C1_v2.flac",
+     "file": "grand/C1_v1.flac",
      "key": 24,
      "lokey": 23,
      "hikey": 25,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": 13
     },
     {
-     "file": "grand/Ds1_v2.flac",
+     "file": "grand/Ds1_v1.flac",
      "key": 27,
      "lokey": 26,
      "hikey": 28,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": 11
     },
     {
-     "file": "grand/Fs1_v2.flac",
+     "file": "grand/Fs1_v1.flac",
      "key": 30,
      "lokey": 29,
      "hikey": 31,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -3
     },
     {
-     "file": "grand/A1_v2.flac",
+     "file": "grand/A1_v1.flac",
      "key": 33,
      "lokey": 32,
      "hikey": 34,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -9
     },
     {
-     "file": "grand/C2_v2.flac",
+     "file": "grand/C2_v1.flac",
      "key": 36,
      "lokey": 35,
      "hikey": 37,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -9
     },
     {
-     "file": "grand/Ds2_v2.flac",
+     "file": "grand/Ds2_v1.flac",
      "key": 39,
      "lokey": 38,
      "hikey": 40,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -11
     },
     {
-     "file": "grand/Fs2_v2.flac",
+     "file": "grand/Fs2_v1.flac",
      "key": 42,
      "lokey": 41,
      "hikey": 43,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -7
     },
     {
-     "file": "grand/A2_v2.flac",
+     "file": "grand/A2_v1.flac",
      "key": 45,
      "lokey": 44,
      "hikey": 46,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -4
     },
     {
-     "file": "grand/C3_v2.flac",
+     "file": "grand/C3_v1.flac",
      "key": 48,
      "lokey": 47,
      "hikey": 49,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": 0
     },
     {
-     "file": "grand/Ds3_v2.flac",
+     "file": "grand/Ds3_v1.flac",
      "key": 51,
      "lokey": 50,
      "hikey": 52,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -6
     },
     {
-     "file": "grand/Fs3_v2.flac",
+     "file": "grand/Fs3_v1.flac",
      "key": 54,
      "lokey": 53,
      "hikey": 55,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -3
     },
     {
-     "file": "grand/A3_v2.flac",
+     "file": "grand/A3_v1.flac",
      "key": 57,
      "lokey": 56,
      "hikey": 58,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -3
     },
     {
-     "file": "grand/C4_v2.flac",
+     "file": "grand/C4_v1.flac",
      "key": 60,
      "lokey": 59,
      "hikey": 61,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -6
     },
     {
-     "file": "grand/Ds4_v2.flac",
+     "file": "grand/Ds4_v1.flac",
      "key": 63,
      "lokey": 62,
      "hikey": 64,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -3
     },
     {
-     "file": "grand/Fs4_v2.flac",
+     "file": "grand/Fs4_v1.flac",
      "key": 66,
      "lokey": 65,
      "hikey": 67,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": 0
     },
     {
-     "file": "grand/A4_v2.flac",
+     "file": "grand/A4_v1.flac",
      "key": 69,
      "lokey": 68,
      "hikey": 70,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -4
     },
     {
-     "file": "grand/C5_v2.flac",
+     "file": "grand/C5_v1.flac",
      "key": 72,
      "lokey": 71,
      "hikey": 73,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -8
     },
     {
-     "file": "grand/Ds5_v2.flac",
+     "file": "grand/Ds5_v1.flac",
      "key": 75,
      "lokey": 74,
      "hikey": 76,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -8
     },
     {
-     "file": "grand/Fs5_v2.flac",
+     "file": "grand/Fs5_v1.flac",
      "key": 78,
      "lokey": 77,
      "hikey": 79,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -5
     },
     {
-     "file": "grand/A5_v2.flac",
+     "file": "grand/A5_v1.flac",
      "key": 81,
      "lokey": 80,
      "hikey": 82,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -7
     },
     {
-     "file": "grand/C6_v2.flac",
+     "file": "grand/C6_v1.flac",
      "key": 84,
      "lokey": 83,
      "hikey": 85,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -8
     },
     {
-     "file": "grand/Ds6_v2.flac",
+     "file": "grand/Ds6_v1.flac",
      "key": 87,
      "lokey": 86,
      "hikey": 88,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -12
     },
     {
-     "file": "grand/Fs6_v2.flac",
+     "file": "grand/Fs6_v1.flac",
      "key": 90,
      "lokey": 89,
      "hikey": 91,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -13
     },
     {
-     "file": "grand/A6_v2.flac",
+     "file": "grand/A6_v1.flac",
      "key": 93,
      "lokey": 92,
      "hikey": 94,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -12
     },
     {
-     "file": "grand/C7_v2.flac",
+     "file": "grand/C7_v1.flac",
      "key": 96,
      "lokey": 95,
      "hikey": 97,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -17
     },
     {
-     "file": "grand/Ds7_v2.flac",
+     "file": "grand/Ds7_v1.flac",
      "key": 99,
      "lokey": 98,
      "hikey": 100,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -17
     },
     {
-     "file": "grand/Fs7_v2.flac",
+     "file": "grand/Fs7_v1.flac",
      "key": 102,
      "lokey": 101,
      "hikey": 103,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -27
     },
     {
-     "file": "grand/A7_v2.flac",
+     "file": "grand/A7_v1.flac",
      "key": 105,
      "lokey": 104,
      "hikey": 106,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
      "tune": -38
     },
     {
-     "file": "grand/C8_v2.flac",
+     "file": "grand/C8_v1.flac",
      "key": 108,
      "lokey": 107,
      "hikey": 108,
      "layer": 0,
-     "vel": 30.5,
+     "vel": 13.5,
+     "tune": -38
+    },
+    {
+     "file": "grand/A0_v3.flac",
+     "key": 21,
+     "lokey": 21,
+     "hikey": 22,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": 10
+    },
+    {
+     "file": "grand/C1_v3.flac",
+     "key": 24,
+     "lokey": 23,
+     "hikey": 25,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": 13
+    },
+    {
+     "file": "grand/Ds1_v3.flac",
+     "key": 27,
+     "lokey": 26,
+     "hikey": 28,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": 11
+    },
+    {
+     "file": "grand/Fs1_v3.flac",
+     "key": 30,
+     "lokey": 29,
+     "hikey": 31,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/A1_v3.flac",
+     "key": 33,
+     "lokey": 32,
+     "hikey": 34,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -9
+    },
+    {
+     "file": "grand/C2_v3.flac",
+     "key": 36,
+     "lokey": 35,
+     "hikey": 37,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -9
+    },
+    {
+     "file": "grand/Ds2_v3.flac",
+     "key": 39,
+     "lokey": 38,
+     "hikey": 40,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -11
+    },
+    {
+     "file": "grand/Fs2_v3.flac",
+     "key": 42,
+     "lokey": 41,
+     "hikey": 43,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -7
+    },
+    {
+     "file": "grand/A2_v3.flac",
+     "key": 45,
+     "lokey": 44,
+     "hikey": 46,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -4
+    },
+    {
+     "file": "grand/C3_v3.flac",
+     "key": 48,
+     "lokey": 47,
+     "hikey": 49,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": 0
+    },
+    {
+     "file": "grand/Ds3_v3.flac",
+     "key": 51,
+     "lokey": 50,
+     "hikey": 52,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -6
+    },
+    {
+     "file": "grand/Fs3_v3.flac",
+     "key": 54,
+     "lokey": 53,
+     "hikey": 55,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/A3_v3.flac",
+     "key": 57,
+     "lokey": 56,
+     "hikey": 58,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/C4_v3.flac",
+     "key": 60,
+     "lokey": 59,
+     "hikey": 61,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -6
+    },
+    {
+     "file": "grand/Ds4_v3.flac",
+     "key": 63,
+     "lokey": 62,
+     "hikey": 64,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/Fs4_v3.flac",
+     "key": 66,
+     "lokey": 65,
+     "hikey": 67,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": 0
+    },
+    {
+     "file": "grand/A4_v3.flac",
+     "key": 69,
+     "lokey": 68,
+     "hikey": 70,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -4
+    },
+    {
+     "file": "grand/C5_v3.flac",
+     "key": 72,
+     "lokey": 71,
+     "hikey": 73,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Ds5_v3.flac",
+     "key": 75,
+     "lokey": 74,
+     "hikey": 76,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Fs5_v3.flac",
+     "key": 78,
+     "lokey": 77,
+     "hikey": 79,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -5
+    },
+    {
+     "file": "grand/A5_v3.flac",
+     "key": 81,
+     "lokey": 80,
+     "hikey": 82,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -7
+    },
+    {
+     "file": "grand/C6_v3.flac",
+     "key": 84,
+     "lokey": 83,
+     "hikey": 85,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Ds6_v3.flac",
+     "key": 87,
+     "lokey": 86,
+     "hikey": 88,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -12
+    },
+    {
+     "file": "grand/Fs6_v3.flac",
+     "key": 90,
+     "lokey": 89,
+     "hikey": 91,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -13
+    },
+    {
+     "file": "grand/A6_v3.flac",
+     "key": 93,
+     "lokey": 92,
+     "hikey": 94,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -12
+    },
+    {
+     "file": "grand/C7_v3.flac",
+     "key": 96,
+     "lokey": 95,
+     "hikey": 97,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -17
+    },
+    {
+     "file": "grand/Ds7_v3.flac",
+     "key": 99,
+     "lokey": 98,
+     "hikey": 100,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -17
+    },
+    {
+     "file": "grand/Fs7_v3.flac",
+     "key": 102,
+     "lokey": 101,
+     "hikey": 103,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -27
+    },
+    {
+     "file": "grand/A7_v3.flac",
+     "key": 105,
+     "lokey": 104,
+     "hikey": 106,
+     "layer": 1,
+     "vel": 35.5,
+     "tune": -38
+    },
+    {
+     "file": "grand/C8_v3.flac",
+     "key": 108,
+     "lokey": 107,
+     "hikey": 108,
+     "layer": 1,
+     "vel": 35.5,
      "tune": -38
     },
     {
@@ -280,7 +550,7 @@
      "key": 21,
      "lokey": 21,
      "hikey": 22,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": 10
     },
@@ -289,7 +559,7 @@
      "key": 24,
      "lokey": 23,
      "hikey": 25,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": 13
     },
@@ -298,7 +568,7 @@
      "key": 27,
      "lokey": 26,
      "hikey": 28,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": 11
     },
@@ -307,7 +577,7 @@
      "key": 30,
      "lokey": 29,
      "hikey": 31,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -3
     },
@@ -316,7 +586,7 @@
      "key": 33,
      "lokey": 32,
      "hikey": 34,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -9
     },
@@ -325,7 +595,7 @@
      "key": 36,
      "lokey": 35,
      "hikey": 37,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -9
     },
@@ -334,7 +604,7 @@
      "key": 39,
      "lokey": 38,
      "hikey": 40,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -11
     },
@@ -343,7 +613,7 @@
      "key": 42,
      "lokey": 41,
      "hikey": 43,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -7
     },
@@ -352,7 +622,7 @@
      "key": 45,
      "lokey": 44,
      "hikey": 46,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -4
     },
@@ -361,7 +631,7 @@
      "key": 48,
      "lokey": 47,
      "hikey": 49,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": 0
     },
@@ -370,7 +640,7 @@
      "key": 51,
      "lokey": 50,
      "hikey": 52,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -6
     },
@@ -379,7 +649,7 @@
      "key": 54,
      "lokey": 53,
      "hikey": 55,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -3
     },
@@ -388,7 +658,7 @@
      "key": 57,
      "lokey": 56,
      "hikey": 58,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -3
     },
@@ -397,7 +667,7 @@
      "key": 60,
      "lokey": 59,
      "hikey": 61,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -6
     },
@@ -406,7 +676,7 @@
      "key": 63,
      "lokey": 62,
      "hikey": 64,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -3
     },
@@ -415,7 +685,7 @@
      "key": 66,
      "lokey": 65,
      "hikey": 67,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": 0
     },
@@ -424,7 +694,7 @@
      "key": 69,
      "lokey": 68,
      "hikey": 70,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -4
     },
@@ -433,7 +703,7 @@
      "key": 72,
      "lokey": 71,
      "hikey": 73,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -8
     },
@@ -442,7 +712,7 @@
      "key": 75,
      "lokey": 74,
      "hikey": 76,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -8
     },
@@ -451,7 +721,7 @@
      "key": 78,
      "lokey": 77,
      "hikey": 79,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -5
     },
@@ -460,7 +730,7 @@
      "key": 81,
      "lokey": 80,
      "hikey": 82,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -7
     },
@@ -469,7 +739,7 @@
      "key": 84,
      "lokey": 83,
      "hikey": 85,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -8
     },
@@ -478,7 +748,7 @@
      "key": 87,
      "lokey": 86,
      "hikey": 88,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -12
     },
@@ -487,7 +757,7 @@
      "key": 90,
      "lokey": 89,
      "hikey": 91,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -13
     },
@@ -496,7 +766,7 @@
      "key": 93,
      "lokey": 92,
      "hikey": 94,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -12
     },
@@ -505,7 +775,7 @@
      "key": 96,
      "lokey": 95,
      "hikey": 97,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -17
     },
@@ -514,7 +784,7 @@
      "key": 99,
      "lokey": 98,
      "hikey": 100,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -17
     },
@@ -523,7 +793,7 @@
      "key": 102,
      "lokey": 101,
      "hikey": 103,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -27
     },
@@ -532,7 +802,7 @@
      "key": 105,
      "lokey": 104,
      "hikey": 106,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
      "tune": -38
     },
@@ -541,8 +811,278 @@
      "key": 108,
      "lokey": 107,
      "hikey": 108,
-     "layer": 1,
+     "layer": 2,
      "vel": 45.0,
+     "tune": -38
+    },
+    {
+     "file": "grand/A0_v7.flac",
+     "key": 21,
+     "lokey": 21,
+     "hikey": 22,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": 10
+    },
+    {
+     "file": "grand/C1_v7.flac",
+     "key": 24,
+     "lokey": 23,
+     "hikey": 25,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": 13
+    },
+    {
+     "file": "grand/Ds1_v7.flac",
+     "key": 27,
+     "lokey": 26,
+     "hikey": 28,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": 11
+    },
+    {
+     "file": "grand/Fs1_v7.flac",
+     "key": 30,
+     "lokey": 29,
+     "hikey": 31,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/A1_v7.flac",
+     "key": 33,
+     "lokey": 32,
+     "hikey": 34,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -9
+    },
+    {
+     "file": "grand/C2_v7.flac",
+     "key": 36,
+     "lokey": 35,
+     "hikey": 37,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -9
+    },
+    {
+     "file": "grand/Ds2_v7.flac",
+     "key": 39,
+     "lokey": 38,
+     "hikey": 40,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -11
+    },
+    {
+     "file": "grand/Fs2_v7.flac",
+     "key": 42,
+     "lokey": 41,
+     "hikey": 43,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -7
+    },
+    {
+     "file": "grand/A2_v7.flac",
+     "key": 45,
+     "lokey": 44,
+     "hikey": 46,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -4
+    },
+    {
+     "file": "grand/C3_v7.flac",
+     "key": 48,
+     "lokey": 47,
+     "hikey": 49,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": 0
+    },
+    {
+     "file": "grand/Ds3_v7.flac",
+     "key": 51,
+     "lokey": 50,
+     "hikey": 52,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -6
+    },
+    {
+     "file": "grand/Fs3_v7.flac",
+     "key": 54,
+     "lokey": 53,
+     "hikey": 55,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/A3_v7.flac",
+     "key": 57,
+     "lokey": 56,
+     "hikey": 58,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/C4_v7.flac",
+     "key": 60,
+     "lokey": 59,
+     "hikey": 61,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -6
+    },
+    {
+     "file": "grand/Ds4_v7.flac",
+     "key": 63,
+     "lokey": 62,
+     "hikey": 64,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/Fs4_v7.flac",
+     "key": 66,
+     "lokey": 65,
+     "hikey": 67,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": 0
+    },
+    {
+     "file": "grand/A4_v7.flac",
+     "key": 69,
+     "lokey": 68,
+     "hikey": 70,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -4
+    },
+    {
+     "file": "grand/C5_v7.flac",
+     "key": 72,
+     "lokey": 71,
+     "hikey": 73,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Ds5_v7.flac",
+     "key": 75,
+     "lokey": 74,
+     "hikey": 76,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Fs5_v7.flac",
+     "key": 78,
+     "lokey": 77,
+     "hikey": 79,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -5
+    },
+    {
+     "file": "grand/A5_v7.flac",
+     "key": 81,
+     "lokey": 80,
+     "hikey": 82,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -7
+    },
+    {
+     "file": "grand/C6_v7.flac",
+     "key": 84,
+     "lokey": 83,
+     "hikey": 85,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Ds6_v7.flac",
+     "key": 87,
+     "lokey": 86,
+     "hikey": 88,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -12
+    },
+    {
+     "file": "grand/Fs6_v7.flac",
+     "key": 90,
+     "lokey": 89,
+     "hikey": 91,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -13
+    },
+    {
+     "file": "grand/A6_v7.flac",
+     "key": 93,
+     "lokey": 92,
+     "hikey": 94,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -12
+    },
+    {
+     "file": "grand/C7_v7.flac",
+     "key": 96,
+     "lokey": 95,
+     "hikey": 97,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -17
+    },
+    {
+     "file": "grand/Ds7_v7.flac",
+     "key": 99,
+     "lokey": 98,
+     "hikey": 100,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -17
+    },
+    {
+     "file": "grand/Fs7_v7.flac",
+     "key": 102,
+     "lokey": 101,
+     "hikey": 103,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -27
+    },
+    {
+     "file": "grand/A7_v7.flac",
+     "key": 105,
+     "lokey": 104,
+     "hikey": 106,
+     "layer": 3,
+     "vel": 53.5,
+     "tune": -38
+    },
+    {
+     "file": "grand/C8_v7.flac",
+     "key": 108,
+     "lokey": 107,
+     "hikey": 108,
+     "layer": 3,
+     "vel": 53.5,
      "tune": -38
     },
     {
@@ -550,7 +1090,7 @@
      "key": 21,
      "lokey": 21,
      "hikey": 22,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": 10
     },
@@ -559,7 +1099,7 @@
      "key": 24,
      "lokey": 23,
      "hikey": 25,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": 13
     },
@@ -568,7 +1108,7 @@
      "key": 27,
      "lokey": 26,
      "hikey": 28,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": 11
     },
@@ -577,7 +1117,7 @@
      "key": 30,
      "lokey": 29,
      "hikey": 31,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -3
     },
@@ -586,7 +1126,7 @@
      "key": 33,
      "lokey": 32,
      "hikey": 34,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -9
     },
@@ -595,7 +1135,7 @@
      "key": 36,
      "lokey": 35,
      "hikey": 37,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -9
     },
@@ -604,7 +1144,7 @@
      "key": 39,
      "lokey": 38,
      "hikey": 40,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -11
     },
@@ -613,7 +1153,7 @@
      "key": 42,
      "lokey": 41,
      "hikey": 43,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -7
     },
@@ -622,7 +1162,7 @@
      "key": 45,
      "lokey": 44,
      "hikey": 46,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -4
     },
@@ -631,7 +1171,7 @@
      "key": 48,
      "lokey": 47,
      "hikey": 49,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": 0
     },
@@ -640,7 +1180,7 @@
      "key": 51,
      "lokey": 50,
      "hikey": 52,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -6
     },
@@ -649,7 +1189,7 @@
      "key": 54,
      "lokey": 53,
      "hikey": 55,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -3
     },
@@ -658,7 +1198,7 @@
      "key": 57,
      "lokey": 56,
      "hikey": 58,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -3
     },
@@ -667,7 +1207,7 @@
      "key": 60,
      "lokey": 59,
      "hikey": 61,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -6
     },
@@ -676,7 +1216,7 @@
      "key": 63,
      "lokey": 62,
      "hikey": 64,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -3
     },
@@ -685,7 +1225,7 @@
      "key": 66,
      "lokey": 65,
      "hikey": 67,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": 0
     },
@@ -694,7 +1234,7 @@
      "key": 69,
      "lokey": 68,
      "hikey": 70,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -4
     },
@@ -703,7 +1243,7 @@
      "key": 72,
      "lokey": 71,
      "hikey": 73,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -8
     },
@@ -712,7 +1252,7 @@
      "key": 75,
      "lokey": 74,
      "hikey": 76,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -8
     },
@@ -721,7 +1261,7 @@
      "key": 78,
      "lokey": 77,
      "hikey": 79,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -5
     },
@@ -730,7 +1270,7 @@
      "key": 81,
      "lokey": 80,
      "hikey": 82,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -7
     },
@@ -739,7 +1279,7 @@
      "key": 84,
      "lokey": 83,
      "hikey": 85,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -8
     },
@@ -748,7 +1288,7 @@
      "key": 87,
      "lokey": 86,
      "hikey": 88,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -12
     },
@@ -757,7 +1297,7 @@
      "key": 90,
      "lokey": 89,
      "hikey": 91,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -13
     },
@@ -766,7 +1306,7 @@
      "key": 93,
      "lokey": 92,
      "hikey": 94,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -12
     },
@@ -775,7 +1315,7 @@
      "key": 96,
      "lokey": 95,
      "hikey": 97,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -17
     },
@@ -784,7 +1324,7 @@
      "key": 99,
      "lokey": 98,
      "hikey": 100,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -17
     },
@@ -793,7 +1333,7 @@
      "key": 102,
      "lokey": 101,
      "hikey": 103,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -27
     },
@@ -802,7 +1342,7 @@
      "key": 105,
      "lokey": 104,
      "hikey": 106,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -38
     },
@@ -811,278 +1351,818 @@
      "key": 108,
      "lokey": 107,
      "hikey": 108,
-     "layer": 2,
+     "layer": 4,
      "vel": 60.5,
      "tune": -38
     },
     {
-     "file": "grand/A0_v11.flac",
+     "file": "grand/A0_v10.flac",
      "key": 21,
      "lokey": 21,
      "hikey": 22,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": 10
     },
     {
-     "file": "grand/C1_v11.flac",
+     "file": "grand/C1_v10.flac",
      "key": 24,
      "lokey": 23,
      "hikey": 25,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": 13
     },
     {
-     "file": "grand/Ds1_v11.flac",
+     "file": "grand/Ds1_v10.flac",
      "key": 27,
      "lokey": 26,
      "hikey": 28,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": 11
     },
     {
-     "file": "grand/Fs1_v11.flac",
+     "file": "grand/Fs1_v10.flac",
      "key": 30,
      "lokey": 29,
      "hikey": 31,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -3
     },
     {
-     "file": "grand/A1_v11.flac",
+     "file": "grand/A1_v10.flac",
      "key": 33,
      "lokey": 32,
      "hikey": 34,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -9
     },
     {
-     "file": "grand/C2_v11.flac",
+     "file": "grand/C2_v10.flac",
      "key": 36,
      "lokey": 35,
      "hikey": 37,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -9
     },
     {
-     "file": "grand/Ds2_v11.flac",
+     "file": "grand/Ds2_v10.flac",
      "key": 39,
      "lokey": 38,
      "hikey": 40,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -11
     },
     {
-     "file": "grand/Fs2_v11.flac",
+     "file": "grand/Fs2_v10.flac",
      "key": 42,
      "lokey": 41,
      "hikey": 43,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -7
     },
     {
-     "file": "grand/A2_v11.flac",
+     "file": "grand/A2_v10.flac",
      "key": 45,
      "lokey": 44,
      "hikey": 46,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -4
     },
     {
-     "file": "grand/C3_v11.flac",
+     "file": "grand/C3_v10.flac",
      "key": 48,
      "lokey": 47,
      "hikey": 49,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": 0
     },
     {
-     "file": "grand/Ds3_v11.flac",
+     "file": "grand/Ds3_v10.flac",
      "key": 51,
      "lokey": 50,
      "hikey": 52,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -6
     },
     {
-     "file": "grand/Fs3_v11.flac",
+     "file": "grand/Fs3_v10.flac",
      "key": 54,
      "lokey": 53,
      "hikey": 55,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -3
     },
     {
-     "file": "grand/A3_v11.flac",
+     "file": "grand/A3_v10.flac",
      "key": 57,
      "lokey": 56,
      "hikey": 58,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -3
     },
     {
-     "file": "grand/C4_v11.flac",
+     "file": "grand/C4_v10.flac",
      "key": 60,
      "lokey": 59,
      "hikey": 61,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -6
     },
     {
-     "file": "grand/Ds4_v11.flac",
+     "file": "grand/Ds4_v10.flac",
      "key": 63,
      "lokey": 62,
      "hikey": 64,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -3
     },
     {
-     "file": "grand/Fs4_v11.flac",
+     "file": "grand/Fs4_v10.flac",
      "key": 66,
      "lokey": 65,
      "hikey": 67,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": 0
     },
     {
-     "file": "grand/A4_v11.flac",
+     "file": "grand/A4_v10.flac",
      "key": 69,
      "lokey": 68,
      "hikey": 70,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -4
     },
     {
-     "file": "grand/C5_v11.flac",
+     "file": "grand/C5_v10.flac",
      "key": 72,
      "lokey": 71,
      "hikey": 73,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -8
     },
     {
-     "file": "grand/Ds5_v11.flac",
+     "file": "grand/Ds5_v10.flac",
      "key": 75,
      "lokey": 74,
      "hikey": 76,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -8
     },
     {
-     "file": "grand/Fs5_v11.flac",
+     "file": "grand/Fs5_v10.flac",
      "key": 78,
      "lokey": 77,
      "hikey": 79,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -5
     },
     {
-     "file": "grand/A5_v11.flac",
+     "file": "grand/A5_v10.flac",
      "key": 81,
      "lokey": 80,
      "hikey": 82,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -7
     },
     {
-     "file": "grand/C6_v11.flac",
+     "file": "grand/C6_v10.flac",
      "key": 84,
      "lokey": 83,
      "hikey": 85,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -8
     },
     {
-     "file": "grand/Ds6_v11.flac",
+     "file": "grand/Ds6_v10.flac",
      "key": 87,
      "lokey": 86,
      "hikey": 88,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -12
     },
     {
-     "file": "grand/Fs6_v11.flac",
+     "file": "grand/Fs6_v10.flac",
      "key": 90,
      "lokey": 89,
      "hikey": 91,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -13
     },
     {
-     "file": "grand/A6_v11.flac",
+     "file": "grand/A6_v10.flac",
      "key": 93,
      "lokey": 92,
      "hikey": 94,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -12
     },
     {
-     "file": "grand/C7_v11.flac",
+     "file": "grand/C7_v10.flac",
      "key": 96,
      "lokey": 95,
      "hikey": 97,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -17
     },
     {
-     "file": "grand/Ds7_v11.flac",
+     "file": "grand/Ds7_v10.flac",
      "key": 99,
      "lokey": 98,
      "hikey": 100,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -17
     },
     {
-     "file": "grand/Fs7_v11.flac",
+     "file": "grand/Fs7_v10.flac",
      "key": 102,
      "lokey": 101,
      "hikey": 103,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -27
     },
     {
-     "file": "grand/A7_v11.flac",
+     "file": "grand/A7_v10.flac",
      "key": 105,
      "lokey": 104,
      "hikey": 106,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
      "tune": -38
     },
     {
-     "file": "grand/C8_v11.flac",
+     "file": "grand/C8_v10.flac",
      "key": 108,
      "lokey": 107,
      "hikey": 108,
-     "layer": 3,
-     "vel": 84.5,
+     "layer": 5,
+     "vel": 76.5,
+     "tune": -38
+    },
+    {
+     "file": "grand/A0_v12.flac",
+     "key": 21,
+     "lokey": 21,
+     "hikey": 22,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": 10
+    },
+    {
+     "file": "grand/C1_v12.flac",
+     "key": 24,
+     "lokey": 23,
+     "hikey": 25,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": 13
+    },
+    {
+     "file": "grand/Ds1_v12.flac",
+     "key": 27,
+     "lokey": 26,
+     "hikey": 28,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": 11
+    },
+    {
+     "file": "grand/Fs1_v12.flac",
+     "key": 30,
+     "lokey": 29,
+     "hikey": 31,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/A1_v12.flac",
+     "key": 33,
+     "lokey": 32,
+     "hikey": 34,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -9
+    },
+    {
+     "file": "grand/C2_v12.flac",
+     "key": 36,
+     "lokey": 35,
+     "hikey": 37,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -9
+    },
+    {
+     "file": "grand/Ds2_v12.flac",
+     "key": 39,
+     "lokey": 38,
+     "hikey": 40,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -11
+    },
+    {
+     "file": "grand/Fs2_v12.flac",
+     "key": 42,
+     "lokey": 41,
+     "hikey": 43,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -7
+    },
+    {
+     "file": "grand/A2_v12.flac",
+     "key": 45,
+     "lokey": 44,
+     "hikey": 46,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -4
+    },
+    {
+     "file": "grand/C3_v12.flac",
+     "key": 48,
+     "lokey": 47,
+     "hikey": 49,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": 0
+    },
+    {
+     "file": "grand/Ds3_v12.flac",
+     "key": 51,
+     "lokey": 50,
+     "hikey": 52,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -6
+    },
+    {
+     "file": "grand/Fs3_v12.flac",
+     "key": 54,
+     "lokey": 53,
+     "hikey": 55,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/A3_v12.flac",
+     "key": 57,
+     "lokey": 56,
+     "hikey": 58,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/C4_v12.flac",
+     "key": 60,
+     "lokey": 59,
+     "hikey": 61,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -6
+    },
+    {
+     "file": "grand/Ds4_v12.flac",
+     "key": 63,
+     "lokey": 62,
+     "hikey": 64,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/Fs4_v12.flac",
+     "key": 66,
+     "lokey": 65,
+     "hikey": 67,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": 0
+    },
+    {
+     "file": "grand/A4_v12.flac",
+     "key": 69,
+     "lokey": 68,
+     "hikey": 70,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -4
+    },
+    {
+     "file": "grand/C5_v12.flac",
+     "key": 72,
+     "lokey": 71,
+     "hikey": 73,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Ds5_v12.flac",
+     "key": 75,
+     "lokey": 74,
+     "hikey": 76,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Fs5_v12.flac",
+     "key": 78,
+     "lokey": 77,
+     "hikey": 79,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -5
+    },
+    {
+     "file": "grand/A5_v12.flac",
+     "key": 81,
+     "lokey": 80,
+     "hikey": 82,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -7
+    },
+    {
+     "file": "grand/C6_v12.flac",
+     "key": 84,
+     "lokey": 83,
+     "hikey": 85,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Ds6_v12.flac",
+     "key": 87,
+     "lokey": 86,
+     "hikey": 88,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -12
+    },
+    {
+     "file": "grand/Fs6_v12.flac",
+     "key": 90,
+     "lokey": 89,
+     "hikey": 91,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -13
+    },
+    {
+     "file": "grand/A6_v12.flac",
+     "key": 93,
+     "lokey": 92,
+     "hikey": 94,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -12
+    },
+    {
+     "file": "grand/C7_v12.flac",
+     "key": 96,
+     "lokey": 95,
+     "hikey": 97,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -17
+    },
+    {
+     "file": "grand/Ds7_v12.flac",
+     "key": 99,
+     "lokey": 98,
+     "hikey": 100,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -17
+    },
+    {
+     "file": "grand/Fs7_v12.flac",
+     "key": 102,
+     "lokey": 101,
+     "hikey": 103,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -27
+    },
+    {
+     "file": "grand/A7_v12.flac",
+     "key": 105,
+     "lokey": 104,
+     "hikey": 106,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -38
+    },
+    {
+     "file": "grand/C8_v12.flac",
+     "key": 108,
+     "lokey": 107,
+     "hikey": 108,
+     "layer": 6,
+     "vel": 92.5,
+     "tune": -38
+    },
+    {
+     "file": "grand/A0_v13.flac",
+     "key": 21,
+     "lokey": 21,
+     "hikey": 22,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": 10
+    },
+    {
+     "file": "grand/C1_v13.flac",
+     "key": 24,
+     "lokey": 23,
+     "hikey": 25,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": 13
+    },
+    {
+     "file": "grand/Ds1_v13.flac",
+     "key": 27,
+     "lokey": 26,
+     "hikey": 28,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": 11
+    },
+    {
+     "file": "grand/Fs1_v13.flac",
+     "key": 30,
+     "lokey": 29,
+     "hikey": 31,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/A1_v13.flac",
+     "key": 33,
+     "lokey": 32,
+     "hikey": 34,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -9
+    },
+    {
+     "file": "grand/C2_v13.flac",
+     "key": 36,
+     "lokey": 35,
+     "hikey": 37,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -9
+    },
+    {
+     "file": "grand/Ds2_v13.flac",
+     "key": 39,
+     "lokey": 38,
+     "hikey": 40,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -11
+    },
+    {
+     "file": "grand/Fs2_v13.flac",
+     "key": 42,
+     "lokey": 41,
+     "hikey": 43,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -7
+    },
+    {
+     "file": "grand/A2_v13.flac",
+     "key": 45,
+     "lokey": 44,
+     "hikey": 46,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -4
+    },
+    {
+     "file": "grand/C3_v13.flac",
+     "key": 48,
+     "lokey": 47,
+     "hikey": 49,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": 0
+    },
+    {
+     "file": "grand/Ds3_v13.flac",
+     "key": 51,
+     "lokey": 50,
+     "hikey": 52,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -6
+    },
+    {
+     "file": "grand/Fs3_v13.flac",
+     "key": 54,
+     "lokey": 53,
+     "hikey": 55,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/A3_v13.flac",
+     "key": 57,
+     "lokey": 56,
+     "hikey": 58,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/C4_v13.flac",
+     "key": 60,
+     "lokey": 59,
+     "hikey": 61,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -6
+    },
+    {
+     "file": "grand/Ds4_v13.flac",
+     "key": 63,
+     "lokey": 62,
+     "hikey": 64,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -3
+    },
+    {
+     "file": "grand/Fs4_v13.flac",
+     "key": 66,
+     "lokey": 65,
+     "hikey": 67,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": 0
+    },
+    {
+     "file": "grand/A4_v13.flac",
+     "key": 69,
+     "lokey": 68,
+     "hikey": 70,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -4
+    },
+    {
+     "file": "grand/C5_v13.flac",
+     "key": 72,
+     "lokey": 71,
+     "hikey": 73,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Ds5_v13.flac",
+     "key": 75,
+     "lokey": 74,
+     "hikey": 76,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Fs5_v13.flac",
+     "key": 78,
+     "lokey": 77,
+     "hikey": 79,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -5
+    },
+    {
+     "file": "grand/A5_v13.flac",
+     "key": 81,
+     "lokey": 80,
+     "hikey": 82,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -7
+    },
+    {
+     "file": "grand/C6_v13.flac",
+     "key": 84,
+     "lokey": 83,
+     "hikey": 85,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -8
+    },
+    {
+     "file": "grand/Ds6_v13.flac",
+     "key": 87,
+     "lokey": 86,
+     "hikey": 88,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -12
+    },
+    {
+     "file": "grand/Fs6_v13.flac",
+     "key": 90,
+     "lokey": 89,
+     "hikey": 91,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -13
+    },
+    {
+     "file": "grand/A6_v13.flac",
+     "key": 93,
+     "lokey": 92,
+     "hikey": 94,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -12
+    },
+    {
+     "file": "grand/C7_v13.flac",
+     "key": 96,
+     "lokey": 95,
+     "hikey": 97,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -17
+    },
+    {
+     "file": "grand/Ds7_v13.flac",
+     "key": 99,
+     "lokey": 98,
+     "hikey": 100,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -17
+    },
+    {
+     "file": "grand/Fs7_v13.flac",
+     "key": 102,
+     "lokey": 101,
+     "hikey": 103,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -27
+    },
+    {
+     "file": "grand/A7_v13.flac",
+     "key": 105,
+     "lokey": 104,
+     "hikey": 106,
+     "layer": 7,
+     "vel": 100.5,
+     "tune": -38
+    },
+    {
+     "file": "grand/C8_v13.flac",
+     "key": 108,
+     "lokey": 107,
+     "hikey": 108,
+     "layer": 7,
+     "vel": 100.5,
      "tune": -38
     },
     {
@@ -1090,7 +2170,7 @@
      "key": 21,
      "lokey": 21,
      "hikey": 22,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": 10
     },
@@ -1099,7 +2179,7 @@
      "key": 24,
      "lokey": 23,
      "hikey": 25,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": 13
     },
@@ -1108,7 +2188,7 @@
      "key": 27,
      "lokey": 26,
      "hikey": 28,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": 11
     },
@@ -1117,7 +2197,7 @@
      "key": 30,
      "lokey": 29,
      "hikey": 31,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -3
     },
@@ -1126,7 +2206,7 @@
      "key": 33,
      "lokey": 32,
      "hikey": 34,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -9
     },
@@ -1135,7 +2215,7 @@
      "key": 36,
      "lokey": 35,
      "hikey": 37,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -9
     },
@@ -1144,7 +2224,7 @@
      "key": 39,
      "lokey": 38,
      "hikey": 40,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -11
     },
@@ -1153,7 +2233,7 @@
      "key": 42,
      "lokey": 41,
      "hikey": 43,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -7
     },
@@ -1162,7 +2242,7 @@
      "key": 45,
      "lokey": 44,
      "hikey": 46,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -4
     },
@@ -1171,7 +2251,7 @@
      "key": 48,
      "lokey": 47,
      "hikey": 49,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": 0
     },
@@ -1180,7 +2260,7 @@
      "key": 51,
      "lokey": 50,
      "hikey": 52,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -6
     },
@@ -1189,7 +2269,7 @@
      "key": 54,
      "lokey": 53,
      "hikey": 55,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -3
     },
@@ -1198,7 +2278,7 @@
      "key": 57,
      "lokey": 56,
      "hikey": 58,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -3
     },
@@ -1207,7 +2287,7 @@
      "key": 60,
      "lokey": 59,
      "hikey": 61,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -6
     },
@@ -1216,7 +2296,7 @@
      "key": 63,
      "lokey": 62,
      "hikey": 64,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -3
     },
@@ -1225,7 +2305,7 @@
      "key": 66,
      "lokey": 65,
      "hikey": 67,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": 0
     },
@@ -1234,7 +2314,7 @@
      "key": 69,
      "lokey": 68,
      "hikey": 70,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -4
     },
@@ -1243,7 +2323,7 @@
      "key": 72,
      "lokey": 71,
      "hikey": 73,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -8
     },
@@ -1252,7 +2332,7 @@
      "key": 75,
      "lokey": 74,
      "hikey": 76,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -8
     },
@@ -1261,7 +2341,7 @@
      "key": 78,
      "lokey": 77,
      "hikey": 79,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -5
     },
@@ -1270,7 +2350,7 @@
      "key": 81,
      "lokey": 80,
      "hikey": 82,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -7
     },
@@ -1279,7 +2359,7 @@
      "key": 84,
      "lokey": 83,
      "hikey": 85,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -8
     },
@@ -1288,7 +2368,7 @@
      "key": 87,
      "lokey": 86,
      "hikey": 88,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -12
     },
@@ -1297,7 +2377,7 @@
      "key": 90,
      "lokey": 89,
      "hikey": 91,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -13
     },
@@ -1306,7 +2386,7 @@
      "key": 93,
      "lokey": 92,
      "hikey": 94,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -12
     },
@@ -1315,7 +2395,7 @@
      "key": 96,
      "lokey": 95,
      "hikey": 97,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -17
     },
@@ -1324,7 +2404,7 @@
      "key": 99,
      "lokey": 98,
      "hikey": 100,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -17
     },
@@ -1333,7 +2413,7 @@
      "key": 102,
      "lokey": 101,
      "hikey": 103,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -27
     },
@@ -1342,7 +2422,7 @@
      "key": 105,
      "lokey": 104,
      "hikey": 106,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -38
     },
@@ -1351,7 +2431,7 @@
      "key": 108,
      "lokey": 107,
      "hikey": 108,
-     "layer": 4,
+     "layer": 8,
      "vel": 108.5,
      "tune": -38
     },
@@ -1360,7 +2440,7 @@
      "key": 21,
      "lokey": 21,
      "hikey": 22,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": 10
     },
@@ -1369,7 +2449,7 @@
      "key": 24,
      "lokey": 23,
      "hikey": 25,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": 13
     },
@@ -1378,7 +2458,7 @@
      "key": 27,
      "lokey": 26,
      "hikey": 28,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": 11
     },
@@ -1387,7 +2467,7 @@
      "key": 30,
      "lokey": 29,
      "hikey": 31,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -3
     },
@@ -1396,7 +2476,7 @@
      "key": 33,
      "lokey": 32,
      "hikey": 34,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -9
     },
@@ -1405,7 +2485,7 @@
      "key": 36,
      "lokey": 35,
      "hikey": 37,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -9
     },
@@ -1414,7 +2494,7 @@
      "key": 39,
      "lokey": 38,
      "hikey": 40,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -11
     },
@@ -1423,7 +2503,7 @@
      "key": 42,
      "lokey": 41,
      "hikey": 43,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -7
     },
@@ -1432,7 +2512,7 @@
      "key": 45,
      "lokey": 44,
      "hikey": 46,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -4
     },
@@ -1441,7 +2521,7 @@
      "key": 48,
      "lokey": 47,
      "hikey": 49,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": 0
     },
@@ -1450,7 +2530,7 @@
      "key": 51,
      "lokey": 50,
      "hikey": 52,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -6
     },
@@ -1459,7 +2539,7 @@
      "key": 54,
      "lokey": 53,
      "hikey": 55,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -3
     },
@@ -1468,7 +2548,7 @@
      "key": 57,
      "lokey": 56,
      "hikey": 58,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -3
     },
@@ -1477,7 +2557,7 @@
      "key": 60,
      "lokey": 59,
      "hikey": 61,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -6
     },
@@ -1486,7 +2566,7 @@
      "key": 63,
      "lokey": 62,
      "hikey": 64,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -3
     },
@@ -1495,7 +2575,7 @@
      "key": 66,
      "lokey": 65,
      "hikey": 67,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": 0
     },
@@ -1504,7 +2584,7 @@
      "key": 69,
      "lokey": 68,
      "hikey": 70,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -4
     },
@@ -1513,7 +2593,7 @@
      "key": 72,
      "lokey": 71,
      "hikey": 73,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -8
     },
@@ -1522,7 +2602,7 @@
      "key": 75,
      "lokey": 74,
      "hikey": 76,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -8
     },
@@ -1531,7 +2611,7 @@
      "key": 78,
      "lokey": 77,
      "hikey": 79,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -5
     },
@@ -1540,7 +2620,7 @@
      "key": 81,
      "lokey": 80,
      "hikey": 82,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -7
     },
@@ -1549,7 +2629,7 @@
      "key": 84,
      "lokey": 83,
      "hikey": 85,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -8
     },
@@ -1558,7 +2638,7 @@
      "key": 87,
      "lokey": 86,
      "hikey": 88,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -12
     },
@@ -1567,7 +2647,7 @@
      "key": 90,
      "lokey": 89,
      "hikey": 91,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -13
     },
@@ -1576,7 +2656,7 @@
      "key": 93,
      "lokey": 92,
      "hikey": 94,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -12
     },
@@ -1585,7 +2665,7 @@
      "key": 96,
      "lokey": 95,
      "hikey": 97,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -17
     },
@@ -1594,7 +2674,7 @@
      "key": 99,
      "lokey": 98,
      "hikey": 100,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -17
     },
@@ -1603,7 +2683,7 @@
      "key": 102,
      "lokey": 101,
      "hikey": 103,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -27
     },
@@ -1612,7 +2692,7 @@
      "key": 105,
      "lokey": 104,
      "hikey": 106,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -38
     },
@@ -1621,7 +2701,7 @@
      "key": 108,
      "lokey": 107,
      "hikey": 108,
-     "layer": 5,
+     "layer": 9,
      "vel": 124.0,
      "tune": -38
     }
@@ -1998,7 +3078,331 @@
      "down": false
     }
    ],
-   "layers": 6
+   "resonances": [
+    {
+     "file": "grand/harmLA0.flac",
+     "key": 21,
+     "lokey": 21,
+     "hikey": 22,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLC1.flac",
+     "key": 24,
+     "lokey": 23,
+     "hikey": 25,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLDs1.flac",
+     "key": 27,
+     "lokey": 26,
+     "hikey": 28,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLFs1.flac",
+     "key": 30,
+     "lokey": 29,
+     "hikey": 31,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLA1.flac",
+     "key": 33,
+     "lokey": 32,
+     "hikey": 34,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLC2.flac",
+     "key": 36,
+     "lokey": 35,
+     "hikey": 37,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLDs2.flac",
+     "key": 39,
+     "lokey": 38,
+     "hikey": 40,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLFs2.flac",
+     "key": 42,
+     "lokey": 41,
+     "hikey": 43,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLA2.flac",
+     "key": 45,
+     "lokey": 44,
+     "hikey": 46,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLC3.flac",
+     "key": 48,
+     "lokey": 47,
+     "hikey": 49,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLDs3.flac",
+     "key": 51,
+     "lokey": 50,
+     "hikey": 52,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLFs3.flac",
+     "key": 54,
+     "lokey": 53,
+     "hikey": 55,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLA3.flac",
+     "key": 57,
+     "lokey": 56,
+     "hikey": 58,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLC4.flac",
+     "key": 60,
+     "lokey": 59,
+     "hikey": 61,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLDs4.flac",
+     "key": 63,
+     "lokey": 62,
+     "hikey": 64,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLFs4.flac",
+     "key": 66,
+     "lokey": 65,
+     "hikey": 67,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLA4.flac",
+     "key": 69,
+     "lokey": 68,
+     "hikey": 70,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLC5.flac",
+     "key": 72,
+     "lokey": 71,
+     "hikey": 73,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLDs5.flac",
+     "key": 75,
+     "lokey": 74,
+     "hikey": 76,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLFs5.flac",
+     "key": 78,
+     "lokey": 77,
+     "hikey": 79,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLA5.flac",
+     "key": 81,
+     "lokey": 80,
+     "hikey": 82,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLC6.flac",
+     "key": 84,
+     "lokey": 83,
+     "hikey": 85,
+     "loud": true
+    },
+    {
+     "file": "grand/harmLDs6.flac",
+     "key": 87,
+     "lokey": 86,
+     "hikey": 88,
+     "loud": true
+    },
+    {
+     "file": "grand/harmSA0.flac",
+     "key": 21,
+     "lokey": 21,
+     "hikey": 22,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSC1.flac",
+     "key": 24,
+     "lokey": 23,
+     "hikey": 25,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSDs1.flac",
+     "key": 27,
+     "lokey": 26,
+     "hikey": 28,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSFs1.flac",
+     "key": 30,
+     "lokey": 29,
+     "hikey": 31,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSA1.flac",
+     "key": 33,
+     "lokey": 32,
+     "hikey": 34,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSC2.flac",
+     "key": 36,
+     "lokey": 35,
+     "hikey": 37,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSDs2.flac",
+     "key": 39,
+     "lokey": 38,
+     "hikey": 40,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSFs2.flac",
+     "key": 42,
+     "lokey": 41,
+     "hikey": 43,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSA2.flac",
+     "key": 45,
+     "lokey": 44,
+     "hikey": 46,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSC3.flac",
+     "key": 48,
+     "lokey": 47,
+     "hikey": 49,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSDs3.flac",
+     "key": 51,
+     "lokey": 50,
+     "hikey": 52,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSFs3.flac",
+     "key": 54,
+     "lokey": 53,
+     "hikey": 55,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSA3.flac",
+     "key": 57,
+     "lokey": 56,
+     "hikey": 58,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSC4.flac",
+     "key": 60,
+     "lokey": 59,
+     "hikey": 61,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSDs4.flac",
+     "key": 63,
+     "lokey": 62,
+     "hikey": 64,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSFs4.flac",
+     "key": 66,
+     "lokey": 65,
+     "hikey": 67,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSA4.flac",
+     "key": 69,
+     "lokey": 68,
+     "hikey": 70,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSC5.flac",
+     "key": 72,
+     "lokey": 71,
+     "hikey": 73,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSDs5.flac",
+     "key": 75,
+     "lokey": 74,
+     "hikey": 76,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSFs5.flac",
+     "key": 78,
+     "lokey": 77,
+     "hikey": 79,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSA5.flac",
+     "key": 81,
+     "lokey": 80,
+     "hikey": 82,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSC6.flac",
+     "key": 84,
+     "lokey": 83,
+     "hikey": 85,
+     "loud": false
+    },
+    {
+     "file": "grand/harmSDs6.flac",
+     "key": 87,
+     "lokey": 86,
+     "hikey": 88,
+     "loud": false
+    }
+   ],
+   "layers": 10
   },
   "upright": {
    "name": "Upright",

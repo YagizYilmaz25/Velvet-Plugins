@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Piano – mode cards and the animated 88-key keyboard
+// Velvet Sedef (formerly Velvet Piano) – mode cards and the animated 88-key keyboard
 
 #include "PluginProcessor.h"
 #include "UI.h"
@@ -177,7 +177,7 @@ private:
     std::array<float, 4> glow {}, hoverAmt {};
     int hover = -1, tick = 0;
     const char* titles[4] = { "GRAND", "UPRIGHT", "SOFT", "LO-FI" };
-    const char* subs[4] = { "Concert grand, 6 layers", "Warm upright", "Felt piano, close & quiet", "Tape, vinyl & dust" };
+    const char* subs[4] = { "Concert grand, 10 layers", "Warm upright", "Felt piano, close & quiet", "Tape, vinyl & dust" };
 };
 
 //==============================================================================
@@ -256,11 +256,24 @@ public:
         else status = lib.error().isNotEmpty() ? lib.error() : "LOADING...";
         g.setColour ((lib.isReady (set) ? juce::Colours::white.withAlpha (0.45f) : col));
         g.drawText (status, info, juce::Justification::topLeft);
-        const bool ped = proc.getEngine().uiPedal.load();
-        auto pedR = info.removeFromRight (110.0f).withHeight (16.0f);
-        g.setColour (ped ? col : juce::Colours::white.withAlpha (0.18f));
-        g.fillEllipse (pedR.removeFromLeft (16.0f).reduced (4.0f));
-        g.drawText ("SUSTAIN", pedR.withTrimmedLeft (6.0f), juce::Justification::centredLeft);
+        // pedals: una corda, sostenuto, sustain (with the half-pedal amount as a bar)
+        auto& eng = proc.getEngine();
+        auto pedalLamp = [&] (const char* name, bool on, float amount)
+        {
+            auto pr = info.removeFromRight (104.0f).withHeight (16.0f);
+            info.removeFromRight (8.0f);
+            g.setColour (on ? col : juce::Colours::white.withAlpha (0.18f));
+            g.fillEllipse (pr.removeFromLeft (16.0f).reduced (4.0f));
+            g.drawText (name, pr.withTrimmedLeft (6.0f), juce::Justification::centredLeft);
+            if (amount > 0.01f && amount < 0.99f)
+            {
+                g.setColour (col.withAlpha (0.7f));
+                g.fillRect (pr.withTrimmedLeft (6.0f).withTop (pr.getBottom() + 1.0f).withHeight (2.0f).withWidth ((pr.getWidth() - 10.0f) * amount));
+            }
+        };
+        pedalLamp ("SUSTAIN", eng.uiPedal.load(), eng.uiPedalAmount.load());
+        pedalLamp ("SOSTENUTO", eng.uiSostenuto.load(), 0.0f);
+        pedalLamp ("UNA CORDA", eng.uiUnaCorda.load(), 0.0f);
     }
 
     void mouseDown (const juce::MouseEvent& e) override { press (e); }

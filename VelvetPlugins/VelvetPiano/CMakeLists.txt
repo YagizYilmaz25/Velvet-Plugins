@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetPiano VERSION 1.1.0)
+project(VelvetPiano VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -28,6 +28,7 @@ juce_add_plugin(VelvetPiano
     PLUGIN_CODE               Vpn1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Piano"
+    PLUGIN_NAME               "Velvet Sedef"
     BUNDLE_ID                 com.velvetaudio.velvetpiano
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."
