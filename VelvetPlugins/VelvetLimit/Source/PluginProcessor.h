@@ -35,10 +35,12 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray styleNames;
+    static const juce::StringArray styleNames, ditherNames, shapeNames;
     static juce::StringArray targetNames();
 
+    juce::UndoManager undo;
     juce::AudioProcessorValueTreeState apvts;
+    std::atomic<float> editorScale { 0.0f };
     float get (const char* id) const;
     vlim::Settings currentSettings() const;
 
@@ -48,6 +50,7 @@ public:
     {
         std::atomic<float> momentary { -100 }, shortTerm { -100 }, integrated { -100 }, range { 0 }, truePeak { -120 };
         std::atomic<float> inIntegrated { -100 }, inShortTerm { -100 };
+        std::atomic<float> shortTruePeak { -120 }, psr { 0 }, plr { 0 };
         std::atomic<double> seconds { 0 };
     } meters;
 

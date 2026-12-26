@@ -1,7 +1,9 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-const juce::StringArray VelvetLimitAudioProcessor::styleNames { "Transparent", "Balanced", "Punchy", "Aggressive" };
+const juce::StringArray VelvetLimitAudioProcessor::styleNames { "Transparent", "Balanced", "Punchy", "Aggressive", "Modern", "Safe" };
+const juce::StringArray VelvetLimitAudioProcessor::ditherNames { "Off", "24 bit", "20 bit", "18 bit", "16 bit" };
+const juce::StringArray VelvetLimitAudioProcessor::shapeNames { "None", "Basic", "Optimized" };
 
 juce::StringArray VelvetLimitAudioProcessor::targetNames()
 {
@@ -35,6 +37,15 @@ namespace
             { "YouTube Video",     { { "target", 4 }, { "style", 1 }, { "ceiling", -1.0f }, { "release", 120 } } },
             { "Podcast Voice",     { { "target", 9 }, { "style", 1 }, { "ceiling", -1.0f }, { "release", 80 } } },
             { "Safety Limiter",    { { "target", 0 }, { "style", 0 }, { "ceiling", -0.3f }, { "release", 200 } } },
+            // 2.0
+            { "Modern Master",           { { "target", 1 }, { "style", 4 }, { "ceiling", -1.0f }, { "release", 100 }, { "rellink", 60 }, { "dcfilter", 1 } } },
+            { "Streaming Safe",          { { "target", 1 }, { "style", 5 }, { "ceiling", -1.0f }, { "release", 180 }, { "dcfilter", 1 } } },
+            { "CD Master 16-bit",        { { "target", 0 }, { "style", 4 }, { "ceiling", -0.3f }, { "release", 120 }, { "rellink", 70 }, { "dcfilter", 1 }, { "dither", 4 }, { "shaping", 2 } } },
+            { "Hip-Hop Punch",           { { "target", 2 }, { "style", 4 }, { "ceiling", -1.0f }, { "release", 70 },  { "clip", 30 }, { "rellink", 50 } } },
+            { "EDM Max Loud",            { { "target", 8 }, { "style", 4 }, { "ceiling", -1.0f }, { "release", 45 },  { "clip", 55 }, { "rellink", 40 } } },
+            { "Acoustic Transparent",    { { "target", 3 }, { "style", 5 }, { "ceiling", -1.0f }, { "release", 350 }, { "rellink", 100 } } },
+            { "Metal Wall",              { { "target", 1 }, { "style", 4 }, { "ceiling", -1.0f }, { "release", 60 },  { "clip", 40 }, { "rellink", 80 } } },
+            { "Synthwave Gloss",         { { "target", 1 }, { "style", 4 }, { "ceiling", -1.0f }, { "release", 140 }, { "clip", 15 }, { "rellink", 60 } } },
         };
         return p;
     }
@@ -44,7 +55,7 @@ namespace
 class AnalyserThread : public juce::Thread
 {
 public:
-    explicit AnalyserThread (VelvetLimitAudioProcessor& p) : juce::Thread ("Velvet Limit AUTO"), proc (p) {}
+    explicit AnalyserThread (VelvetLimitAudioProcessor& p) : juce::Thread ("Velvet Zenith AUTO"), proc (p) {}
     void run() override { proc.runAnalysis(); }
 private:
     VelvetLimitAudioProcessor& proc;
@@ -55,7 +66,7 @@ VelvetLimitAudioProcessor::VelvetLimitAudioProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "PARAMETERS", createLayout())
+      apvts (*this, &undo, "PARAMETERS", createLayout())
 {
     for (auto* param : getParameters())
         if (auto* p = dynamic_cast<juce::RangedAudioParameter*> (param))
@@ -98,6 +109,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetLimitAudioProcessor::c
     params.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "match", 1 },     "Level Match", false));
     params.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "delta", 1 },     "Delta", false));
 
+    // 2.0 (appended: old projects keep their values, new ones get these defaults)
+    params.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "rellink", 2 }, "Release Link",
+                          Range (0.0f, 100.0f, 1.0f), 100.0f, juce::AudioParameterFloatAttributes().withLabel ("%")));
+    params.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "dcfilter", 2 }, "DC Filter", false));
+    params.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "dither", 2 }, "Dither", ditherNames, 0));
+    params.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "shaping", 2 }, "Noise Shaping", shapeNames, 2));
+
     return { params.begin(), params.end() };
 }
 
@@ -115,12 +133,17 @@ vlim::Settings VelvetLimitAudioProcessor::currentSettings() const
     s.ceilingDb   = get ("ceiling");
     s.releaseMs   = get ("release");
     s.autoRelease = get ("autorel") > 0.5f;
-    s.style       = juce::jlimit (0, 3, (int) get ("style"));
+    s.style       = juce::jlimit (0, vlim::kNumStyles - 1, (int) get ("style"));
     s.link        = get ("link") / 100.0f;
     s.clip        = get ("clip") / 100.0f;
     s.truePeak    = get ("truepeak") > 0.5f;
     s.levelMatch  = get ("match") > 0.5f;
     s.delta       = get ("delta") > 0.5f;
+    s.releaseLink = get ("rellink") / 100.0f;
+    s.dcFilter    = get ("dcfilter") > 0.5f;
+    static const int bits[5] = { 0, 24, 20, 18, 16 };
+    s.ditherBits  = bits[juce::jlimit (0, 4, (int) get ("dither"))];
+    s.noiseShape  = juce::jlimit (0, 2, (int) get ("shaping"));
     return s;
 }
 
@@ -154,6 +177,7 @@ void VelvetLimitAudioProcessor::applyPreset (int index)
 
     currentPreset.store (index);
     apvts.state.setProperty ("preset", index, nullptr);
+    undo.clearUndoHistory();
 }
 
 //==============================================================================
@@ -295,6 +319,9 @@ void VelvetLimitAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
     meters.seconds.store (ro.seconds);
     meters.inIntegrated.store (ri.integrated);
     meters.inShortTerm.store (ri.shortTerm);
+    meters.shortTruePeak.store (ro.shortTruePeakDb);
+    meters.psr.store (ro.shortTerm > -40.0f ? ro.shortTruePeakDb - ro.shortTerm : 0.0f);
+    meters.plr.store (ro.integrated > -70.0f ? ro.truePeakDb - ro.integrated : 0.0f);
 }
 
 //==============================================================================
@@ -395,6 +422,7 @@ void VelvetLimitAudioProcessor::runAnalysis()
     const auto& target = vlim::targets()[(size_t) targetIdx];
 
     auto s = currentSettings();
+    s.ditherBits = 0;   // the analysis measures loudness: no dither noise in it
     bool lowered = false;
     if (target.ceilingDb < s.ceilingDb - 0.01f)
     {
@@ -502,6 +530,8 @@ juce::AudioProcessorEditor* VelvetLimitAudioProcessor::createEditor()
 void VelvetLimitAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
+    state.setProperty ("stateVersion", 2, nullptr);
+    state.setProperty ("uiScale", (double) editorScale.load(), nullptr);
     std::unique_ptr<juce::XmlElement> xml (state.createXml());
     copyXmlToBinary (*xml, destData);
 }
@@ -511,8 +541,35 @@ void VelvetLimitAudioProcessor::setStateInformation (const void* data, int sizeI
     std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary (data, sizeInBytes));
     if (xml != nullptr && xml->hasTagName (apvts.state.getType()))
     {
-        apvts.replaceState (juce::ValueTree::fromXml (*xml));
+        auto tree = juce::ValueTree::fromXml (*xml);
+
+        // A 1.x project has no "rellink": the release stage was linked exactly like the transient stage.
+        bool hasRelLink = false;
+        float oldLink = 100.0f;
+        for (const auto& child : tree)
+        {
+            if (child.getProperty ("id").toString() == "rellink") hasRelLink = true;
+            if (child.getProperty ("id").toString() == "link") oldLink = (float) child.getProperty ("value", 100.0);
+        }
+
+        (void) apvts.copyState();   // flush pending parameter writes into the tree before replacing it
+        apvts.replaceState (tree);
+
+        // JUCE skips the host notification when a restored value equals the old one after snapping: set each one again
+        for (auto* param : getParameters())
+            if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (param))
+            {
+                const float v = rp->convertFrom0to1 (rp->getValue());
+                rp->setValueNotifyingHost (rp->convertTo0to1 (rp->getNormalisableRange().snapToLegalValue (v)));
+            }
+
+        if (! hasRelLink)
+            if (auto* p = apvts.getParameter ("rellink"))
+                p->setValueNotifyingHost (p->convertTo0to1 (oldLink));
+
         currentPreset.store ((int) apvts.state.getProperty ("preset", 0));
+        editorScale.store ((float) (double) apvts.state.getProperty ("uiScale", 0.0));
+        undo.clearUndoHistory();
     }
 }
 

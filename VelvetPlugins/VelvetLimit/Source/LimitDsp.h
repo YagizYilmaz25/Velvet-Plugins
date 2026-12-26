@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Limit DSP (plain C++17, no JUCE dependency).
+// Velvet Zenith (formerly Velvet Limit) DSP (plain C++17, no JUCE dependency).
 //
 //   input gain -> [optional soft clipper, 4x oversampled] -> true-peak look-ahead limiter -> output
 //
@@ -333,6 +333,8 @@ struct LoudnessReadings
 {
     float momentary = -100.0f, shortTerm = -100.0f, integrated = -100.0f, range = 0.0f;
     float truePeakDb = -120.0f, samplePeakDb = -120.0f, maxMomentary = -100.0f, maxShortTerm = -100.0f;
+    float shortTruePeakDb = -120.0f;    // true peak of the last 3 s (for PSR)
+    float maxPsr = 0.0f, minPsr = 99.0f;  // peak-to-short-term ratio over the song (PSR at the loudest moments)
     double seconds = 0.0;
 };
 
@@ -352,6 +354,8 @@ public:
     {
         for (int c = 0; c < 2; ++c) { shelf[c].reset(); hp[c].reset(); tp[c].reset(); }
         sub.fill (0.0);
+        subTpHist.fill (0.0f);
+        subTp = 0.0f;
         subCount = 0; subPos = 0; nSub = 0; acc = 0.0;
         integratedHist.reset(); rangeHist.reset();
         r = LoudnessReadings();
@@ -368,7 +372,9 @@ public:
             const double rr = hp[1].process (shelf[1].process (R[i]));
             acc += l * l + rr * rr;
             spMax = std::max (spMax, std::max (std::abs (L[i]), std::abs (R[i])));
-            tpMax = std::max (tpMax, std::max (tp[0].pushPeak (L[i]), tp[1].pushPeak (R[i])));
+            const float tpNow = std::max (tp[0].pushPeak (L[i]), tp[1].pushPeak (R[i]));
+            tpMax = std::max (tpMax, tpNow);
+            subTp = std::max (subTp, std::max (tpNow, std::max (std::abs (L[i]), std::abs (R[i]))));
 
             if (++subCount >= subLen)
                 finishSubBlock();
@@ -385,6 +391,8 @@ private:
     void finishSubBlock()
     {
         sub[(size_t) subPos] = acc / (double) subCount;
+        subTpHist[(size_t) subPos] = subTp;
+        subTp = 0.0f;
         subPos = (subPos + 1) % (int) sub.size();
         acc = 0.0; subCount = 0;
         ++nSub;
@@ -409,6 +417,16 @@ private:
             const double s = meanOfLast (30);
             r.shortTerm = (float) std::max (-100.0, lufsOf (s));
             r.maxShortTerm = std::max (r.maxShortTerm, r.shortTerm);
+            float stp = 0.0f;
+            for (float v : subTpHist) stp = std::max (stp, v);
+            r.shortTruePeakDb = gainToDb (stp);
+            if (r.shortTerm > -40.0f)
+            {
+                const float psr = r.shortTruePeakDb - r.shortTerm;
+                // PSR at the loudest moments: taken while the short-term level is within 3 LU of its maximum
+                if (r.shortTerm >= r.maxShortTerm - 3.0f) r.minPsr = std::min (r.minPsr, psr);
+                r.maxPsr = std::max (r.maxPsr, psr);
+            }
             rangeHist.add (s);
             r.range = (float) rangeHist.range();
         }
@@ -418,6 +436,8 @@ private:
     Biquad shelf[2], hp[2];
     MeterTruePeak tp[2];
     std::array<double, 30> sub {};
+    std::array<float, 30> subTpHist {};
+    float subTp = 0.0f;
     int subLen = 4410, subCount = 0, subPos = 0;
     uint64_t nSub = 0, samples = 0;
     double acc = 0.0;
@@ -463,13 +483,27 @@ struct Settings
     bool  truePeak    = true;
     bool  levelMatch  = false;
     bool  delta       = false;
+
+    // 2.0
+    float releaseLink = 1.0f;   // 0..1: link of the slow (release) stage; 'link' above is the transient link
+    bool  dcFilter    = false;  // 5 Hz high-pass before everything
+    int   ditherBits  = 0;      // 0 off, 24, 20, 18 or 16
+    int   noiseShape  = 0;      // 0 none, 1 basic (1st order), 2 optimized (3rd order, ear weighted)
 };
 
+// 0 Transparent, 1 Balanced, 2 Punchy, 3 Aggressive (1.x), 4 Modern, 5 Safe (2.0)
+constexpr int kNumStyles = 6;
 inline float lookaheadMsFor (int style)
 {
-    static const float ms[4] = { 5.0f, 3.0f, 1.5f, 0.7f };
-    return ms[std::clamp (style, 0, 3)];
+    static const float ms[kNumStyles] = { 5.0f, 3.0f, 1.5f, 0.7f, 2.5f, 5.0f };
+    return ms[std::clamp (style, 0, kNumStyles - 1)];
 }
+
+// Modern: always two release stages, quick on transients and slow on dense passages (loud without pumping).
+// Safe: long look-ahead, slower release, both stages: the least distortion, for acoustic and classical music.
+inline bool styleForcesDualRelease (int style) { return style >= 4; }
+inline float styleFastScale (int style) { return style == 4 ? 0.25f : (style == 5 ? 0.6f : 0.4f); }
+inline float styleSlowScale (int style) { return style == 4 ? 3.0f : (style == 5 ? 6.0f : 4.0f); }
 
 //==============================================================================
 class Limiter
@@ -524,8 +558,10 @@ public:
         grMin = 1.0f;
     }
 
-    void setParams (float ceilingDb, float releaseMs, bool autoRel, int style, float linkAmount, bool tpOn)
+    void setParams (float ceilingDb, float releaseMs, bool autoRel, int style, float linkAmount, bool tpOn, float releaseLink = -1.0f)
     {
+        relLink = releaseLink < 0.0f ? std::clamp (linkAmount, 0.0f, 1.0f) : std::clamp (releaseLink, 0.0f, 1.0f);
+        autoRel = autoRel || styleForcesDualRelease (style);
         ceiling = dbToGain (ceilingDb) * (tpOn ? dbToGain (-0.05f) : 1.0f);
         // A lower ceiling applies to peaks detected from now on; the audio already on its way was
         // limited to the old one, so the safety clamp follows only once that audio is out
@@ -540,9 +576,9 @@ public:
         auto coef = [this] (float sec) { return 1.0f - (float) std::exp (-1.0 / (std::max (1e-4f, sec) * sr)); };
         if (autoRel)
         {
-            cFastRel = coef (rel * 0.4f);
+            cFastRel = coef (rel * styleFastScale (style));
             cSlowAtt = coef (rel * 1.2f);
-            cSlowRel = coef (rel * 4.0f);
+            cSlowRel = coef (rel * styleSlowScale (style));
         }
         else
         {
@@ -591,14 +627,16 @@ public:
             float g[2];
             for (int c = 0; c < 2; ++c)
             {
+                // transient stage linked by 'link', slow (release) stage by 'relLink'
                 const float target = link * linked + (1.0f - link) * need[c];
+                const float targetSlow = relLink * linked + (1.0f - relLink) * need[c];
                 auto& s = ch[c];
                 // release followers (never above the target)
                 s.fast = target < s.fast ? target : s.fast + (target - s.fast) * cFastRel;
                 float r = s.fast;
                 if (autoRelease)
                 {
-                    s.slow += (target - s.slow) * (target < s.slow ? cSlowAtt : cSlowRel);
+                    s.slow += (targetSlow - s.slow) * (targetSlow < s.slow ? cSlowAtt : cSlowRel);
                     r = std::min (r, s.slow);
                 }
                 g[c] = slidingMinAverage (s, r);
@@ -703,7 +741,7 @@ private:
     double sr = 44100.0;
     int nMax = 220, N = 132, n = -1;
     int64_t t = 0;
-    float ceiling = 0.89f, hardCeiling = 0.89f, pendingHard = 0.89f, link = 1.0f;
+    float ceiling = 0.89f, hardCeiling = 0.89f, pendingHard = 0.89f, link = 1.0f, relLink = 1.0f;
     int hardDropIn = 0;
     bool truePeak = true, autoRelease = true;
     float cFastRel = 0.001f, cSlowAtt = 0.001f, cSlowRel = 0.001f;
@@ -793,6 +831,49 @@ private:
 };
 
 //==============================================================================
+// Word-length reduction for the final export: TPDF dither (+-1 LSB) with optional noise shaping by error
+// feedback. Basic = 1st order (noise rises 6 dB/oct). Optimized = 3rd-order ear-weighted curve (Wannamaker),
+// designed for 44.1 / 48 kHz; at higher rates the basic curve is used.
+struct Dither
+{
+    void prepare (double sampleRate) { sr = sampleRate; reset(); }
+    void reset() { for (auto& c : e) c = { 0.0f, 0.0f, 0.0f }; }
+
+    void process (float* L, float* R, int n, int bits, int shape)
+    {
+        if (bits <= 0) return;
+        const float q = std::ldexp (1.0f, -(bits - 1));    // one LSB at full scale 1.0
+        const bool opt = shape == 2 && sr < 50000.0;
+        const int sh = opt ? 2 : std::min (shape, 1);
+        float* ch[2] = { L, R };
+        for (int c = 0; c < 2; ++c)
+            for (int i = 0; i < n; ++i)
+            {
+                auto& h = e[(size_t) c];
+                float x = ch[c][i];
+                if (sh == 1)      x -= h[0];
+                else if (sh == 2) x -= 1.623f * h[0] - 0.982f * h[1] + 0.109f * h[2];
+                const float d = (rand01() - rand01()) * q;              // triangular, +-1 LSB
+                float y = std::round ((x + d) / q) * q;
+                y = std::clamp (y, -1.0f, 1.0f - q);
+                h[2] = h[1]; h[1] = h[0];
+                h[0] = std::clamp (y - x, -4.0f * q, 4.0f * q);        // total error (shaped next time)
+                ch[c][i] = y;
+            }
+    }
+
+private:
+    inline float rand01()
+    {
+        state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+        return (float) (state >> 8) * (1.0f / 16777216.0f);
+    }
+    double sr = 44100.0;
+    uint32_t state = 0x9e3779b9u;
+    std::array<std::array<float, 3>, 2> e {};
+};
+
+//==============================================================================
 // The whole chain. Not thread safe: call from one thread.
 class Engine
 {
@@ -813,6 +894,8 @@ public:
         gainSmooth = 1.0f - (float) std::exp (-1.0 / (0.02 * sr));
         matchSmooth = 1.0f - (float) std::exp (-1.0 / (0.4 * sr));
         firstParams = true;
+        dither.prepare (sr);
+        dcR = (float) std::exp (-2.0 * kPi * 5.0 / sr);
         setSettings (settings);
         reset();
     }
@@ -824,6 +907,8 @@ public:
         for (auto& d : deltaDelay) d.reset();
         gain = targetGain;
         matchGain = targetMatch;
+        dither.reset();
+        for (auto& d : dc) d = { 0.0f, 0.0f };
     }
 
     int latency() const { return ClipStage::kLatency + limiter.latency(); }
@@ -834,13 +919,28 @@ public:
         targetGain = dbToGain (std::clamp (s.gainDb, -24.0f, 36.0f));
         updateMatchTarget();
         clip.setParams (s.clip, s.ceilingDb);
-        limiter.setParams (s.ceilingDb, s.releaseMs, s.autoRelease, s.style, s.link, s.truePeak);
+        limiter.setParams (s.ceilingDb, s.releaseMs, s.autoRelease, s.style, s.link, s.truePeak, s.releaseLink);
         if (firstParams) { gain = targetGain; matchGain = targetMatch; firstParams = false; }
     }
 
     // In-place stereo. Meters: input before the gain, output after the limiter (before level match).
     void process (float* L, float* R, int n, bool meterInput = true)
     {
+        if (settings.dcFilter)
+            for (int i = 0; i < n; ++i)
+            {
+                // one-pole DC blocker per channel
+                float* ch[2] = { L, R };
+                for (int c = 0; c < 2; ++c)
+                {
+                    auto& d = dc[(size_t) c];
+                    const float x = ch[c][i];
+                    const float y = x - d[0] + dcR * d[1];
+                    d[0] = x; d[1] = y;
+                    ch[c][i] = y;
+                }
+            }
+
         if (meterInput) inMeter.process (L, R, n);
 
         const bool wantDelta = settings.delta;
@@ -883,6 +983,10 @@ public:
                 R[i] *= matchGain;
             }
         }
+
+        // dither last (not while listening to DELTA or LEVEL MATCH: those are for judging, not exporting)
+        if (settings.ditherBits > 0 && ! wantDelta && ! settings.levelMatch)
+            dither.process (L, R, n, settings.ditherBits, settings.noiseShape);
     }
 
     // LEVEL MATCH: plays the result at the loudness of the input (short-term LUFS of both),
@@ -908,6 +1012,9 @@ private:
     Limiter limiter;
     DelayLine deltaDelay[2];
     std::vector<float> pre;
+    Dither dither;
+    std::array<std::array<float, 2>, 2> dc {};
+    float dcR = 0.9993f;
     float gain = 1.0f, targetGain = 1.0f, matchGain = 1.0f, targetMatch = 1.0f, gainSmooth = 0.001f, matchSmooth = 0.0001f;
     bool firstParams = true;
 };
