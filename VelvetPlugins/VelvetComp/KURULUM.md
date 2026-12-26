@@ -1,44 +1,35 @@
-# Velvet Comp – Kompresör (davul ve mix bus)
+# Velvet Clasp (eski adı: Velvet Comp) – Kompresör
 
-Davul grubunu ve mix bus'ı toparlayan kompresör. Dört karakteri var: klasik VCA bus kompresörü (SSL bus tarzı),
-hızlı FET kompresör (1176 tarzı, "All Buttons" modu dahil), yumuşak opto (LA-2A tarzı) ve renksiz Clean.
-Gecikme yok (latency 0), canlı kayıtta da kullanılabilir.
+Davul, vokal, bas, mix bus ve master için kompresör. Altı karakter, look-ahead, M/S, harici sidechain, sidechain EQ ve oversampling.
+FL Studio'da **Velvet Clasp** adıyla görünür; dosya adı (`Velvet Comp.vst3`) aynı kaldığı için eski projeler aynı sesle açılır.
 
 ## Kurulum
-Velvet Hub → **Velvet Comp** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**,
-sonra davul grubunun ya da master'ın mixer insert'ine ekle.
+Velvet Hub → **Velvet Clasp** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**, sonra mixer insert'ine ekle.
 
-## Karakterler
-- **BUS**: VCA bus kompresörü. Davul grubu ve mix bus için "yapıştırıcı". Hafif konsol rengi (tek harmonikler).
-- **FET**: çok hızlı atak (0.02 ms'ye kadar), agresif ve öne çıkan ton. Sıkıştırma derinleştikçe release yavaşlar.
-  Renk 2. harmonik ağırlıklıdır ve sıkıştırma arttıkça artar. **ALL BUTTONS**: oran sabit ~20:1, eşiğin üstünde
-  eğri geri iner (aşırı sıkıştırma), daha çok kirlilik: davul "smash" sesi.
-- **OPTO**: RMS dedektör, atak en az 10 ms, uzun sıkıştırmadan sonra daha yavaş bırakır (opto hücresinin hafızası).
-  Vokal, bas, akustik gitar için yumuşak seviyeleme.
-- **CLEAN**: renksiz, şeffaf RMS kompresör.
+## Karakterler (CHARACTER)
+- **Bus**: VCA bus kompresörü; davul grubu ve mix bus için yapıştırıcı.
+- **FET**: çok hızlı, agresif, öne çıkaran. **ALL BUTTONS**: aşırı sıkıştırma ve kirlilik (davul smash).
+- **Opto**: yumuşak, müzikal; iki aşamalı bırakma (hızlı kısım + uzun sıkıştırmadan sonra yavaş kuyruk). Vokal ve bas.
+- **Clean**: renksiz, şeffaf.
+- **Vari-Mu**: tüplü mastering kompresörü gibi; ses yükseldikçe oran kendiliğinden artar, çok yumuşak dizin, sıcak renk.
+- **Master**: şeffaf mastering kompresörü; kısa tepelerde hızlı, yoğun bölümlerde yavaş bırakır.
 
 ## Kontroller
-- **THRESHOLD / RATIO / KNEE**: eşik, oran ve dizin yumuşaklığı. Ekrandaki eğri anlık ayarı gösterir, nokta gelen sesin yeri.
-- **ATTACK / RELEASE**: milisaniye. **AUTO RELEASE**: kısa vuruşlarda hızlı, uzun sıkıştırmada yavaş bırakır (bus için ideal).
-- **SC HPF**: dedektöre giden sesin bas kısmını keser. Kick ve 808 kompresörü pompalatmasın diye 60–120 Hz iyi bir başlangıç.
-- **COLOR**: karaktere göre harmonik doygunluk (Clean'de yok).
-- **MAKEUP / AUTO GAIN**: sıkıştırmayla düşen seviyeyi geri verir. Auto Gain eşik ve orana göre kendisi ekler.
-- **MIX**: paralel sıkıştırma (New York usulü). %100 = sadece sıkıştırılmış ses.
-- **ST LINK**: sol ve sağ kanalın birlikte sıkışması. %100 stereo görüntüyü korur.
-- **OUTPUT**: çıkış seviyesi.
+- **THRESHOLD / RATIO / KNEE**: eşik, oran, dizin yumuşaklığı.
+- **ATTACK / RELEASE / HOLD**: hız. HOLD, bırakmadan önce kısmayı bir süre tutar (pompalamayı azaltır).
+- **RANGE**: en fazla ne kadar kısılabileceği (60 = sınırsız). Sadece birkaç dB'lik kontrol için düşür.
+- **LOOK-AHEAD**: 0-10 ms ileri bakış; vuruşun ilk anını da yakalar (gecikme ekler, FL otomatik telafi eder).
+- **SC HPF / SC LPF / SC EQ FREQ / SC EQ GAIN**: kompresörü tetikleyen sesi filtreler. Kick'in pompalatmasını önlemek için SC HPF 80-120 Hz; de-esser için SC EQ 6-8 kHz'e +12…+18 dB.
+- **SC LISTEN**: tetikleyen sesi dinletir. **EXT SIDECHAIN**: başka bir kanal (ör. kick) tetikler.
+- **OVERSAMPLING**: Off / 2x / 4x. COLOR ve hızlı atakta dijital kirliliği temizler.
+- **CHANNELS**: Stereo, Mid (sadece orta), Side (sadece kenarlar), Mid/Side (ikisi ayrı).
+- **ST LINK, COLOR, MAKEUP, AUTO GAIN, MIX, OUTPUT**: kanal bağlantısı, harmonik renk, kazanç telafisi, paralel karışım, çıkış.
 
-Ekranda giriş seviyesi (gri), çıkış (çizgi) ve gain reduction (üstten inen alan) kayarak görünür; sağda IN / GR / OUT metreleri.
-
-## Hazır ayarlar
-- **Davul**: Drum Bus Glue, Drum Bus Punch, Drum Smash (All), NY Parallel Drums, Kick Punch, Snare Snap, Room Crush,
-  Trap Drum Bus, Hi-Hat Tame
-- **Mix bus**: Mix Bus Glue 2:1, Mix Bus Gentle 1.5:1, Master Glue 4:1, Bus Transparent
-- **Vokal ve enstrüman**: Vocal FET Forward, Vocal Opto Smooth, Rap Vocal Aggressive, Bass Even, 808 Control,
-  Acoustic Guitar, Piano Smooth
-
-Hazır ayarların MAKEUP değerleri, tipik seviyedeki malzemede çıkış girişle aynı yükseklikte olacak şekilde ölçüldü.
-Kendi kaydında THRESHOLD'u, GR metresi davulda 3–6 dB, mix bus'ta 1–3 dB gösterecek kadar ayarla.
+## Hazır ayarlar (35)
+Davul, Mix bus, Vokal ve enstrüman, Mastering grupları. Örnekler: Drum Bus Glue, Parallel Drum Crush, Tube Drum Bus,
+Kick Sidechain Duck (Ext), Vocal Tube Leveler, De-Esser (S Sounds), Podcast Voice, 808 Sustain Hold, Tube Master Glue,
+Transparent Master 1.5:1, Mid Glue Wide Sides, Side Tamer. Seviyeler, tipik malzemede giriş ile çıkış ±2 dB olacak şekilde ölçüldü.
 
 ## Notlar
-- Yavaş ataklı ayarlarda (Punch, Snare Snap) vuruşun ilk anı bilerek geçer, tepe seviyesi biraz yükselebilir.
-  Master'da tepe kontrolü için arkasına limiter koy.
+- Look-ahead ve oversampling kapalıyken gecikme 0.
+- Kick Sidechain Duck (Ext) için kick kanalını FL'de bu kanala sidechain olarak yönlendir; sinyal gelmezse ekranda NO SIGNAL yazar.

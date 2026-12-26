@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Limit – custom look & animated components (shared Velvet design)
+// Velvet Zenith (formerly Velvet Limit) – custom look & animated components (shared Velvet design)
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../../Shared/VelvetDesign.h"
@@ -53,7 +53,7 @@ class AnimatedKnob : public velvet::design::Knob {};
 
 
 //==============================================================================
-class SegmentedControl : public velvet::design::Segmented
+class SegmentedControl : public velvet::design::Segmented, public juce::SettableTooltipClient
 {
 public:
     SegmentedControl (juce::RangedAudioParameter& param, const juce::StringArray& itemNames, VelvetLookAndFeel& l)
@@ -147,7 +147,7 @@ private:
 
 //==============================================================================
 // Pill switch bound to a bool parameter.
-class ToggleChip : public juce::Component, private juce::Timer
+class ToggleChip : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     ToggleChip (juce::RangedAudioParameter& param, const juce::String& text, VelvetLookAndFeel& l)
@@ -432,7 +432,7 @@ public:
         g.drawText ("INTEGRATED", caption, juce::Justification::centredLeft);
 
         // grid
-        auto grid = r.removeFromTop (74.0f);
+        auto grid = r.removeFromTop (111.0f);
         auto cell = [&] (juce::Rectangle<float> cr, const juce::String& cap, const juce::String& val, juce::Colour vc)
         {
             g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
@@ -445,12 +445,21 @@ public:
         auto fmt = [] (float v, const char* unit) { return v > -69.0f ? juce::String (v, 1) + " " + unit : juce::String ("--"); };
         const float tp = proc.meters.truePeak.load();
         const auto white = juce::Colours::white.withAlpha (0.85f);
-        auto row1 = grid.removeFromTop (37.0f), row2 = grid;
+        auto row1 = grid.removeFromTop (37.0f), row2 = grid.removeFromTop (37.0f), row3 = grid;
         cell (row1.removeFromLeft (row1.getWidth() * 0.5f), "SHORT-TERM", fmt (proc.meters.shortTerm.load(), "LUFS"), white);
         cell (row1, "MOMENTARY", fmt (proc.meters.momentary.load(), "LUFS"), white);
         cell (row2.removeFromLeft (row2.getWidth() * 0.5f), "RANGE", proc.meters.seconds.load() > 3.0 ? juce::String (proc.meters.range.load(), 1) + " LU" : juce::String ("--"), white);
         cell (row2, "TRUE PEAK", tp > -100.0f ? juce::String (tp, 1) + " dBTP" : juce::String ("--"),
               tp > proc.get ("ceiling") + 0.05f ? lnf.accent : white);
+        {
+            // PSR: short-term peak vs short-term loudness (under ~8 dB sounds squashed, 8-12 punchy, over 12 open)
+            const float psr = proc.meters.psr.load(), plr = proc.meters.plr.load();
+            const bool haveS = proc.meters.shortTerm.load() > -40.0f, haveI = proc.meters.integrated.load() > -69.0f;
+            auto dynColour = [&] (float v) { return v < 6.0f ? lnf.accent : (v < 8.0f ? accentGold : white); };
+            cell (row3.removeFromLeft (row3.getWidth() * 0.5f), "PSR (PUNCH)", haveS ? juce::String (psr, 1) + " dB" : juce::String ("--"),
+                  haveS ? dynColour (psr) : white);
+            cell (row3, "PLR (DYNAMICS)", haveI ? juce::String (plr, 1) + " dB" : juce::String ("--"), haveI ? dynColour (plr) : white);
+        }
 
         r.removeFromTop (8.0f);
 

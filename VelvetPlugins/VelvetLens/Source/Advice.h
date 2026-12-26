@@ -106,17 +106,25 @@ inline Report makeReport (const Measurements& M, int genre, int mode /*0 auto, 1
             add (Cat::Loudness, I > G.masterHi + 3.0 ? 2 : 1, "Master çok yüksek",
                  "Şarkı " + fmt1 (I) + " LUFS; " + std::string (G.name) + " için genelde " + fmt1 (G.masterLo) + " ile " + fmt1 (G.masterHi) + " LUFS arası yeterli. "
                  "Spotify ve YouTube zaten -14 LUFS civarına kısıyor: şarkın orada " + fmt1 (I + 14.0) + " dB kısılacak ve fazladan ezdiğin dinamik geri gelmeyecek.",
-                 "Limiter/maximizer'da gain'i " + fmt1 (I - mid) + " dB azalt (Fruity Limiter'da GAIN, Maximus'ta master THRES/GAIN). Ceiling -1 dB kalsın.");
+                 "Limiter/maximizer'da gain'i " + fmt1 (I - mid) + " dB azalt (Velvet Zenith'te GAIN, Fruity Limiter'da GAIN, Maximus'ta master THRES/GAIN). Ceiling -1 dB kalsın.");
         else if (I < G.masterLo - 2.0)
             add (Cat::Loudness, 1, "Master sessiz kalıyor",
                  "Şarkı " + fmt1 (I) + " LUFS; " + std::string (G.name) + " için " + fmt1 (G.masterLo) + " ile " + fmt1 (G.masterHi) + " LUFS arası bekleniyor. Diğer şarkıların yanında cılız duyulabilir.",
-                 "Master'ın sonuna bir limiter koy (Fruity Limiter ya da Maximus), ceiling -1 dB, gain'i yaklaşık " + fmt1 (mid - I) + " dB artır; ezme sesi gelirse önce bir kompresörle 2-3 dB toparla.");
+                 "Master'ın sonuna bir limiter koy (Velvet Zenith, Fruity Limiter ya da Maximus), ceiling -1 dB, gain'i yaklaşık " + fmt1 (mid - I) + " dB artır; ezme sesi gelirse önce bir kompresörle 2-3 dB toparla.");
         else
             add (Cat::Loudness, 0, "Ses yüksekliği hedefte", "Şarkı " + fmt1 (I) + " LUFS: " + std::string (G.name) + " için uygun. Spotify'da " + (I > -14 ? fmt1 (I + 14.0) + " dB kısılacak." : fmt1 (-14.0 - I) + " dB'e kadar yükseltilebilir."), "");
         if (M.truePeakDb > -1.0)
             add (Cat::Loudness, M.truePeakDb > -0.1 ? 2 : 1, "Tepeler çok yüksek (true peak)",
                  "True peak " + fmt1 (M.truePeakDb) + " dBTP. MP3/AAC'ye çevrilince (Spotify, YouTube, Instagram) tepeler taşıp çıtırdayabilir.",
-                 "Limiter'ın ceiling'ini -1.0 dBTP yap ve varsa \"true peak\" modunu aç.");
+                 "Limiter'ın ceiling'ini -1.0 dBTP yap ve varsa \"true peak\" modunu aç (Velvet Zenith'te TRUE PEAK).");
+        else if (I > -14.0 && M.truePeakDb > -2.0)
+            add (Cat::Loudness, 1, "Yüksek master için tepe payı az",
+                 "Şarkı -14 LUFS'tan yüksek ve true peak " + fmt1 (M.truePeakDb) + " dBTP. Spotify, -14'ten yüksek masterlar için -2 dBTP öneriyor: yüksek masterlar AAC/Ogg'a çevrilirken daha çok taşar.",
+                 "Limiter ceiling'ini -2.0 dBTP yap; ses yüksekliğindeki kayıp 1 dB, Spotify zaten kısacak.");
+        if (M.maxShortTerm > -6.0)
+            add (Cat::Loudness, 1, "En yoğun yer aşırı yüksek",
+                 "En yüksek 3 saniyelik bölüm " + fmt1 (M.maxShortTerm) + " LUFS. -6 LUFS'un üstü neredeyse her zaman ezilmiş, yorucu bir ses demek.",
+                 "Limiter gain'ini o bölüm -8 LUFS civarına inene kadar azalt; yüksek hissi daha çok düzenlemeden ve dengeli bir mix'ten gelir.", 0, -1);
     }
     if (M.clippedRuns > 0)
     {
@@ -138,6 +146,12 @@ inline Report makeReport (const Measurements& M, int genre, int mode /*0 auto, 1
                  "Master'a hafif bir kompresör (oran 2:1, 2-3 dB kazanç düşüşü, attack 30 ms, release 100-200 ms) ve ardından limiter.");
         else
             add (Cat::Dynamics, 0, "Dinamik dengeli", "PLR " + fmt1 (M.plr) + " dB: vuruşlar nefes alıyor, aşırı ezilmemiş.", "");
+
+        // PSR: punch of the loudest passages (PLR above is the average over the whole song)
+        if (M.psrLoudest > 0.1 && M.psrLoudest < 8.0 && M.plr >= G.plrMin - 0.5)
+            add (Cat::Dynamics, M.psrLoudest < 6.0 ? 2 : 1, "Nakarat/drop'ta vuruş kayboluyor",
+                 "En yoğun bölümlerde tepe ile kısa süreli ses farkı (PSR) " + fmt1 (M.psrLoudest) + " dB. Şarkının geneli dengeli ama en yüksek yerlerde limiter vuruşları ezmiş; 8 dB'in altı düz duyulur.",
+                 "Limiter'ı o bölümlerde daha az çalıştır: gain'i 1-2 dB azalt ya da limiter'dan önce bir clipper (Velvet Zenith'te CLIP) ile tepeleri yumuşat. Velvet Zenith'in PSR göstergesi 8 dB'in üstünde kalsın.");
     }
     if (M.lra > 0.1 && M.lra < 3.0 && M.duration > 60)
         add (Cat::Dynamics, 1, "Şarkı baştan sona aynı yükseklikte", "Ses yüksekliği aralığı (LRA) " + fmt1 (M.lra) + " LU. Bölümler arasında yükselip alçalma neredeyse yok, şarkı tek düze gelebilir.",
@@ -185,15 +199,15 @@ inline Report makeReport (const Measurements& M, int genre, int mode /*0 auto, 1
         {
             switch (o)
             {
-                case 0: t = "Sub bas fazla"; f = "Velvet EQ'da 30-35 Hz altına low-cut (24 dB/oct) ya da 40 Hz'e " + fmt1 (amt) + " dB'lik low-shelf kısma. Sub'u en çok kick ve 808 üretir: onların kanalında da kontrol et."; break;
-                case 1: t = "Bas fazla, boğuk"; f = "Velvet EQ'da 60-80 Hz'e " + fmt1 (amt) + " dB kısma (Q 1). Kick ile bas çakışıyorsa basa kick'ten sidechain (Velvet Sidechain) uygula."; break;
-                case 2: t = "Üst bas kalabalık"; f = "Velvet EQ'da 120-160 Hz'e " + fmt1 (amt) + " dB kısma; gitar, piyano ve pad gibi bas olmayan kanallara 100-150 Hz low-cut."; break;
-                case 3: t = "Çamur: alt orta şişkin"; f = "Velvet EQ'da 250-350 Hz'e " + fmt1 (amt) + " dB kısma (Q 1-1.5). En çok gitarlar, piyano ve vokal burayı doldurur: önce tek tek kanallarda dene."; break;
-                case 4: t = "Alt orta fazla, kutu gibi"; f = "Velvet EQ'da 450-600 Hz'e " + fmt1 (amt) + " dB kısma (Q 1.2). Kutu sesi çoğu zaman trampette ve vokalde."; break;
-                case 6: t = "Üst orta öne çıkıyor"; f = "Velvet EQ'da 1.8-2.5 kHz'e " + fmt1 (amt) + " dB kısma; yüksek seste kulak yorar."; break;
-                case 7: t = "Sert ve yorucu (2.8-5.6 kHz)"; f = "Velvet EQ'da 3-4 kHz'e " + fmt1 (amt) + " dB geniş kısma (Q 0.8). Kaynağı genelde distortion'lı gitar, zil ya da vokal; dinamik EQ (ücretsiz TDR Nova) sadece sert anlarda kısar."; break;
-                case 8: t = "Fazla parlak / cızırtılı"; f = "Velvet EQ'da 7-9 kHz'e " + fmt1 (amt) + " dB kısma ya da 8 kHz high-shelf; s sesleri sertse de-esser."; break;
-                default: t = "Tizler (hava) fazla"; f = "Velvet EQ'da 12 kHz üstüne " + fmt1 (amt) + " dB high-shelf kısma."; break;
+                case 0: t = "Sub bas fazla"; f = "Velvet Contour'da 30-35 Hz altına low-cut (24 dB/oct) ya da 40 Hz'e " + fmt1 (amt) + " dB'lik low-shelf kısma. Sub'u en çok kick ve 808 üretir: onların kanalında da kontrol et."; break;
+                case 1: t = "Bas fazla, boğuk"; f = "Velvet Contour'da 60-80 Hz'e " + fmt1 (amt) + " dB kısma (Q 1). Kick ile bas çakışıyorsa basa kick'ten sidechain (Velvet Tide) uygula."; break;
+                case 2: t = "Üst bas kalabalık"; f = "Velvet Contour'da 120-160 Hz'e " + fmt1 (amt) + " dB kısma; gitar, piyano ve pad gibi bas olmayan kanallara 100-150 Hz low-cut."; break;
+                case 3: t = "Çamur: alt orta şişkin"; f = "Velvet Contour'da 250-350 Hz'e " + fmt1 (amt) + " dB kısma (Q 1-1.5). En çok gitarlar, piyano ve vokal burayı doldurur: önce tek tek kanallarda dene."; break;
+                case 4: t = "Alt orta fazla, kutu gibi"; f = "Velvet Contour'da 450-600 Hz'e " + fmt1 (amt) + " dB kısma (Q 1.2). Kutu sesi çoğu zaman trampette ve vokalde."; break;
+                case 6: t = "Üst orta öne çıkıyor"; f = "Velvet Contour'da 1.8-2.5 kHz'e " + fmt1 (amt) + " dB kısma; yüksek seste kulak yorar."; break;
+                case 7: t = "Sert ve yorucu (2.8-5.6 kHz)"; f = "Velvet Contour'da 3-4 kHz'e " + fmt1 (amt) + " dB geniş kısma (Q 0.8). Kaynağı genelde distortion'lı gitar, zil ya da vokal; dinamik EQ (ücretsiz TDR Nova) sadece sert anlarda kısar."; break;
+                case 8: t = "Fazla parlak / cızırtılı"; f = "Velvet Contour'da 7-9 kHz'e " + fmt1 (amt) + " dB kısma ya da 8 kHz high-shelf; s sesleri sertse de-esser."; break;
+                default: t = "Tizler (hava) fazla"; f = "Velvet Contour'da 12 kHz üstüne " + fmt1 (amt) + " dB high-shelf kısma."; break;
             }
             d = std::string (octaveName (o)) + " " + std::string (G.name) + " hedefinden " + fmt1 (diff) + " dB fazla.";
         }
@@ -202,14 +216,14 @@ inline Report makeReport (const Measurements& M, int genre, int mode /*0 auto, 1
             switch (o)
             {
                 case 0: t = "Sub bas eksik"; f = "Kick ya da basta 40-50 Hz'e " + fmt1 (amt) + " dB yükseltme dene; küçük hoparlörde duymasan da büyük sistemde eksik hissedilir. Kulaklıkla kontrol et."; break;
-                case 1: t = "Bas zayıf"; f = "Bas ve kick'te 60-90 Hz'e " + fmt1 (amt) + " dB yükseltme ya da bası Velvet Drive'ın temiz amfisinden hafifçe geçirip doyur (harmonikler küçük hoparlörde de duyulur)."; break;
+                case 1: t = "Bas zayıf"; f = "Bas ve kick'te 60-90 Hz'e " + fmt1 (amt) + " dB yükseltme ya da bası Velvet Kiln'in hafif drive ayarından hafifçe geçirip doyur (harmonikler küçük hoparlörde de duyulur)."; break;
                 case 2: t = "Üst bas eksik, ince"; f = "Bas, trampet ve vokalde 120-180 Hz'e " + fmt1 (amt) + " dB yükseltme; sesler ısınır."; break;
                 case 3: t = "Alt orta eksik, boş"; f = "250-350 Hz'e " + fmt1 (amt) + " dB yükseltme (gitar, piyano, vokal); fazla low-cut yapılmış olabilir."; break;
                 case 4: t = "Alt orta eksik"; f = "450-600 Hz'e " + fmt1 (amt) + " dB yükseltme; enstrümanlar daha \"dolu\" duyulur."; break;
                 case 6: t = "Üst orta eksik, geride"; f = "Vokal ve ana enstrümanlarda 1.5-2.5 kHz'e " + fmt1 (amt) + " dB yükseltme; anlaşılırlık artar."; break;
                 case 7: t = "Varlık eksik, uzak duyuluyor"; f = "Vokal ve trampette 3-5 kHz'e " + fmt1 (amt) + " dB geniş yükseltme; mix öne gelir."; break;
                 case 8: t = "Parlaklık eksik, boğuk"; f = "Master'da 8-10 kHz'e " + fmt1 (amt) + " dB high-shelf yükseltme ya da hi-hat/zil ve vokalin tizlerini aç. Bilerek boğuk istiyorsan (lo-fi) bunu boşver."; break;
-                default: t = "Hava eksik"; f = "12-16 kHz'e " + fmt1 (amt) + " dB yumuşak high-shelf (Velvet EQ, Q 0.7)."; break;
+                default: t = "Hava eksik"; f = "12-16 kHz'e " + fmt1 (amt) + " dB yumuşak high-shelf (Velvet Contour, Q 0.7)."; break;
             }
             d = std::string (octaveName (o)) + " " + std::string (G.name) + " hedefinden " + fmt1 (-diff) + " dB eksik.";
         }
@@ -253,7 +267,7 @@ inline Report makeReport (const Measurements& M, int genre, int mode /*0 auto, 1
             const float hz = res[0].second;
             add (Cat::Tone, 1, "Bir frekans çınlıyor: ~" + std::to_string ((int) std::lround (hz)) + " Hz (" + noteName (hz) + ")",
                  "Bu frekans çevresinden " + fmt1 (res[0].first) + " dB fazla. Genelde bir bas notasının diğerlerinden yüksek çıkması ya da kick/808'in kuyruğu.",
-                 "Velvet EQ'da " + std::to_string ((int) std::lround (hz)) + " Hz'e dar (Q 4-6) 3-4 dB kısma. Şarkının tonunun ana notasıysa daha az kıs; basta bir kompresör de notaları eşitler.", hz);
+                 "Velvet Contour'da " + std::to_string ((int) std::lround (hz)) + " Hz'e dar (Q 4-6) 3-4 dB kısma. Şarkının tonunun ana notasıysa daha az kıs; basta bir kompresör de notaları eşitler.", hz);
         }
     }
     // sibilance
@@ -279,14 +293,14 @@ inline Report makeReport (const Measurements& M, int genre, int mode /*0 auto, 1
         for (size_t o = 0; o < 3 && o < M.bandStereo.size(); ++o) { lowCorr = std::min (lowCorr, M.bandStereo[o].corr); lowSide = std::max (lowSide, M.bandStereo[o].sideToMidDb); }
         if (lowCorr < 0.6f || lowSide > -8.0f)
             add (Cat::Stereo, lowCorr < 0.2f ? 2 : 1, "Bas ortada değil", "180 Hz altında sol-sağ farkı büyük (korelasyon " + fmt2 (lowCorr) + ", yan kanal " + fmt1 (lowSide) + " dB). Bas ve kick ortada olmazsa güçsüz ve dengesiz duyulur, plakta/mono'da sorun çıkarır.",
-                 "Velvet EQ'yu M/S modunda kullanıp Side kanalına 120 Hz low-cut koy (bası mono yapar). FL'de Fruity Stereo Shaper ya da bas kanallarının panını ortala ve stereo genişleticiyi kaldır.", 80);
+                 "Velvet Contour'u M/S modunda kullanıp Side kanalına 120 Hz low-cut koy (bası mono yapar). FL'de Fruity Stereo Shaper ya da bas kanallarının panını ortala ve stereo genişleticiyi kaldır.", 80);
     }
     if (M.sideToMidDb < -25.0)
         add (Cat::Stereo, 1, "Neredeyse mono", "Stereo genişlik çok dar (yan kanal " + fmt1 (std::max (-60.0, M.sideToMidDb)) + " dB). Kulaklıkta düz ve sıkışık duyulabilir.",
-             "Gitar, pad ve arka vokalleri sola-sağa panla (çift kayıt varsa biri %70 sol, diğeri %70 sağ). Velvet Chorus'un Wide modu ya da Velvet Reverb'ün stereo kuyruğu da genişlik verir; bası ortada bırak.");
+             "Gitar, pad ve arka vokalleri sola-sağa panla (çift kayıt varsa biri %70 sol, diğeri %70 sağ). Bir chorus'un geniş (wide) modu ya da reverb'ün stereo kuyruğu da genişlik verir; bası ortada bırak.");
     else if (M.sideToMidDb > -4.0)
         add (Cat::Stereo, 1, "Stereo çok geniş", "Yan kanal ortaya çok yakın (" + fmt1 (M.sideToMidDb) + " dB). Ortadaki vokal ve bas zayıf kalabilir, mono'da sorun çıkabilir.",
-             "Genişleticileri azalt; master'da Velvet EQ'nun M/S modunda Side'ı 1-2 dB kıs.");
+             "Genişleticileri azalt; master'da Velvet Contour'un M/S modunda Side'ı 1-2 dB kıs.");
     else if (M.correlation >= 0.3)
         add (Cat::Stereo, 0, "Stereo genişlik uygun", "Korelasyon " + fmt2 (M.correlation) + ", yan kanal " + fmt1 (M.sideToMidDb) + " dB: hem geniş hem mono uyumlu.", "");
     if (M.monoLossDb < -3.0 && M.correlation >= 0.0)
@@ -297,7 +311,7 @@ inline Report makeReport (const Measurements& M, int genre, int mode /*0 auto, 1
 
     // ---------------------------------------------------------------- clean
     if (M.dcOffset > 0.002)
-        add (Cat::Clean, 1, "DC offset var", "Dalga formu sıfır çizgisinin " + fmt1 (M.dcOffset * 100) + "% kadar dışında; boşa harcanan headroom.", "Master'a 20 Hz low-cut koy (Velvet EQ ya da Fruity Parametric EQ 2).");
+        add (Cat::Clean, 1, "DC offset var", "Dalga formu sıfır çizgisinin " + fmt1 (M.dcOffset * 100) + "% kadar dışında; boşa harcanan headroom.", "Master'a 20 Hz low-cut koy (Velvet Contour ya da Fruity Parametric EQ 2).");
     if (M.song.musicStart > 0.5 && M.noiseFloorStartDb > -72 && M.noiseFloorStartDb < -40)
         add (Cat::Clean, 1, "Başta hışırtı var", "Müzik başlamadan önce " + fmt1 (M.noiseFloorStartDb) + " dB seviyesinde gürültü var.", "Başı kırp ya da kısa bir fade-in ver; kayıttaki gürültüyse gate/noise reduction.", 0, 0.0f);
     if (M.noiseFloorEndDb > -72 && M.noiseFloorEndDb < -40 && M.song.musicEnd < M.duration - 1.0)
@@ -319,7 +333,7 @@ inline Report makeReport (const Measurements& M, int genre, int mode /*0 auto, 1
         }
         if (cnt)
             add (Cat::Tone, 1, "Referansa göre frekans farkları", "Ses seviyeleri eşitlenerek karşılaştırıldı:\n" + lines,
-                 "En büyük farktan başla ve Velvet EQ'da o bölgeyi farkın yarısı kadar düzelt; sonra A/B ile tekrar dinle. Birebir aynı olmak zorunda değil.", octaveCentres()[d[0].second]);
+                 "En büyük farktan başla ve Velvet Contour'da o bölgeyi farkın yarısı kadar düzelt; sonra A/B ile tekrar dinle. Birebir aynı olmak zorunda değil.", octaveCentres()[d[0].second]);
         else
             add (Cat::Tone, 0, "Frekans dengesi referansa çok yakın", "Hiçbir bölgede 2.5 dB'den büyük fark yok.", "");
         const double dl = M.integratedLufs - ref->integratedLufs;

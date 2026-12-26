@@ -104,9 +104,11 @@ public:
             { "True peak", f1 (M->truePeakDb) + " dBTP", Ref ? f1 (Ref->truePeakDb) : juce::String() },
             { TR ("Dinamik (PLR)"), f1 (M->plr) + " dB", Ref ? f1 (Ref->plr) : juce::String() },
             { TR ("Ses aralığı (LRA)"), f1 (M->lra) + " LU", Ref ? f1 (Ref->lra) : juce::String() },
+            { TR ("Vuruş, en yoğun yer (PSR)"), f1 (M->psrLoudest) + " dB", Ref ? f1 (Ref->psrLoudest) : juce::String() },
             { TR ("Stereo korelasyon"), juce::String (M->correlation, 2), Ref ? juce::String (Ref->correlation, 2) : juce::String() },
             { TR ("Genişlik (yan kanal)"), f1 (std::max (-60.0, M->sideToMidDb)) + " dB", Ref ? f1 (std::max (-60.0, Ref->sideToMidDb)) : juce::String() },
             { "Spotify / YouTube", M->integratedLufs > -14 ? f1 (-(M->integratedLufs + 14)) + TR (" dB kısılır") : TR ("kısılmaz"), juce::String() },
+            { "Apple Music", M->integratedLufs > -16 ? f1 (-(M->integratedLufs + 16)) + TR (" dB kısılır") : TR ("kısılmaz"), juce::String() },
             { "Tempo", juce::String (M->song.bpm, 0) + " BPM  |  " + juce::String ((int) M->song.sections.size()) + TR (" bölüm"), Ref ? juce::String (Ref->song.bpm, 0) : juce::String() },
         };
         g.setFont (juce::FontOptions (11.0f, juce::Font::bold));

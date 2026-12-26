@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetSidechain VERSION 1.2.0)
+project(VelvetSidechain VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -28,6 +28,7 @@ juce_add_plugin(VelvetSidechain
     PLUGIN_CODE               Vsc1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Sidechain"
+    PLUGIN_NAME               "Velvet Tide"
     BUNDLE_ID                 com.velvetaudio.velvetsidechain
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."
@@ -35,7 +36,7 @@ juce_add_plugin(VelvetSidechain
     NEEDS_MIDI_INPUT          TRUE
     NEEDS_MIDI_OUTPUT         FALSE
     IS_MIDI_EFFECT            FALSE
-    VST3_CATEGORIES           Fx
+    VST3_CATEGORIES           Fx Dynamics
     COPY_PLUGIN_AFTER_BUILD   FALSE
 )
 

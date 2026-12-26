@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Comp – custom look & animated components (shared Velvet design)
+// Velvet Clasp (formerly Velvet Comp) – custom look & animated components (shared Velvet design)
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../../Shared/VelvetDesign.h"
@@ -19,6 +19,8 @@ inline Theme themeFor (int mode)
         case 1:  return { juce::Colour (0xff5fb8ff), juce::Colour (0xff9df0ff) }; // FET – electric blue
         case 2:  return { juce::Colour (0xffff8a5c), juce::Colour (0xffffc56b) }; // Opto – warm glow
         case 3:  return { juce::Colour (0xff6fe3b0), juce::Colour (0xffb7f5a0) }; // Clean – mint
+        case 4:  return { juce::Colour (0xffff7a59), juce::Colour (0xffffd08a) }; // Vari-Mu – tube glow
+        case 5:  return { juce::Colour (0xffa9c4ff), juce::Colour (0xffe8eeff) }; // Master – silver
         default: return { juce::Colour (0xffffb347), juce::Colour (0xffff6f61) }; // Bus – console amber
     }
 }
@@ -64,7 +66,7 @@ class AnimatedKnob : public velvet::design::Knob {};
 
 
 //==============================================================================
-class SegmentedControl : public velvet::design::Segmented
+class SegmentedControl : public velvet::design::Segmented, public juce::SettableTooltipClient
 {
 public:
     SegmentedControl (juce::RangedAudioParameter& param, const juce::StringArray& itemNames, VelvetLookAndFeel& l)
@@ -82,7 +84,7 @@ public:
     {
         setButtonText (caption);
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
-        startTimerHz (60);
+        startTimerHz (30);
     }
     ~PillToggle() override { stopTimer(); }
 
@@ -179,16 +181,21 @@ private:
         static const char* desc[] = { "BUS  -  VCA GLUE FOR DRUMS AND THE MIX",
                                       "FET  -  FAST, AGGRESSIVE, UP FRONT",
                                       "OPTO  -  SMOOTH, MUSICAL LEVELING",
-                                      "CLEAN  -  TRANSPARENT CONTROL" };
+                                      "CLEAN  -  TRANSPARENT CONTROL",
+                                      "VARI-MU  -  WARM TUBE GLUE, GENTLE THEN FIRM",
+                                      "MASTER  -  TRANSPARENT, PROGRAM-DEPENDENT RELEASE" };
         g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
         g.setColour (juce::Colours::white.withAlpha (0.42f));
-        juce::String d = desc[juce::jlimit (0, 3, mode)];
+        juce::String d = desc[juce::jlimit (0, 5, mode)];
         if (mode == 1 && allOn) d = "FET  -  ALL BUTTONS IN: SMASH";
         g.drawText (d, r, juce::Justification::centredLeft);
 
         juce::String info;
         info << "GR " << juce::String (grShown, 1) << " dB";
         if (autoRel) info << "   |   AUTO RELEASE";
+        if (settings.lookaheadMs > 0.005f) info << "   |   LOOK-AHEAD " << juce::String (settings.lookaheadMs, 1) << " ms";
+        if (settings.scListen) info << "   |   SC LISTEN";
+        if (extSc) info << (scLive ? "   |   EXT SC" : "   |   EXT SC (NO SIGNAL)");
         g.drawText (info, r, juce::Justification::centredRight);
     }
 
@@ -249,6 +256,15 @@ private:
             if (i == 0) grLine.startNewSubPath (x, yGr (f.gr)); else grLine.lineTo (x, yGr (f.gr));
         }
         g.strokePath (grLine, juce::PathStrokeType (1.4f));
+
+        // range limit (maximum reduction)
+        if (settings.rangeDb < 23.9f)
+        {
+            const float ry = yGr (settings.rangeDb);
+            g.setColour (lnf.accent2.withAlpha (0.4f));
+            const float d2[] = { 2.0f, 3.0f };
+            g.drawDashedLine ({ r.getX(), ry, r.getRight(), ry }, d2, 2, 1.0f);
+        }
 
         // threshold line
         const float ty = yLvl (threshold);
@@ -314,7 +330,7 @@ private:
 
         g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
         g.setColour (juce::Colours::white.withAlpha (0.3f));
-        juce::String ratioTxt = (mode == 1 && allOn) ? juce::String ("ALL") : juce::String (settings.ratio, 1) + ":1";
+        juce::String ratioTxt = (mode == 1 && allOn) ? juce::String ("ALL") : juce::String (settings.ratio, 1) + (mode == 4 ? ":1+" : ":1");
         g.drawText (ratioTxt, plot.reduced (4.0f), juce::Justification::topLeft);
     }
 
@@ -358,6 +374,10 @@ private:
         allOn = settings.allButtons;
         autoRel = settings.autoRelease;
         threshold = settings.threshold;
+        extSc = proc.get ("extsc") > 0.5f;
+        if (proc.scConnected.load()) scHoldFrames = 60;
+        else if (scHoldFrames > 0) --scHoldFrames;
+        scLive = scHoldFrames > 0;
 
         const float in  = dbOf (proc.inLevel.exchange (0.0f));
         const float out = dbOf (proc.outLevel.exchange (0.0f));
@@ -379,7 +399,8 @@ private:
     int head = 0;
     vcomp::Settings settings;
     int mode = 0;
-    bool allOn = false, autoRel = false;
+    bool allOn = false, autoRel = false, extSc = false, scLive = false;
+    int scHoldFrames = 0;
     float threshold = -18.0f, inDb = -100.0f, outDb = -100.0f, grShown = 0.0f, dotIn = -100.0f;
 };
 

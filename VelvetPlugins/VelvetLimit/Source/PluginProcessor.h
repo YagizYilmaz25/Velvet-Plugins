@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "BypassDelay.h"
 #include "LimitDsp.h"
 
 class VelvetLimitAudioProcessor : public juce::AudioProcessor, private juce::AsyncUpdater
@@ -10,6 +11,13 @@ public:
     ~VelvetLimitAudioProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
+    // host bypass keeps the latency, so the track stays in time with the others
+    void processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) override
+    {
+        const int mainCh = getMainBusNumOutputChannels();
+        bypassDelay.process (buffer, mainCh, getLatencySamples());
+        for (int c = mainCh; c < buffer.getNumChannels(); ++c) buffer.clear (c, 0, buffer.getNumSamples());
+    }
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
@@ -35,10 +43,12 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray styleNames;
+    static const juce::StringArray styleNames, ditherNames, shapeNames;
     static juce::StringArray targetNames();
 
+    juce::UndoManager undo;
     juce::AudioProcessorValueTreeState apvts;
+    std::atomic<float> editorScale { 0.0f };
     float get (const char* id) const;
     vlim::Settings currentSettings() const;
 
@@ -48,6 +58,7 @@ public:
     {
         std::atomic<float> momentary { -100 }, shortTerm { -100 }, integrated { -100 }, range { 0 }, truePeak { -120 };
         std::atomic<float> inIntegrated { -100 }, inShortTerm { -100 };
+        std::atomic<float> shortTruePeak { -120 }, psr { 0 }, plr { 0 };
         std::atomic<double> seconds { 0 };
     } meters;
 
@@ -111,6 +122,8 @@ private:
     std::atomic<bool> applyPending { false };
 
     friend class AnalyserThread;
+
+    BypassDelay bypassDelay;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetLimitAudioProcessor)
 };

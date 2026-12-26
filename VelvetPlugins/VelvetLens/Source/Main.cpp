@@ -4,7 +4,7 @@
 
 using namespace vmu;
 
-static juce::String versionString() { return "1.2.0"; }
+static juce::String versionString() { return JUCE_APPLICATION_VERSION_STRING; }
 
 //==============================================================================
 class MainComponent : public juce::AudioAppComponent, public juce::FileDragAndDropTarget, private juce::Timer
@@ -207,6 +207,9 @@ public:
         if (ok.size() >= 2) { load (juce::File (ok[0]), false); load (juce::File (ok[1]), true); return; }
         load (juce::File (ok[0]), mine.loaded && x > getWidth() * 2 / 3);
     }
+
+    // a file given on the command line ("Open with", dropped on the program's icon)
+    void openFile (const juce::File& f, bool asRef) { load (f, asRef); }
 
    #ifdef VELVET_LENS_RENDER
     void testLoad (const juce::File& f, bool asRef) { load (f, asRef); }
@@ -415,7 +418,20 @@ public:
     const juce::String getApplicationName() override { return "Velvet Lens"; }
     const juce::String getApplicationVersion() override { return versionString(); }
     bool moreThanOneInstanceAllowed() override { return true; }
-    void initialise (const juce::String&) override { window = std::make_unique<Window>(); }
+    void initialise (const juce::String& commandLine) override
+    {
+        window = std::make_unique<Window>();
+        // "Open with" / a file dropped on the program: the first file is the song, a second one the reference
+        int n = 0;
+        for (auto arg : juce::StringArray::fromTokens (commandLine, true))
+        {
+            const juce::File f (arg.unquoted());
+            if (! f.existsAsFile()) continue;
+            if (auto* mc = dynamic_cast<MainComponent*> (window->getContentComponent()))
+                mc->openFile (f, n > 0);
+            if (++n == 2) break;
+        }
+    }
     void shutdown() override { window = nullptr; }
     void systemRequestedQuit() override { quit(); }
     struct Window : juce::DocumentWindow

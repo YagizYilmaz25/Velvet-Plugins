@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Sidechain – DSP engine
+// Velvet Tide (formerly Velvet Sidechain) – DSP engine
 //
 // Two processing modes:
 //   SHAPE    : a drawable gain curve (volume shaper) restarted by the host tempo,
@@ -97,9 +97,12 @@ inline const std::vector<CurvePreset>& curvePresets()
 
 //==============================================================================
 // Rates (in quarter-note beats)
-inline const std::array<double, 9>& rateBeats()
+// 2.0 appends 2 Bars, 4 Bars, 1/32, 1/16T and 1/16. (saved indices stay valid)
+constexpr int kNumRates = 14;
+inline const std::array<double, kNumRates>& rateBeats()
 {
-    static const std::array<double, 9> r { 4.0, 2.0, 1.0, 0.5, 0.25, 2.0 / 3.0, 1.0 / 3.0, 1.5, 0.75 };
+    static const std::array<double, kNumRates> r { 4.0, 2.0, 1.0, 0.5, 0.25, 2.0 / 3.0, 1.0 / 3.0, 1.5, 0.75,
+                                                   8.0, 16.0, 0.125, 1.0 / 6.0, 0.375 };
     return r;
 }
 
@@ -164,6 +167,13 @@ struct Params
     float specRangeDb = 15.0f;   // maximum cut
     float specAttackMs = 8.0f, specReleaseMs = 140.0f;
     float mix = 1.0f, outDb = 0.0f;
+
+    // 2.0
+    float swing = 0.0f;          // 0..0.5: every second cycle starts later (0.333 = triplet feel)
+    float nudgeMs = 0.0f;        // MIDI / audio: move the curve start (-5..+20 ms)
+    float velSens = 0.0f;        // MIDI: 0 = every note ducks fully, 1 = depth follows velocity
+    float specSensDb = 0.0f;     // spectral: shifts how loud the sidechain must be to duck
+    bool  scListen = false;      // hear the (filtered) trigger signal
 };
 
 struct BlockInfo
@@ -179,7 +189,9 @@ class Engine
 public:
     static int lookaheadFor (double sr)    { return juce::roundToInt (0.005 * sr); }
     static int fftOrderFor (double sr)     { return sr <= 50000.0 ? 10 : (sr <= 100000.0 ? 11 : 12); }
-    static int latencyFor (int mode, double sr) { return mode == 1 ? (1 << fftOrderFor (sr)) : lookaheadFor (sr); }
+    // Sync needs no look-ahead (the curve is known in advance): zero latency. MIDI / Audio: 5 ms. Spectral: one FFT frame.
+    static int latencyFor (int mode, int trigger, double sr) { return mode == 1 ? (1 << fftOrderFor (sr)) : (trigger == 0 ? 0 : lookaheadFor (sr)); }
+    static int latencyFor (int mode, double sr) { return latencyFor (mode, 1, sr); }
 
     // ---- shared with the UI (lock-free) ----
     std::atomic<float> meterGain { 1.0f };      // current full-band gain (shape)
@@ -203,10 +215,12 @@ public:
     void setCurveTable (const float* t) { std::copy (t, t + kTableSize, table.begin()); }
     const float* getCurveTable() const { return table.data(); }
 
-    void prepare (double sampleRate, int mode)
+    void prepare (double sampleRate, int mode, int trigger = 1)
     {
         sr = sampleRate;
         currentMode = mode;
+        currentZeroLat = mode == 0 && trigger == 0;
+        filtersReady = false;
         look = lookaheadFor (sr);
 
         fftOrder = fftOrderFor (sr);
@@ -229,6 +243,16 @@ public:
         reset();
     }
 
+    // Switch Shape / Spectral or the latency path without allocating (audio thread safe); the output fades back in.
+    void setMode (int mode, int trigger)
+    {
+        currentMode = mode;
+        currentZeroLat = mode == 0 && trigger == 0;
+        reset();
+        outGainSmooth = 0.0f;
+    }
+    int getTrigger() const { return currentZeroLat ? 0 : 1; }
+
     void reset()
     {
         for (auto& d : delay) std::fill (d.begin(), d.end(), 0.0f);
@@ -248,6 +272,8 @@ public:
         freePpq = 0.0;
         outGainSmooth = juce::Decibels::decibelsToGain (params.outDb);
         lastBin = -1; binPeakIn = binPeakOut = 0.0f;
+        activeDepth = pendingDepth = 1.0f;
+        listenHp.reset(); listenLp.reset();
     }
 
     void setParams (const Params& p)
@@ -264,6 +290,8 @@ public:
             xLow[0].set (false, lo, sr); xLow[1].set (true, lo, sr);
             xHigh[0].set (false, hi, sr); xHigh[1].set (true, hi, sr);
             apLow[0].set (false, hi, sr); apLow[1].set (true, hi, sr);
+            listenHp.set (true, params.scLowHz, 0.7071, sr);
+            listenLp.set (false, params.scHighHz, 0.7071, sr);
             filtersReady = true;
         }
     }
@@ -271,10 +299,10 @@ public:
     int getMode() const { return currentMode; }
 
     // MIDI note-on sample offsets for this block (sorted), only used in MIDI trigger mode.
+    // noteVel: velocity 0..1 of each note-on (may be null = full velocity).
     void process (float* const* main, int numCh, const float* const* side, int sideCh, int n,
-                  const BlockInfo& info, const int* noteOns, int numNoteOns, float noteVelocityUnused = 1.0f)
+                  const BlockInfo& info, const int* noteOns, int numNoteOns, const float* noteVel = nullptr)
     {
-        juce::ignoreUnused (noteVelocityUnused);
         numCh = juce::jmin (numCh, kMaxCh);
 
         // Sidechain activity (for the UI's "sidechain connected" indicator)
@@ -283,18 +311,38 @@ public:
             for (int i = 0; i < n; ++i) scPeak = juce::jmax (scPeak, std::abs (side[c][i]));
         scActivity.store (juce::jmax (scPeak, scActivity.load() * std::pow (0.5f, (float) n / (float) sr)));
 
+        if (params.scListen)
+        {
+            // audition: the trigger signal after the sidechain filters (the external sidechain, or this track if none)
+            const bool useSide = sideCh > 0 && (currentMode == 1 || params.source == 0);
+            for (int i = 0; i < n; ++i)
+            {
+                float x = 0.0f;
+                if (useSide) { for (int c = 0; c < sideCh; ++c) x += side[c][i]; x /= (float) sideCh; }
+                else         { for (int c = 0; c < numCh; ++c) x += main[c][i]; x /= (float) juce::jmax (1, numCh); }
+                x = listenLp.process (listenHp.process (x, 0), 0);
+                for (int c = 0; c < numCh; ++c) main[c][i] = x;
+            }
+            meterGain.store (1.0f);
+            return;
+        }
+
         if (currentMode == 1) processSpectral (main, numCh, side, sideCh, n);
-        else                  processShape (main, numCh, side, sideCh, n, info, noteOns, numNoteOns);
+        else                  processShape (main, numCh, side, sideCh, n, info, noteOns, numNoteOns, noteVel);
     }
 
 private:
     //==========================================================================
     // SHAPE MODE
     void processShape (float* const* main, int numCh, const float* const* side, int sideCh, int n,
-                       const BlockInfo& info, const int* noteOns, int numNoteOns)
+                       const BlockInfo& info, const int* noteOns, int numNoteOns, const float* noteVel)
     {
         const auto& p = params;
-        const double beats = rateBeats()[(size_t) juce::jlimit (0, 8, p.rate)];
+        const double beats = rateBeats()[(size_t) juce::jlimit (0, kNumRates - 1, p.rate)];
+        const bool zeroLat = currentZeroLat && p.trigger == 0;
+        const int lookNow = zeroLat ? 0 : look;
+        const double swing = juce::jlimit (0.0, 0.5, (double) p.swing);
+        const int nudge = juce::roundToInt (juce::jlimit (-5.0f, 20.0f, p.nudgeMs) * 0.001f * (float) sr);
         const double bpm = juce::jlimit (20.0, 999.0, info.bpm > 0.0 ? info.bpm : 120.0);
         const double beatsPerSample = bpm / (60.0 * sr);
         const double cycleSamples = beats / beatsPerSample;
@@ -313,7 +361,7 @@ private:
         const int detCh = useSide ? sideCh : numCh;
 
         // Host timeline for the *output* (delayed) sample 0 of this block
-        const double ppqStart = (info.playing ? info.ppq : freePpq) - look * beatsPerSample;
+        const double ppqStart = (info.playing ? info.ppq : freePpq) - lookNow * beatsPerSample;
         if (! info.playing) freePpq += n * beatsPerSample;
 
         float det = -100.0f;
@@ -324,11 +372,12 @@ private:
         {
             // ---- detector timeline (undelayed) ----
             bool trig = false;
+            float trigVel = 0.0f;
             if (p.trigger == 1)
             {
                 while (noteIdx < numNoteOns && noteOns[noteIdx] <= i)
                 {
-                    if (noteOns[noteIdx] == i) trig = true;
+                    if (noteOns[noteIdx] == i) { trig = true; trigVel = std::max (trigVel, noteVel != nullptr ? noteVel[noteIdx] : 1.0f); }
                     ++noteIdx;
                 }
             }
@@ -349,19 +398,20 @@ private:
                     trig = true; armed = false; sinceTrig = 0;
                 }
             }
-            if (trig && p.trigger != 0)
+            if (trig && p.trigger != 0 && nextStartIn < 0)   // a start already waiting in the look-ahead wins (chords, flams)
             {
-                nextStartIn = look;   // the curve starts when this sample leaves the delay line
+                nextStartIn = juce::jmax (0, look + nudge);   // the curve starts when this sample leaves the delay line
+                pendingDepth = p.trigger == 1 ? 1.0f - p.velSens * (1.0f - juce::jlimit (0.0f, 1.0f, trigVel)) : 1.0f;
                 triggerCount.fetch_add (1, std::memory_order_relaxed);
             }
 
             // ---- delay line ----
             float dry[kMaxCh];
-            const int rd = (delayPos - look + maxDelay) % maxDelay;
+            const int rd = (delayPos - lookNow + maxDelay) % maxDelay;
             for (int c = 0; c < numCh; ++c)
             {
-                dry[c] = delay[c][(size_t) rd];
                 delay[c][(size_t) delayPos] = main[c][i];
+                dry[c] = delay[c][(size_t) rd];
             }
             delayPos = (delayPos + 1) % maxDelay;
 
@@ -370,11 +420,23 @@ private:
             if (p.trigger == 0)
             {
                 const double ppq = ppqStart + i * beatsPerSample;
-                double ph = ppq / beats - (double) p.offset;
-                ph -= std::floor (ph);
+                double P = ppq / beats - (double) p.offset;
+                double ph, toNext;
+                if (swing <= 1.0e-4)
+                {
+                    ph = P - std::floor (P);
+                    toNext = (1.0 - ph) * cycleSamples;
+                }
+                else
+                {
+                    // pairs of cycles: the first lasts 1+swing, the second 1-swing
+                    double pair = std::fmod (P, 2.0);
+                    if (pair < 0.0) pair += 2.0;
+                    if (pair < 1.0 + swing) { ph = pair / (1.0 + swing); toNext = (1.0 + swing - pair) * cycleSamples; }
+                    else                    { ph = (pair - 1.0 - swing) / (1.0 - swing); toNext = (2.0 - pair) * cycleSamples; }
+                }
                 phase = (float) ph;
                 y = lookup ((float) ph);
-                const double toNext = (1.0 - ph) * cycleSamples;
                 if (attackS > 0.5 && toNext < attackS)
                 {
                     const float w = (float) (1.0 - toNext / attackS);
@@ -383,7 +445,7 @@ private:
             }
             else
             {
-                if (nextStartIn == 0) { curvePos = 0.0; curveActive = true; nextStartIn = -1; }
+                if (nextStartIn == 0) { curvePos = 0.0; curveActive = true; nextStartIn = -1; activeDepth = pendingDepth; }
                 if (curveActive)
                 {
                     const double ph = curvePos / cycleSamples;
@@ -410,7 +472,8 @@ private:
             float peakIn = 0.0f, peakOut = 0.0f;
             if (! p.multiband)
             {
-                const float g = 1.0f - p.depth * (1.0f - shaped);
+                const float dep = p.trigger == 1 ? p.depth * activeDepth : p.depth;
+                const float g = 1.0f - dep * (1.0f - shaped);
                 lastGain = g;
                 for (int c = 0; c < numCh; ++c)
                 {
@@ -424,7 +487,8 @@ private:
             else
             {
                 float gb[3];
-                for (int b = 0; b < 3; ++b) gb[b] = 1.0f - p.depth * p.bandDepth[b] * (1.0f - shaped);
+                const float dep = p.trigger == 1 ? p.depth * activeDepth : p.depth;
+                for (int b = 0; b < 3; ++b) gb[b] = 1.0f - dep * p.bandDepth[b] * (1.0f - shaped);
                 lastGain = gb[0];
                 for (int c = 0; c < numCh; ++c)
                 {
@@ -574,7 +638,7 @@ private:
             if (fc < p.scLowHz)  w *= juce::jlimit (0.0f, 1.0f, 1.0f - std::log2 (p.scLowHz / fc) * 3.0f);
             if (fc > p.scHighHz) w *= juce::jlimit (0.0f, 1.0f, 1.0f - std::log2 (fc / p.scHighHz) * 3.0f);
 
-            const float x = juce::jlimit (0.0f, 1.0f, (sm + 60.0f) / 48.0f);
+            const float x = juce::jlimit (0.0f, 1.0f, (sm + 60.0f + p.specSensDb) / 48.0f);
             gr[(size_t) b] = -p.specRangeDb * juce::jlimit (0.0f, 1.0f, p.specAmount * 1.25f * x) * w;
             bandLevelDb[(size_t) b].store (sm);
         }
@@ -626,6 +690,9 @@ private:
     //==========================================================================
     double sr = 48000.0;
     int currentMode = 0, look = 240;
+    bool currentZeroLat = false;
+    float activeDepth = 1.0f, pendingDepth = 1.0f;
+    Biquad listenHp, listenLp;
     Params params;
     bool filtersReady = false;
     std::array<float, kTableSize> table {};

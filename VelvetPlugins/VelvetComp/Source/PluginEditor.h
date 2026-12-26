@@ -3,11 +3,14 @@
 #include "PluginProcessor.h"
 #include "UI.h"
 
-class VelvetCompAudioProcessorEditor : public juce::AudioProcessorEditor, private juce::Timer
+// The whole interface at its design size; the editor below scales it.
+class CompPanel : public juce::Component, private juce::Timer
 {
 public:
-    explicit VelvetCompAudioProcessorEditor (VelvetCompAudioProcessor&);
-    ~VelvetCompAudioProcessorEditor() override;
+    static constexpr int kWidth = 1100, kHeight = 780;
+
+    CompPanel (VelvetCompAudioProcessor&, velvet::ui::VelvetLookAndFeel&);
+    ~CompPanel() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -25,16 +28,31 @@ private:
         std::unique_ptr<APVTS::SliderAttachment> attachment;
     };
 
-    // Look and feel first: it must outlive every child component.
-    velvet::ui::VelvetLookAndFeel lnf;
-
+    velvet::ui::VelvetLookAndFeel& lnf;
     VelvetCompAudioProcessor& processorRef;
     velvet::ui::CompDisplay display;
-    velvet::ui::SegmentedControl modeControl;
+    velvet::ui::SegmentedControl modeControl, hqControl, chanControl;
     velvet::ui::PresetBar presetBar;
-    velvet::ui::PillToggle autoRelButton, autoGainButton, allButton;
-    std::unique_ptr<APVTS::ButtonAttachment> autoRelAtt, autoGainAtt, allAtt;
+    velvet::ui::PillToggle autoRelButton, autoGainButton, allButton, listenButton, extScButton;
+    std::unique_ptr<APVTS::ButtonAttachment> autoRelAtt, autoGainAtt, allAtt, listenAtt, extScAtt;
     std::vector<std::unique_ptr<Knob>> knobs;
+    juce::TextButton undoButton { "UNDO" }, redoButton { "REDO" };
+};
+
+class VelvetCompAudioProcessorEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit VelvetCompAudioProcessorEditor (VelvetCompAudioProcessor&);
+    ~VelvetCompAudioProcessorEditor() override;
+
+    void resized() override;
+
+private:
+    // Look and feel first: it must outlive every child component.
+    velvet::ui::VelvetLookAndFeel lnf;
+    VelvetCompAudioProcessor& processorRef;
+    CompPanel panel;
+    juce::TooltipWindow tooltips { this, 600 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetCompAudioProcessorEditor)
 };

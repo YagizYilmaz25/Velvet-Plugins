@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "BypassDelay.h"
 #include "SidechainEngine.h"
 
 class VelvetSidechainAudioProcessor : public juce::AudioProcessor, private juce::AsyncUpdater
@@ -10,6 +11,13 @@ public:
     ~VelvetSidechainAudioProcessor() override { cancelPendingUpdate(); }
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
+    // host bypass keeps the latency, so the track stays in time with the others
+    void processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) override
+    {
+        const int mainCh = getMainBusNumOutputChannels();
+        bypassDelay.process (buffer, mainCh, getLatencySamples());
+        for (int c = mainCh; c < buffer.getNumChannels(); ++c) buffer.clear (c, 0, buffer.getNumSamples());
+    }
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
@@ -35,9 +43,11 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray modeNames, triggerNames, rateNames, sourceNames, bandNames;
+    static const juce::StringArray modeNames, triggerNames, rateNames, sourceNames, bandNames, noteNames;
 
+    juce::UndoManager undo;
     juce::AudioProcessorValueTreeState apvts;
+    std::atomic<float> editorScale { 0.0f };
     sc::Engine& getEngine() { return engine; }
     float getParam (const char* id) const;
 
@@ -55,7 +65,7 @@ private:
 
     sc::Engine engine;
     double currentSampleRate = 44100.0;
-    std::atomic<int> reportedMode { 0 };
+    std::atomic<int> reportedMode { 0 }, reportedTrigger { 1 };
     int currentPreset = 0;
 
     std::vector<sc::CurvePoint> curvePoints;
@@ -65,6 +75,9 @@ private:
     std::array<float, sc::kTableSize> sharedTable {};
     int engineCurveVersion = -1;
     std::vector<int> noteOns;
+    std::vector<float> noteVel;
+
+    BypassDelay bypassDelay;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetSidechainAudioProcessor)
 };
