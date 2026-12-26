@@ -35,7 +35,7 @@ jobs:
         run: cmake -B build
 
       - name: Build plugins
-        run: cmake --build build --config Release --parallel 4 --target VelvetReverb_VST3 VelvetEQ_VST3 VelvetHalfTime_VST3 VelvetSidechain_VST3 VelvetDelay_VST3 VelvetChorus_VST3 VelvetSampler_VST3 VelvetLayer_VST3 VelvetPiano_VST3 VelvetSynth_VST3 VelvetDrive_VST3 VelvetVox_VST3 VelvetRewind_VST3 VelvetComp_VST3 VelvetLimit_VST3 VelvetLofi_VST3 Velvet808_VST3 VelvetTune_VST3 VelvetAmp_VST3 VelvetAmp_Standalone VelvetHub VelvetDrummer VelvetLens
+        run: cmake --build build --config Release --parallel 4 --target VelvetReverb_VST3 VelvetEQ_VST3 VelvetHalfTime_VST3 VelvetSidechain_VST3 VelvetDelay_VST3 VelvetChorus_VST3 VelvetSampler_VST3 VelvetLayer_VST3 VelvetPiano_VST3 VelvetSynth_VST3 VelvetDrive_VST3 VelvetVox_VST3 VelvetRewind_VST3 VelvetComp_VST3 VelvetLimit_VST3 VelvetLofi_VST3 Velvet808_VST3 VelvetTune_VST3 VelvetUd_VST3 VelvetAmp_VST3 VelvetAmp_Standalone VelvetHub VelvetDrummer VelvetLens
 
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
@@ -46,7 +46,9 @@ jobs:
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           $v = Get-Content installer\versions.json -Raw | ConvertFrom-Json
           $names = @{}; (Get-Content installer\catalog.json -Raw -Encoding UTF8 | ConvertFrom-Json).products | ForEach-Object { $names[$_.id] = $_.name }
-          $ids = "reverb","eq","halftime","sidechain","delay","chorus","sampler","layer","piano","synth","drive","vox","rewind","comp","limit","lofi","bass808","tune","amp","drummer","mixdoc"
+          # products = keys of versions.json (a product folder the build knows but versions.json does not list
+          # yet, such as Velvet Ud before its first release, is built but not packaged or published)
+          $ids = @($v.PSObject.Properties.Name | Where-Object { $_ -ne "hub" })
           foreach ($id in $ids) {
             & $iscc /Q "/DProd=$id" "/DPVer=$($v.$id)" "/DDName=$($names[$id])" installer\Product.iss
             if ($LASTEXITCODE -ne 0) { throw "installer for $id failed" }
@@ -84,6 +86,7 @@ jobs:
             VelvetPlugins/build/VelvetLofi/VelvetLofi_artefacts/Release/VST3/
             VelvetPlugins/build/Velvet808/Velvet808_artefacts/Release/VST3/
             VelvetPlugins/build/VelvetTune/VelvetTune_artefacts/Release/VST3/
+            VelvetPlugins/build/VelvetUd/VelvetUd_artefacts/Release/VST3/
             VelvetPlugins/build/VelvetAmp/VelvetAmp_artefacts/Release/
 
 
@@ -104,7 +107,7 @@ jobs:
       - name: Build plugins (VST3 + AU) and apps
         run: |
           T=""
-          for p in VelvetReverb VelvetEQ VelvetHalfTime VelvetSidechain VelvetDelay VelvetChorus VelvetSampler VelvetLayer VelvetPiano VelvetSynth VelvetDrive VelvetVox VelvetRewind VelvetComp VelvetLimit VelvetLofi Velvet808 VelvetTune VelvetAmp; do
+          for p in VelvetReverb VelvetEQ VelvetHalfTime VelvetSidechain VelvetDelay VelvetChorus VelvetSampler VelvetLayer VelvetPiano VelvetSynth VelvetDrive VelvetVox VelvetRewind VelvetComp VelvetLimit VelvetLofi Velvet808 VelvetTune VelvetUd VelvetAmp; do
             T="$T ${p}_VST3 ${p}_AU"
           done
           cmake --build build --config Release -j 4 --target $T VelvetAmp_Standalone VelvetHub VelvetDrummer VelvetLens

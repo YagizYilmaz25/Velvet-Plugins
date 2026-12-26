@@ -16,7 +16,7 @@ OUT="$(cd "$OUT" && pwd)"
 WORK="$(mktemp -d)"
 VERSIONS="installer/versions.json"
 
-ver() { python3 -c "import json,sys;print(json.load(open('$VERSIONS'))['$1'])"; }
+ver() { python3 -c "import json,sys;print(json.load(open('$VERSIONS')).get('$1',''))"; }
 
 # id  Dir  "Product Name"  kind(plugin|app|amp)
 PRODUCTS=(
@@ -38,6 +38,7 @@ PRODUCTS=(
   "lofi      VelvetLofi      Velvet Lofi      plugin"
   "bass808   Velvet808       Velvet 808       plugin"
   "tune      VelvetTune      Velvet Tune      plugin"
+  "ud        VelvetUd        Velvet Ud        plugin"
   "amp       VelvetAmp       Velvet Amp       amp"
   "drummer   VelvetDrummer   Velvet Drummer   app"
   "mixdoc    VelvetLens      Velvet Lens      app"
@@ -81,6 +82,7 @@ for line in "${PRODUCTS[@]}"; do
   kind=$(echo "$line" | awk '{print $NF}')
   name=$(echo "$line" | awk '{ $1=""; $2=""; $NF=""; sub(/^ +/, ""); sub(/ +$/, ""); print }')
   v=$(ver "$id")
+  if [ -z "$v" ]; then echo "  skip $id (not in versions.json yet)"; continue; fi
   art="build/$dir/${dir}_artefacts/Release"
   root="$WORK/root-$id"
   mkdir -p "$root"

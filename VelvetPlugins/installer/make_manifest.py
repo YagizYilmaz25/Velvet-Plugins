@@ -13,6 +13,7 @@ REPO = "YagizYilmaz25/Velvet-Audio"
 DIRS = {"reverb": "VelvetReverb", "eq": "VelvetEQ", "halftime": "VelvetHalfTime",
         "sidechain": "VelvetSidechain", "delay": "VelvetDelay", "chorus": "VelvetChorus",
         "sampler": "VelvetSampler", "layer": "VelvetLayer", "piano": "VelvetPiano", "synth": "VelvetSynth", "drive": "VelvetDrive", "vox": "VelvetVox", "rewind": "VelvetRewind", "comp": "VelvetComp", "limit": "VelvetLimit", "lofi": "VelvetLofi", "bass808": "Velvet808", "tune": "VelvetTune",
+        "ud": "VelvetUd",
         "amp": "VelvetAmp", "drummer": "VelvetDrummer", "mixdoc": "VelvetLens"}
 
 tag = sys.argv[1]
@@ -46,6 +47,8 @@ prev_hub_mac = previous.get("hub", {}).get("macUrl")
 
 products = []
 for pid in sorted(DIRS):
+    if pid not in versions:
+        continue                       # known to the build, not released yet (versions.json decides)
     d = DIRS[pid]
     exe = os.path.join(dist, d + "-Setup.exe")
     if not os.path.exists(exe):
@@ -86,9 +89,9 @@ manifest = {"release": tag, "hub": hub, "products": products}
 guide_file = os.path.join(here, "guide.json")
 if os.path.exists(guide_file):
     manifest["guide"] = json.load(open(guide_file, encoding="utf-8"))
-missing_ver = [pid for pid in DIRS if pid not in versions]
-if missing_ver:
-    sys.exit("versions.json has no entry for: " + ", ".join(missing_ver))
+unknown = [pid for pid in versions if pid != "hub" and pid not in DIRS]
+if unknown:
+    sys.exit("versions.json lists products the pipeline does not know: " + ", ".join(unknown))
 with open(os.path.join(dist, "manifest.json"), "w", encoding="utf-8") as f:
     json.dump(manifest, f, indent=2, ensure_ascii=False)
 print(json.dumps(manifest, indent=2, ensure_ascii=False))

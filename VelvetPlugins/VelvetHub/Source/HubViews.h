@@ -392,6 +392,38 @@ inline void drawArt (juce::Graphics& g, const juce::String& id, juce::Rectangle<
         g.setColour (juce::Colours::black.withAlpha (0.25f));
         for (float x = grille.getX() + 4.0f; x < grille.getRight(); x += 5.0f) g.drawVerticalLine ((int) x, grille.getY(), grille.getBottom());
     }
+    else if (id == "ud")
+    {
+        // oud: round bowl, rose (sound hole), short neck and the pegbox bent back
+        auto bowl = juce::Rectangle<float> (s * 0.78f, s * 0.78f).withCentre ({ cx - s * 0.18f, cy + s * 0.04f });
+        g.setColour (juce::Colours::black.withAlpha (0.25f)); g.fillEllipse (bowl.translated (0, 3));
+        g.setColour (ink.withAlpha (0.92f)); g.fillEllipse (bowl);
+        g.setColour (c.darker (0.6f)); g.fillEllipse (bowl.withSizeKeepingCentre (s * 0.16f, s * 0.16f).translated (s * 0.06f, -s * 0.05f));
+        juce::Path neck; neck.startNewSubPath (bowl.getCentreX() + s * 0.3f, bowl.getCentreY() - s * 0.1f);
+        neck.lineTo (bowl.getCentreX() + s * 0.72f, bowl.getCentreY() - s * 0.3f);
+        stroke (neck, s * 0.09f, ink.withAlpha (0.92f));
+        juce::Path box; box.startNewSubPath (bowl.getCentreX() + s * 0.72f, bowl.getCentreY() - s * 0.3f);
+        box.lineTo (bowl.getCentreX() + s * 0.8f, bowl.getCentreY() - s * 0.12f);
+        stroke (box, s * 0.07f, ink.withAlpha (0.92f));
+        for (int k = 0; k < 4; ++k)
+        {
+            juce::Path str; str.startNewSubPath (bowl.getCentreX() - s * 0.12f, bowl.getCentreY() + s * 0.12f + (float) k * 2.0f - 3.0f);
+            str.lineTo (bowl.getCentreX() + s * 0.72f, bowl.getCentreY() - s * 0.3f + (float) k * 1.2f - 2.0f);
+            stroke (str, 0.8f, juce::Colours::black.withAlpha (0.35f));
+        }
+    }
+    else
+    {
+        // a product added later by the manifest: a simple wave mark
+        juce::Path w;
+        for (int i = 0; i <= 60; ++i)
+        {
+            const float t = (float) i / 60.0f, x = r.getX() + r.getWidth() * t;
+            const float y = cy - std::sin (t * juce::MathConstants<float>::twoPi * 2.0f) * s * 0.25f * (1.0f - std::abs (t - 0.5f));
+            if (i == 0) w.startNewSubPath (x, y); else w.lineTo (x, y);
+        }
+        stroke (w, 3.0f, ink);
+    }
 }
 
 //==============================================================================

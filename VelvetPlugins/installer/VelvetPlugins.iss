@@ -119,6 +119,9 @@ Name: "limit";     Description: "Velvet Limit (limiter + LUFS meter)"; Types: fu
 Name: "lofi";      Description: "Velvet Lofi (tape, vinyl, bit crusher)"; Types: full custom
 Name: "bass808";   Description: "Velvet 808 (808 bass synth)"; Types: full custom
 Name: "tune";      Description: "Velvet Tune (pitch correction / autotune)"; Types: full custom
+#ifdef V_ud
+Name: "ud";        Description: "Velvet Ud (physical-model oud)"; Types: full custom
+#endif
 
 [Files]
 ; Each .vst3 is a folder bundle; copy it whole into the standard VST3 location.
@@ -139,6 +142,9 @@ Source: "..\build\VelvetLimit\VelvetLimit_artefacts\Release\VST3\Velvet Limit.vs
 Source: "..\build\VelvetLofi\VelvetLofi_artefacts\Release\VST3\Velvet Lofi.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Lofi.vst3";       Components: lofi;      Flags: recursesubdirs ignoreversion
 Source: "..\build\Velvet808\Velvet808_artefacts\Release\VST3\Velvet 808.vst3\*";                  DestDir: "{commoncf64}\VST3\Velvet 808.vst3";          Components: bass808;   Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetTune\VelvetTune_artefacts\Release\VST3\Velvet Tune.vst3\*";            DestDir: "{commoncf64}\VST3\Velvet Tune.vst3";      Components: tune;      Flags: recursesubdirs ignoreversion
+#ifdef V_ud
+Source: "..\build\VelvetUd\VelvetUd_artefacts\Release\VST3\Velvet Ud.vst3\*";                DestDir: "{commoncf64}\VST3\Velvet Ud.vst3";        Components: ud;        Flags: recursesubdirs ignoreversion
+#endif
 Source: "..\build\VelvetDrive\VelvetDrive_artefacts\Release\VST3\Velvet Drive.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Drive.vst3";     Components: drive;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetAmp\VelvetAmp_artefacts\Release\VST3\Velvet Amp.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Amp.vst3";       Components: amp;       Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetAmp\VelvetAmp_artefacts\Release\Standalone\Velvet Amp.exe";        DestDir: "{app}";                                     Components: amp;       Flags: ignoreversion
@@ -186,9 +192,15 @@ Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\limit"; ValueType: string;
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\lofi"; ValueType: string; ValueName: "Version"; ValueData: "{#V_lofi}"; Components: lofi; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\bass808"; ValueType: string; ValueName: "Version"; ValueData: "{#V_bass808}"; Components: bass808; Flags: uninsdeletekey
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\tune"; ValueType: string; ValueName: "Version"; ValueData: "{#V_tune}"; Components: tune; Flags: uninsdeletekey
+#ifdef V_ud
+Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\ud"; ValueType: string; ValueName: "Version"; ValueData: "{#V_ud}"; Components: ud; Flags: uninsdeletekey
+#endif
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\mixdoc"; ValueType: string; ValueName: "Version"; ValueData: "{#V_mixdoc}"; Components: mixdoc; Flags: uninsdeletekey
 
 [UninstallDelete]
+#ifdef V_ud
+Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Ud.vst3"
+#endif
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet Reverb.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet EQ.vst3"
 Type: filesandordirs; Name: "{commoncf64}\VST3\Velvet HalfTime.vst3"

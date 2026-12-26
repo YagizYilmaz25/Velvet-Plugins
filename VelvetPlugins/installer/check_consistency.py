@@ -17,12 +17,16 @@ for c in catalog:
     if not re.fullmatch(r"#[0-9a-f]{6}", c.get("colour", "")): errs.append(f"catalog {c['id']}: colour must be #rrggbb")
 if set(cat_ids) != ids: errs.append(f"catalog.json vs versions.json: only in catalog {set(cat_ids)-ids}, only in versions {ids-set(cat_ids)}")
 mm = rd(here, "make_manifest.py"); dirs = dict(re.findall(r'"(\w+)":\s*"(Velvet\w+)"', mm[mm.index("DIRS"):mm.index("}", mm.index("DIRS"))]))
-if set(dirs) != ids: errs.append(f"make_manifest DIRS vs versions.json: {set(dirs) ^ ids}")
+if not ids <= set(dirs): errs.append(f"make_manifest DIRS lacks: {ids - set(dirs)}")
 wf = rd(root, "..", ".github", "workflows", "build.yml")
-m = re.search(r'\$ids = (.*)', wf); wids = set(re.findall(r'"(\w+)"', m.group(1))) if m else set()
-if wids != ids: errs.append(f"build.yml installer ids vs versions.json: {wids ^ ids}")
+m = re.search(r'\$ids = (.*)', wf)
+if not m or "versions" not in wf[max(0, m.start() - 400):m.end()] and "$v.PSObject" not in m.group(1):
+    wids = set(re.findall(r'"(\w+)"', m.group(1))) if m else set()
+    if wids != ids: errs.append(f"build.yml installer ids vs versions.json: {wids ^ ids}")
+for d in sorted(set(dirs[i] for i in ids)):
+    if f"{d}_VST3" not in wf and d not in ("VelvetDrummer", "VelvetLens"): errs.append(f"build.yml Windows targets lack {d}_VST3")
 pk = rd(here, "mac", "make_pkgs.sh"); mids = set(re.findall(r'^\s*"(\w+)\s+Velvet', pk, re.M))
-if mids != ids: errs.append(f"make_pkgs.sh vs versions.json: {mids ^ ids}")
+if not ids <= mids: errs.append(f"make_pkgs.sh lacks: {ids - mids}")
 iss = rd(here, "Product.iss"); iids = set(re.findall(r'Prod == "(\w+)"', iss))
 if not ids <= iids: errs.append(f"Product.iss lacks: {ids - iids}")
 for d in set(dirs.values()):
