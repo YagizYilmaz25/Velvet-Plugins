@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetLayer VERSION 2.1.0)
+project(VelvetLayer VERSION 3.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -28,6 +28,7 @@ juce_add_plugin(VelvetLayer
     PLUGIN_CODE               Vly1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Layer"
+    PLUGIN_NAME               "Velvet Hale"
     BUNDLE_ID                 com.velvetaudio.velvetlayer
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."
@@ -35,7 +36,7 @@ juce_add_plugin(VelvetLayer
     NEEDS_MIDI_INPUT          FALSE
     NEEDS_MIDI_OUTPUT         FALSE
     IS_MIDI_EFFECT            FALSE
-    VST3_CATEGORIES           Fx
+    VST3_CATEGORIES           Fx "Pitch Shift"
     COPY_PLUGIN_AFTER_BUILD   FALSE
 )
 
@@ -63,3 +64,9 @@ target_link_libraries(VelvetLayer
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
 )
+
+# Developer tools (offline engine tests + editor snapshot): never part of the release build.
+option(VELVETLAYER_BUILD_TESTS "Build the Velvet Hale engine tests and snapshot tool" OFF)
+if (VELVETLAYER_BUILD_TESTS)
+    add_subdirectory(Tests)
+endif()
