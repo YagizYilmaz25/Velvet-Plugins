@@ -78,11 +78,17 @@
   #error Unknown product
 #endif
 
+; DName = name people see (catalog.json, passed by the workflow). PName stays the file / bundle name,
+; so installed paths, old projects and Velvet Hub detection do not change when a product is renamed.
+#ifndef DName
+  #define DName PName
+#endif
+
 [Setup]
 AppId=VelvetAudio.{#Prod}
-AppName={#PName}
+AppName={#DName}
 AppVersion={#PVer}
-AppVerName={#PName} {#PVer}
+AppVerName={#DName} {#PVer}
 AppPublisher=Velvet Audio
 DefaultDirName={autopf}\Velvet Audio
 DisableDirPage=yes
@@ -100,7 +106,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 WizardStyle=modern
-UninstallDisplayName={#PName}
+UninstallDisplayName={#DName}
 CloseApplications=yes
 LicenseFile=license.txt
 
@@ -128,8 +134,14 @@ Source: "license.txt"; DestDir: "{app}"; DestName: "Velvet Audio - Lisans.txt"; 
 
 #if Prod == "amp" || Prod == "drummer" || Prod == "mixdoc"
 [Icons]
-Name: "{group}\{#PName}"; Filename: "{app}\{#PName}.exe"
-Name: "{autodesktop}\{#PName}"; Filename: "{app}\{#PName}.exe"
+Name: "{group}\{#DName}"; Filename: "{app}\{#PName}.exe"
+Name: "{autodesktop}\{#DName}"; Filename: "{app}\{#PName}.exe"
+#if DName != PName
+[InstallDelete]
+; shortcuts with the old name
+Type: files; Name: "{group}\{#PName}.lnk"
+Type: files; Name: "{autodesktop}\{#PName}.lnk"
+#endif
 #endif
 
 [Registry]

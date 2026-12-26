@@ -45,9 +45,10 @@ jobs:
         run: |
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           $v = Get-Content installer\versions.json -Raw | ConvertFrom-Json
+          $names = @{}; (Get-Content installer\catalog.json -Raw -Encoding UTF8 | ConvertFrom-Json).products | ForEach-Object { $names[$_.id] = $_.name }
           $ids = "reverb","eq","halftime","sidechain","delay","chorus","sampler","layer","piano","synth","drive","vox","rewind","comp","limit","lofi","bass808","tune","amp","drummer","mixdoc"
           foreach ($id in $ids) {
-            & $iscc /Q "/DProd=$id" "/DPVer=$($v.$id)" installer\Product.iss
+            & $iscc /Q "/DProd=$id" "/DPVer=$($v.$id)" "/DDName=$($names[$id])" installer\Product.iss
             if ($LASTEXITCODE -ne 0) { throw "installer for $id failed" }
           }
           & $iscc /Q "/DPVer=$($v.hub)" installer\VelvetHub.iss
