@@ -1,6 +1,6 @@
 #pragma once
 // Velvet Lens – objective measurements of a stereo mix (plain C++17).
-// Loudness follows ITU-R BS.1770-4 / EBU R128 (K-weighting, gating, LRA); true peak with 4x oversampling.
+// Loudness follows ITU-R BS.1770-5 / EBU R128 (K-weighting, gating, LRA); true peak with 8x oversampling.
 
 #include "Analysis.h"
 #include <array>
@@ -17,6 +17,8 @@ struct Measurements
     // loudness
     double integratedLufs = -70, lra = 0, maxShortTerm = -70, maxMomentary = -70;
     double truePeakDb = -100, samplePeakDb = -100, plr = 0;   // PLR = true peak - integrated
+    double psrLoudest = 0;                  // PSR (3 s true peak - short-term loudness) at the loudest passages
+    double crestDb = 0, lowCrestDb = 0;     // peak-to-RMS of the whole mix, and of the lows below 150 Hz
     std::vector<float> shortTerm;           // LUFS, one value per 0.5 s (3 s window)
     double shortTermStep = 0.5;
     int clippedRuns = 0;                    // runs of >= 3 samples at full scale
@@ -119,6 +121,7 @@ private:
         M.shortTerm.clear();
         for (size_t i = 0; i < st.size(); i += 5) M.shortTerm.push_back ((float) lufsOf (st[i]));
         for (auto v : st) M.maxShortTerm = std::max (M.maxShortTerm, lufsOf (v));
+        shortTerm100 = st;
         std::vector<double> g;
         double s2 = 0; int k2 = 0;
         for (auto v : st) if (lufsOf (v) > -70.0) { s2 += v; ++k2; }
@@ -136,26 +139,33 @@ private:
     }
 
     //--------------------------------------------------------------------------
-    void peaks (const std::vector<float>& L, const std::vector<float>& R, size_t n, double /*sr*/, Measurements& M)
+    void peaks (const std::vector<float>& L, const std::vector<float>& R, size_t n, double sr, Measurements& M)
     {
-        // 4x oversampling with a windowed-sinc interpolator (48 taps), as true-peak meters do
-        constexpr int over = 4, taps = 48;
-        static float h[over][taps / over];
+        // 8x oversampling with a Kaiser-windowed sinc interpolator (16 taps per phase). BS.1770 asks for at least 4x;
+        // 8x keeps the under-read of inter-sample peaks below about 0.1 dB up to 0.45 fs.
+        constexpr int over = 8, per = 16, half = per / 2;
+        static float h[over][per];
         static bool init = false;
         if (! init)
         {
+            auto bessel0 = [] (double x) { double s = 1, t = 1; for (int k = 1; k < 30; ++k) { t *= (x / (2 * k)) * (x / (2 * k)); s += t; } return s; };
+            const double beta = 7.0;
             for (int p = 0; p < over; ++p)
-                for (int k = 0; k < taps / over; ++k)
+                for (int k = 0; k < per; ++k)
                 {
-                    const double t = (k - (taps / over) / 2.0 + 1.0) - (double) p / over;
-                    const double x = M_PI * t;
-                    const double sinc = std::abs (t) < 1e-9 ? 1.0 : std::sin (x) / x;
-                    const double w = 0.5 + 0.5 * std::cos (M_PI * t / (taps / over / 2.0 + 0.5));
+                    const double t = (k - half + 1) - (double) p / over;          // sample (i + k - half + 1) relative to the point i + p/over
+                    const double sinc = std::abs (t) < 1e-9 ? 1.0 : std::sin (M_PI * t) / (M_PI * t);
+                    const double r = t / (half + 0.5);
+                    const double w = std::abs (r) >= 1.0 ? 0.0 : bessel0 (beta * std::sqrt (1.0 - r * r)) / bessel0 (beta);
                     h[p][k] = (float) (sinc * w);
                 }
             init = true;
         }
-        double tp = 0, spk = 0, dcL = 0, dcR = 0;
+        // 3 s true peak on the 100 ms grid used by the short-term loudness (for PSR)
+        const size_t sub = (size_t) std::round (sr * 0.1);
+        std::vector<float> subPeak (n / sub + 1, 0.0f);
+
+        double tp = 0, spk = 0, dcL = 0, dcR = 0, sumSq = 0;
         int run = 0; size_t clippedSamples = 0;
         for (int ch = 0; ch < 2; ++ch)
         {
@@ -165,16 +175,21 @@ private:
             {
                 const float a = std::abs (x[i]);
                 spk = std::max (spk, (double) a);
+                sumSq += (double) x[i] * x[i];
                 if (a >= 0.9999f) { if (++run == 3) ++M.clippedRuns; if (run >= 3) ++clippedSamples; }
                 else run = 0;
                 (ch == 0 ? dcL : dcR) += x[i];
-                if (i + taps / over >= n || i < taps / over) continue;
-                for (int p = 1; p < over; ++p)
-                {
-                    double s = 0;
-                    for (int k = 0; k < taps / over; ++k) s += h[p][k] * x[i + (size_t) k - taps / over / 2 + 1];
-                    tp = std::max (tp, std::abs (s));
-                }
+                float local = a;
+                if (i >= (size_t) half && i + (size_t) half < n)
+                    for (int p = 1; p < over; ++p)
+                    {
+                        double s = 0;
+                        for (int k = 0; k < per; ++k) s += h[p][k] * x[i + (size_t) k - half + 1];
+                        local = std::max (local, (float) std::abs (s));
+                    }
+                tp = std::max (tp, (double) local);
+                float& sp = subPeak[i / sub];
+                sp = std::max (sp, local);
             }
         }
         tp = std::max (tp, spk);
@@ -183,6 +198,40 @@ private:
         M.plr = M.truePeakDb - M.integratedLufs;
         M.clippedSeconds = clippedSamples / M.sampleRate / 2.0;
         M.dcOffset = std::max (std::abs (dcL), std::abs (dcR)) / (double) n;
+        M.crestDb = M.samplePeakDb - 10.0 * std::log10 (std::max (sumSq / (2.0 * n), 1e-14));
+
+        // PSR at the loudest passages: median over the 3 s windows within 2 LU of the loudest one
+        std::vector<double> psr;
+        for (size_t b = 0; b < shortTerm100.size(); ++b)
+        {
+            const double l = lufsOf (shortTerm100[b]);
+            if (l < M.maxShortTerm - 2.0 || l < -60.0) continue;
+            float pk = 0;
+            for (size_t j = b; j < b + 30 && j < subPeak.size(); ++j) pk = std::max (pk, subPeak[j]);   // window b covers sub-blocks b..b+29
+            psr.push_back (20.0 * std::log10 (std::max ((double) pk, 1e-9)) - l);
+        }
+        if (! psr.empty())
+        {
+            std::nth_element (psr.begin(), psr.begin() + (long) psr.size() / 2, psr.end());
+            M.psrLoudest = psr[psr.size() / 2];
+        }
+
+        // low-end crest factor: mono below ~150 Hz (two 2nd-order low-passes)
+        {
+            Biquad a1, a2;
+            const double w = 2 * M_PI * 150.0 / sr, al = std::sin (w) / (2 * 0.7071), a0 = 1 + al, cw = std::cos (w);
+            for (Biquad* b : { &a1, &a2 })
+            {
+                b->b0 = (1 - cw) / 2 / a0; b->b1 = (1 - cw) / a0; b->b2 = b->b0; b->a1 = -2 * cw / a0; b->a2 = (1 - al) / a0;
+            }
+            double pk = 0, e = 0;
+            for (size_t i = 0; i < n; ++i)
+            {
+                const double y = a2.process (a1.process (0.5 * (L[i] + R[i])));
+                pk = std::max (pk, std::abs (y)); e += y * y;
+            }
+            M.lowCrestDb = e > 1e-12 ? 20.0 * std::log10 (std::max (pk, 1e-9)) - 10.0 * std::log10 (e / (double) n) : 0.0;
+        }
     }
 
     //--------------------------------------------------------------------------
@@ -343,6 +392,6 @@ private:
         }
     }
 
-    std::vector<double> momentary, subEnergy;
+    std::vector<double> momentary, subEnergy, shortTerm100;
 };
 } // namespace vmd

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetLens VERSION 1.2.0)
+project(VelvetLens VERSION 1.3.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,7 +17,7 @@ juce_add_gui_app(VelvetLens
     PRODUCT_NAME  "Velvet Lens"
     BUNDLE_ID     com.velvetaudio.velvetlens
     COMPANY_NAME  "Velvet Audio"
-    VERSION       1.1.0)
+    VERSION       ${PROJECT_VERSION})
 
 target_sources(VelvetLens PRIVATE Source/Main.cpp)
 
