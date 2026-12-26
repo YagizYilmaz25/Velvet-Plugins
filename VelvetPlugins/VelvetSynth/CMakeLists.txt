@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetSynth VERSION 1.2.0)
+project(VelvetSynth VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -22,8 +22,11 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
+# Velvet Yakamoz (formerly Velvet Synth). PLUGIN_NAME is the name the DAW shows; PRODUCT_NAME (bundle file),
+# codes and BUNDLE_ID stay as in 1.x so old projects find the same plugin.
 juce_add_plugin(VelvetSynth
     COMPANY_NAME              "Velvet"
+    PLUGIN_NAME               "Velvet Yakamoz"
     PLUGIN_MANUFACTURER_CODE  Vlvt
     PLUGIN_CODE               Vsy1
     FORMATS                   ${VELVET_FORMATS}
@@ -33,7 +36,7 @@ juce_add_plugin(VelvetSynth
     NEEDS_MIDI_INPUT          TRUE
     NEEDS_MIDI_OUTPUT         FALSE
     IS_MIDI_EFFECT            FALSE
-    VST3_CATEGORIES           Instrument
+    VST3_CATEGORIES           Instrument Synth
     COPY_PLUGIN_AFTER_BUILD   FALSE
 )
 
@@ -61,3 +64,9 @@ target_link_libraries(VelvetSynth
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
 )
+
+# Offline engine tests (no JUCE) and an editor snapshot tool. Off by default so the normal / CI build is unchanged.
+option(VELVETSYNTH_BUILD_TESTS "Build the Velvet Yakamoz engine tests" OFF)
+if (VELVETSYNTH_BUILD_TESTS)
+    add_subdirectory(Tests)
+endif()

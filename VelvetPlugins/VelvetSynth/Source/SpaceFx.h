@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Synth – "space" effects at the host rate, after the chorus and before the output gain:
+// Velvet Yakamoz (formerly Velvet Synth) – "space" effects at the host rate, after the chorus and before the output gain:
 //   HPF    : Juno-style 12 dB high-pass that thins the low end (20 Hz = off)
 //   ECHO   : the Velvet Delay engine (tape character, ping-pong, tempo-synced)
 //   REVERB : the Velvet Reverb engine (plate / room / hall / chamber, 1980s colour)
@@ -46,6 +46,7 @@ public:
         for (auto* b : { &sendL, &sendR, &wetL, &wetR }) b->assign (n, 0.0f);
         hpState = {};
         echoTail = verbTail = 0;
+        fbPhase = hpPhase = 0;
         echoMixSm = verbMixSm = 0.0f;
         hpfSm = 20.0f;
         lastVerbType = -1;
@@ -81,16 +82,19 @@ public:
             // feedback is glided in 32-sample steps: a sudden jump inside a full echo loop ticks
             const float fbTarget = std::clamp (params.echoFeedback, 0.0f, 0.9f);
             const float fbCoef = 1.0f - std::exp (-32.0f / (0.05f * sr));
-            for (int start = 0; start < n; start += 32)
+            // (the 32-sample grid runs on across blocks, so the result does not depend on the host block size)
+            for (int start = 0; start < n; )
             {
-                const int len = std::min (32, n - start);
-                if (std::abs (fbTarget - echoFbSm) > 1.0e-4f)
+                if (fbPhase == 0 && std::abs (fbTarget - echoFbSm) > 1.0e-4f)
                 {
                     echoFbSm += fbCoef * (fbTarget - echoFbSm);
                     if (std::abs (fbTarget - echoFbSm) <= 1.0e-4f) echoFbSm = fbTarget;
                     setEcho (params, echoFbSm);
                 }
+                const int len = std::min (32 - fbPhase, n - start);
                 delay.process (wetL.data() + start, wetR.data() + start, len, info);
+                start += len;
+                fbPhase = (fbPhase + len) & 31;
             }
             const float coef = 1.0f - std::exp (-1.0f / (0.03f * sr));
             for (int i = 0; i < n; ++i)
@@ -121,7 +125,7 @@ public:
             {
                 verbMixSm += coef * (params.verbMix - verbMixSm);
                 typeGain += typeCoef * (typeTarget - typeGain);
-                if (typeTarget == 0.0f && typeGain < 0.0005f) typeGain = 0.0f;
+                if (typeTarget < 0.5f && typeGain < 0.0005f) typeGain = 0.0f;
                 const float m = verbMixSm * verbMixSm * 1.6f * typeGain;
                 L[i] += wetL[(size_t) i] * m;
                 R[i] += wetR[(size_t) i] * m;
@@ -159,7 +163,7 @@ private:
 
         const int div = std::clamp (p.echoDiv, 0, (int) echoDivisions().size() - 1);
         if (force) echoFbSm = std::clamp (p.echoFeedback, 0.0f, 0.9f);
-        if (force || div != lastEchoDiv || p.echoTone != lastEchoTone)
+        if (force || div != lastEchoDiv || std::abs (p.echoTone - lastEchoTone) > 0.0f)
             setEcho (p, echoFbSm);
     }
 
@@ -186,14 +190,14 @@ private:
     void processHpf (float* L, float* R, int n)
     {
         const float target = std::clamp (params.hpfHz, 20.0f, 2000.0f);
-        if (target <= 20.5f && hpfSm <= 20.5f) { hpState = {}; return; }
+        if (target <= 20.5f && hpfSm <= 20.5f) { hpState = {}; hpPhase = (hpPhase + n) & 15; return; }
 
         const float smooth16 = 1.0f - std::exp (-16.0f / (0.02f * sr));
         float* ch[2] = { L, R };
         // TPT state-variable high-pass, 12 dB/oct, Q 0.6 (soft knee like the Juno's)
         for (int i = 0; i < n; ++i)
         {
-            if ((i & 15) == 0)
+            if (hpPhase == 0)
             {
                 hpfSm += smooth16 * (target - hpfSm);
                 const float g = std::tan (3.14159265f * std::min (hpfSm, 0.45f * sr) / sr);
@@ -211,6 +215,7 @@ private:
                 s[1] = 2.0f * v2 - s[1];
                 ch[c][i] = x - ck * v1 - v2;
             }
+            hpPhase = (hpPhase + 1) & 15;
         }
     }
 
@@ -222,7 +227,7 @@ private:
     float sr = 48000.0f;
     float echoMixSm = 0.0f, verbMixSm = 0.0f, hpfSm = 20.0f, typeGain = 1.0f, echoFbSm = 0.35f;
     float cg = 0.0f, ck = 1.0f, ca1 = 1.0f;
-    int echoTail = 0, verbTail = 0;
+    int echoTail = 0, verbTail = 0, fbPhase = 0, hpPhase = 0;
     int lastVerbType = -1, lastEchoDiv = -1;
     float lastDecay = -1.0f, lastEchoTone = -1.0f;
 };
