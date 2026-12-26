@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetTune VERSION 1.1.0)
+project(VelvetTune VERSION 1.2.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -29,6 +29,7 @@ juce_add_plugin(VelvetTune
     PLUGIN_CODE               Vtun
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Tune"
+    PLUGIN_NAME               "Velvet Compass"
     BUNDLE_ID                 com.velvetaudio.velvettune
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (vokal mikrofonu) işlemek için kullanır."

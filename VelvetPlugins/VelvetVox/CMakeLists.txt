@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetVox VERSION 1.3.0)
+project(VelvetVox VERSION 1.4.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -29,6 +29,7 @@ juce_add_plugin(VelvetVox
     PLUGIN_CODE               Vvox
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Vox"
+    PLUGIN_NAME               "Velvet Lark"
     BUNDLE_ID                 com.velvetaudio.velvetvox
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (vokal mikrofonu) işlemek için kullanır."
