@@ -27,7 +27,7 @@ struct CabSpec
 
 inline const CabSpec& cabSpec (int i)
 {
-    static const CabSpec c[8] = {
+    static const CabSpec c[9] = {
         { "1x12 Open",   108, 4.5f, 1.4f, 2, 5600, 4, { { 750, 1.0f, 0.8f }, { 1500, 1.5f, 1.0f }, { 2600, 2.5f, 1.6f }, { 4300, -7.0f, 3.0f }, { 350, -1.5f, 1.0f }, { 6800, -4.0f, 2.0f } }, 1.6f, 11 },
         { "2x12 Blue",    95, 5.0f, 1.6f, 3, 6400, 4, { { 900, 1.0f, 0.9f }, { 1800, 2.0f, 1.2f }, { 3200, 4.0f, 1.8f }, { 5300, -6.0f, 3.0f }, { 400, -0.5f, 1.0f }, { 2300, -1.5f, 3.0f } }, 1.8f, 23 },
         { "4x12 Green",   82, 6.0f, 1.8f, 4, 4800, 6, { { 1600, 2.5f, 0.8f }, { 3000, 1.5f, 1.8f }, { 4200, -8.0f, 3.0f }, { 600, 0.0f, 1.0f }, { 220, 2.0f, 1.2f }, { 2200, -1.0f, 4.0f } }, 1.5f, 37 },
@@ -40,8 +40,12 @@ inline const CabSpec& cabSpec (int i)
         // big 70s British 4x12 with high-power 12-inch speakers: deep and firm, very flat mids, smooth wide top
         // without the 2-3 kHz bite of the 4x12 V-Type, so a fuzz in front stays round
         { "4x12 Hi-Power", 78, 5.5f, 1.6f, 4, 5800, 5, { { 1100, 1.0f, 0.8f }, { 2500, 1.5f, 1.2f }, { 4600, -4.5f, 2.5f }, { 650, -0.5f, 1.0f }, { 160, 1.5f, 1.0f }, { 3400, 1.0f, 2.0f } }, 1.2f, 83 },
+        // oversized closed-back 4x12 with V-type speakers (the classic modern-metal cab): 75-80 Hz cone resonance
+        // in a big box, the speakers' 2-3 kHz presence peak, a slight dip around 1.3 kHz, steep fall above ~5.5 kHz,
+        // a 5-6 kHz breakup notch. Tight, deep low end without boom, clear chug.
+        { "4x12 Oversize V", 80, 6.0f, 1.9f, 4, 5500, 6, { { 2600, 4.5f, 1.4f }, { 1300, -2.0f, 1.6f }, { 5600, -7.5f, 3.2f }, { 420, -1.5f, 1.1f }, { 3800, 2.0f, 2.4f }, { 180, 1.0f, 1.2f } }, 1.6f, 97 },
     };
-    return c[juce::jlimit (0, 7, i)];
+    return c[juce::jlimit (0, 8, i)];
 }
 
 inline juce::StringArray cabNames() { return { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass" }; }
@@ -137,6 +141,24 @@ inline juce::AudioBuffer<float> designCab (int cab, int mic, float position, flo
     }
     ir.applyGain ((float) (1.0 / std::sqrt (e / juce::jmax (1, cnt))));
     return ir;
+}
+
+// Two microphones on the same speaker (e.g. a dynamic on the cap edge and a ribbon further off-centre), mixed like
+// in a studio: the second mic sits a little further out on the cone. Both IRs are minimum phase, so they sum
+// without comb filtering; the blend is level-matched (equal energy) so turning it doesn't change the volume.
+inline juce::AudioBuffer<float> designCabBlend (int cab, int mic, float position, float distance, int mic2, float blend, double sampleRate)
+{
+    auto a = designCab (cab, mic, position, distance, sampleRate);
+    blend = juce::jlimit (0.0f, 1.0f, blend);
+    if (blend <= 0.001f) return a;
+    auto b = designCab (cab, mic2, juce::jlimit (0.0f, 1.0f, position + 0.25f), distance, sampleRate);
+    const int n = juce::jmin (a.getNumSamples(), b.getNumSamples());
+    double ea = 0.0, eb = 0.0, em = 0.0;
+    for (int i = 0; i < n; ++i) { ea += (double) a.getSample (0, i) * a.getSample (0, i); eb += (double) b.getSample (0, i) * b.getSample (0, i); }
+    for (int i = 0; i < n; ++i) { const float v = (1.0f - blend) * a.getSample (0, i) + blend * b.getSample (0, i); a.setSample (0, i, v); em += (double) v * v; }
+    const double want = (1.0 - blend) * ea + blend * eb;
+    if (em > 1e-12) a.applyGain ((float) std::sqrt (want / em));
+    return a;
 }
 
 } // namespace dv

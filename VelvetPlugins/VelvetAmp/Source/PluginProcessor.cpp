@@ -1,13 +1,16 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "Common.h"
+#include <map>
 
 const juce::StringArray VelvetAmpAudioProcessor::pedalNames   { "Overdrive", "Distortion", "Fuzz", "Capture" };
-const juce::StringArray VelvetAmpAudioProcessor::chorusModes  { "Juno I", "Juno II", "Juno I+II", "Dimension", "Ensemble", "Wide" };
-const juce::StringArray VelvetAmpAudioProcessor::ampNames     { "Clean", "Crunch", "Lead", "Modern", "BassPick", "Capture", "Tweed 50", "Custom 100", "Blue Lead", "German Lead" };
+const juce::StringArray VelvetAmpAudioProcessor::chorusModes  { "Vintage I", "Vintage II", "Vintage I+II", "Dimension", "Ensemble", "Wide" };
+const juce::StringArray VelvetAmpAudioProcessor::ampNames     { "Clean", "Crunch", "Lead", "Modern", "BassPick", "Capture", "Tweed 50", "Custom 100", "Blue Lead", "German Lead",
+                                                                "Iron Dual", "Red Thrash", "Steel Modern" };
 const juce::StringArray VelvetAmpAudioProcessor::bassVoices   { "Vintage", "Modern", "Grit" };
 const juce::StringArray VelvetAmpAudioProcessor::bassMidFreqs { "220 Hz", "450 Hz", "800 Hz", "1.6 kHz", "3 kHz" };
-const juce::StringArray VelvetAmpAudioProcessor::cabNames     { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass", "User IR", "4x10 Tweed", "4x12 Hi-Power" };
+const juce::StringArray VelvetAmpAudioProcessor::cabNames     { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass", "User IR", "4x10 Tweed", "4x12 Hi-Power",
+                                                                "4x12 Oversize V" };
 const juce::StringArray VelvetAmpAudioProcessor::micNames     { "Dynamic", "Ribbon", "Condenser" };
 const juce::StringArray VelvetAmpAudioProcessor::delayModes   { "Digital", "Tape", "Analog", "Diffuse" };
 const juce::StringArray VelvetAmpAudioProcessor::reverbModes  { "Room", "Chamber", "Hall", "Plate" };
@@ -27,96 +30,220 @@ namespace
         const char* pedalCapture = nullptr;
     };
 
+    // Level match (measured offline with guitar and bass DI recordings at -8 dBFS peak, BS.1770 loudness): added to
+    // the preset's Output, so every factory preset plays at about -16 LUFS for the same playing.
+    float presetLevelDb (const juce::String& name)
+    {
+        static const std::map<juce::String, float> trims {
+        // LEVEL-TRIMS-BEGIN
+        { "Velvet Crunch", -3.0f },
+        { "Sparkling Clean", 4.8f },
+        { "Chime Class A", -1.1f },
+        { "British Crunch", -0.6f },
+        { "British Hot Lead", -0.5f },
+        { "Boosted Metal Rhythm", 0.7f },
+        { "Driven Red Channel", -0.9f },
+        { "Liquid Lead", 0.5f },
+        { "Hot Rod Rock", 0.1f },
+        { "Pushed Vintage Combo", -0.6f },
+        { "Swedish Chainsaw", 0.4f },
+        { "Transparent Drive Clean", 4.9f },
+        { "Ambient Clean", 6.2f },
+        { "Velvet Modern Metal", -2.8f },
+        { "Velvet Blues", -2.9f },
+        { "Dreamy Chorus Clean", 7.0f },
+        { "BassPick Vintage", -0.5f },
+        { "BassPick Modern Slap", -4.2f },
+        { "BassPick Grit", 3.0f },
+        { "BassPick 1x15 Dub", -3.4f },
+        { "Bass DI Preamp", 7.5f },
+        { "Anadolu Rock Clean", -0.1f },
+        { "Anadolu Rock Crunch", -0.5f },
+        { "Anadolu Rock Solo", -0.7f },
+        { "Anadolu Rock Vibe", -1.8f },
+        { "Ringing Chords Clean", 7.1f },
+        { "Ringing Chords Drive", 3.9f },
+        { "Floating Solo Warm", -2.5f },
+        { "Floating Solo Bright", -1.7f },
+        { "Arena Rock Lead", -0.4f },
+        { "Arena Rock Lead Smooth", -1.0f },
+        { "Tight Thrash Rhythm", -1.5f },
+        { "Modern Metal Wall", -3.3f },
+        { "Low Tuned Djent", -1.3f },
+        { "Metalcore Lead", -0.7f },
+        { "Classic Thrash Scoop", -0.8f },
+        { "Doom Sludge", -4.1f },
+        { "Arena Rock Rhythm", -2.6f },
+        { "Hard Rock Crunch", -3.7f },
+        { "Nu Metal Drop", -2.5f },
+        { "Shred Lead", -1.6f },
+        { "Post Rock Swell", 2.4f },
+        { "Indie Jangle Clean", 2.4f },
+        { "Funk Rhythm Clean", 7.9f },
+        { "Blues Rock Lead", -4.1f },
+        { "Grunge Wall", -5.0f },
+        { "Stoner Fuzz", -10.1f },
+        // LEVEL-TRIMS-END
+        };
+        const auto it = trims.find (name);
+        return it != trims.end() ? it->second : 0.0f;
+    }
+
     const std::vector<RigPreset>& rigPresets()
     {
         static const std::vector<RigPreset> list {
             { "Velvet Crunch",            {} },
-            { "Twin Clean",               { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 4 }, { "revon", 1 }, { "revmix", 22 }, { "gate", -75 } }, "TwinVerb Norm Bright" },
-            { "AC15 Top Boost",           { { "amp", 5 }, { "cab", 1 }, { "revon", 1 }, { "revmode", 0 }, { "revmix", 15 } }, "VOXAC15 TopBoost" },
+            { "Sparkling Clean",               { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 4 }, { "revon", 1 }, { "revmix", 22 }, { "gate", -75 } }, "TwinVerb Norm Bright" },
+            { "Chime Class A",           { { "amp", 5 }, { "cab", 1 }, { "revon", 1 }, { "revmode", 0 }, { "revmix", 15 } }, "VOXAC15 TopBoost" },
             { "British Crunch",           { { "amp", 5 }, { "cab", 2 } }, "JCM2000 Crunch" },
-            { "JCM900 Lead",              { { "amp", 5 }, { "cab", 2 }, { "dlyon", 1 }, { "dlyms", 380 }, { "dlymix", 18 } }, "JCM90050WDualVerbChBG12" },
-            { "5150 Metal",               { { "amp", 5 }, { "cab", 3 }, { "gate", -55 } }, "5150 BlockLetter Boosted" },
-            { "6505+ Red + Drive",        { { "amp", 5 }, { "cab", 3 }, { "gate", -55 } }, "6505+ Red MXR Drive" },
-            { "Mark III Lead",            { { "amp", 5 }, { "cab", 3 }, { "dlyon", 1 }, { "dlyms", 420 }, { "dlymix", 20 } }, "III Red 805" },
-            { "Splawn Rock",              { { "amp", 5 }, { "cab", 2 } }, "Splawn Gear 2" },
-            { "Magnatone Pushed",         { { "amp", 5 }, { "cab", 1 }, { "revon", 1 }, { "revmix", 15 } }, "Magnatone Pushed TS9" },
-            { "Swedish HM-2",             { { "amp", 5 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 2 }, { "gate", -55 } }, "JCM2000 Crunch", "HM-2 SWEDE" },
-            { "Klone into Twin",          { { "amp", 5 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 3.5f }, { "revon", 1 }, { "revmix", 18 } }, "TwinVerb Vibrato Bright", "Klone plus BB medGain" },
+            { "British Hot Lead",              { { "amp", 5 }, { "cab", 2 }, { "dlyon", 1 }, { "dlyms", 380 }, { "dlymix", 18 } }, "JCM90050WDualVerbChBG12" },
+            { "Boosted Metal Rhythm",               { { "amp", 5 }, { "cab", 3 }, { "gate", -55 } }, "5150 BlockLetter Boosted" },
+            { "Driven Red Channel",        { { "amp", 5 }, { "cab", 3 }, { "gate", -55 } }, "6505+ Red MXR Drive" },
+            { "Liquid Lead",            { { "amp", 5 }, { "cab", 3 }, { "dlyon", 1 }, { "dlyms", 420 }, { "dlymix", 20 } }, "III Red 805" },
+            { "Hot Rod Rock",              { { "amp", 5 }, { "cab", 2 } }, "Splawn Gear 2" },
+            { "Pushed Vintage Combo",         { { "amp", 5 }, { "cab", 1 }, { "revon", 1 }, { "revmix", 15 } }, "Magnatone Pushed TS9" },
+            { "Swedish Chainsaw",             { { "amp", 5 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 2 }, { "gate", -55 } }, "JCM2000 Crunch", "HM-2 SWEDE" },
+            { "Transparent Drive Clean",          { { "amp", 5 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 3.5f }, { "revon", 1 }, { "revmix", 18 } }, "TwinVerb Vibrato Bright", "Klone plus BB medGain" },
             { "Ambient Clean",            { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "choon", 1 }, { "chomode", 3 }, { "chomix", 50 }, { "dlyon", 1 }, { "dlymode", 1 }, { "dlyms", 460 }, { "dlyfb", 50 }, { "dlymix", 30 },
                                             { "revon", 1 }, { "revmode", 2 }, { "revdecay", 5.5f }, { "revmix", 40 } }, "Magnatone Ch1 Norm" },
             { "Velvet Modern Metal",      { { "amp", 3 }, { "gain", 6.5f }, { "tight", 110 }, { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 0 }, { "plevel", 6 }, { "mid", 4 }, { "treble", 6.5f }, { "cab", 3 }, { "gate", -55 } } },
             { "Velvet Blues",             { { "amp", 1 }, { "gain", 4 }, { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 35 }, { "plevel", 4 }, { "cab", 0 }, { "revon", 1 }, { "revmix", 15 } } },
-            { "Juno Clean",               { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "out", -3 }, { "choon", 1 }, { "chomode", 2 }, { "chomix", 45 }, { "revon", 1 }, { "revmix", 20 } }, "TwinVerb Norm Bright" },
+            { "Dreamy Chorus Clean",               { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "out", -3 }, { "choon", 1 }, { "chomode", 2 }, { "chomix", 45 }, { "revon", 1 }, { "revmix", 20 } }, "TwinVerb Norm Bright" },
             { "BassPick Vintage",         { { "amp", 4 }, { "bpvoice", 0 }, { "gain", 4.5f }, { "bass", 6 }, { "mid", 5.5f }, { "bpmidf", 1 }, { "treble", 4.5f }, { "cab", 4 }, { "mic", 0 }, { "micpos", 40 }, { "tight", 20 }, { "gateon", 0 } } },
             { "BassPick Modern Slap",     { { "amp", 4 }, { "bpvoice", 1 }, { "gain", 5 }, { "bass", 6.5f }, { "mid", 3.5f }, { "bpmidf", 2 }, { "treble", 6.5f }, { "presence", 6.5f }, { "bright", 1 }, { "cab", 4 }, { "mic", 2 }, { "tight", 20 }, { "gateon", 0 } } },
             { "BassPick Grit",            { { "amp", 4 }, { "bpvoice", 2 }, { "gain", 6.5f }, { "bass", 5.5f }, { "mid", 6 }, { "bpmidf", 3 }, { "treble", 5.5f }, { "bpblend", 25 }, { "cab", 4 }, { "tight", 20 } } },
             { "BassPick 1x15 Dub",        { { "amp", 4 }, { "bpvoice", 0 }, { "gain", 3.5f }, { "bass", 7 }, { "mid", 4 }, { "bpmidf", 0 }, { "treble", 3 }, { "presence", 3 }, { "cab", 5 }, { "mic", 1 }, { "tight", 20 }, { "gateon", 0 } } },
             { "Bass DI Preamp",           { { "amp", 5 }, { "cabon", 0 }, { "gateon", 0 } }, "DP3X" },
-            // Batuhan Mutlugil (Duman): Telecaster (bridge pickup) straight into a 50 W EL84 tweed combo with
-            // 4x10 and 1x15 cabs, a Tube Screamer as a push, a germanium overdrive for leads, compressor,
-            // analog delay, vibe and tremolo. Voiced for a single-coil bridge pickup.
-            { "Batuhan Clean",            { { "amp", 6 }, { "gain", 2.4f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 6.5f }, { "presence", 5.5f }, { "master", 5 }, { "sag", 45 }, { "bright", 1 },
+            // Anadolu rock: single-coil bridge pickup into a 50 W EL84 tweed combo (4x10), a TS-style push, a germanium
+            // overdrive for leads, compressor, analog delay, vibe and tremolo.
+            { "Anadolu Rock Clean",            { { "amp", 6 }, { "gain", 2.4f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 6.5f }, { "presence", 5.5f }, { "master", 5 }, { "sag", 45 }, { "bright", 1 },
                                             { "cab", 7 }, { "mic", 0 }, { "micpos", 35 }, { "gate", -70 },
                                             { "cmpon", 1 }, { "cmpsus", 45 }, { "cmptone", 55 }, { "cmpblend", 60 },
                                             { "revon", 1 }, { "revmode", 3 }, { "revdecay", 1.8f }, { "revmix", 16 }, { "out", 4 } } },
-            { "Batuhan Crunch",           { { "amp", 6 }, { "gain", 5.2f }, { "bass", 4.5f }, { "mid", 6.5f }, { "treble", 6 }, { "presence", 5.5f }, { "master", 6.5f }, { "sag", 55 },
+            { "Anadolu Rock Crunch",           { { "amp", 6 }, { "gain", 5.2f }, { "bass", 4.5f }, { "mid", 6.5f }, { "treble", 6 }, { "presence", 5.5f }, { "master", 6.5f }, { "sag", 55 },
                                             { "cab", 7 }, { "mic", 0 }, { "micpos", 35 }, { "gate", -68 },
                                             { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 15 }, { "ptone", 55 }, { "plevel", 4 },
                                             { "cmpon", 1 }, { "cmpsus", 30 }, { "cmptone", 55 }, { "cmpblend", 45 },
                                             { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.2f }, { "revmix", 12 } } },
-            { "Batuhan Solo",             { { "amp", 6 }, { "gain", 6.5f }, { "bass", 4.5f }, { "mid", 7 }, { "treble", 6 }, { "presence", 6 }, { "master", 7 }, { "sag", 60 },
+            { "Anadolu Rock Solo",             { { "amp", 6 }, { "gain", 6.5f }, { "bass", 4.5f }, { "mid", 7 }, { "treble", 6 }, { "presence", 6 }, { "master", 7 }, { "sag", 60 },
                                             { "cab", 7 }, { "mic", 0 }, { "micpos", 30 }, { "gate", -62 },
                                             { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 30 }, { "ptone", 60 }, { "plevel", 3 },
                                             { "geon", 1 }, { "gedrive", 45 }, { "getone", 55 }, { "gelevel", 3 },
                                             { "dlyon", 1 }, { "dlymode", 2 }, { "dlyms", 420 }, { "dlyfb", 30 }, { "dlytone", 4500 }, { "dlymix", 20 },
                                             { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.2f }, { "revmix", 10 }, { "out", 1.5f } } },
-            { "Batuhan Vibe",             { { "amp", 6 }, { "gain", 4.6f }, { "bass", 4.5f }, { "mid", 6 }, { "treble", 6 }, { "presence", 5.5f }, { "master", 6 }, { "sag", 55 },
+            { "Anadolu Rock Vibe",             { { "amp", 6 }, { "gain", 4.6f }, { "bass", 4.5f }, { "mid", 6 }, { "treble", 6 }, { "presence", 5.5f }, { "master", 6 }, { "sag", 55 },
                                             { "cab", 7 }, { "mic", 0 }, { "micpos", 35 }, { "gate", -68 },
                                             { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 12 }, { "ptone", 50 }, { "plevel", 3 },
                                             { "uvon", 1 }, { "uvmode", 0 }, { "uvspeed", 2.2f }, { "uvint", 65 },
                                             { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.4f }, { "revmix", 14 }, { "out", 4 } } },
-            // Sakin - "Bu Defa": ringing open chords around A, near-clean amp, body at 180-250 Hz, top rolling off from
-            // about 4-5 kHz, little below 90 Hz, light room. The part is double-tracked and panned hard left/right on the
-            // record, so record it twice. "Final" adds a light overdrive for the louder last section (after 3:02).
-            { "Sakin Bu Defa",            { { "amp", 0 }, { "gain", 3.5f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 5.5f }, { "presence", 4 },
+            // Ringing open chords: near-clean amp, body at 180-250 Hz, top rolling off from about 4-5 kHz, little below
+            // 90 Hz, light room. Record it twice and pan hard left/right. "Drive" adds a light overdrive for louder parts.
+            { "Ringing Chords Clean",            { { "amp", 0 }, { "gain", 3.5f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 5.5f }, { "presence", 4 },
                                             { "cab", 1 }, { "mic", 0 }, { "tight", 90 },
                                             { "eqon", 1 }, { "eq200", 1 }, { "eq6k4", -3 },
                                             { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.2f }, { "revmix", 12 } } },
-            { "Sakin Bu Defa Final",      { { "amp", 0 }, { "gain", 3.5f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 5.5f }, { "presence", 4 },
+            { "Ringing Chords Drive",      { { "amp", 0 }, { "gain", 3.5f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 5.5f }, { "presence", 4 },
                                             { "cab", 1 }, { "mic", 0 }, { "tight", 90 },
                                             { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 25 }, { "ptone", 50 }, { "plevel", 3 },
                                             { "eqon", 1 }, { "eq200", 1 }, { "eq6k4", -3 },
                                             { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.2f }, { "revmix", 12 } } },
-            // Pink Floyd - "Comfortably Numb" solos (David Gilmour, The Wall): Strat into a Muff-style fuzz and a
-            // sustainer, a clean 70s British 100 W head into a 4x12 with high-power speakers, a rotating speaker mixed
-            // in low, a long delay kept quiet. Solo 1 is the neck + bridge pickups (rounder), Solo 2 the bridge pickup.
-            { "Comfortably Numb Solo 1",  { { "amp", 7 }, { "gain", 4 }, { "bass", 5 }, { "mid", 6 }, { "treble", 5.5f }, { "presence", 5 }, { "master", 6 }, { "sag", 40 },
+            // Floating fuzz solos: single coils into a Muff-style fuzz and a sustainer, a clean 70s British 100 W head into
+            // a 4x12 with high-power speakers, a rotating speaker mixed in low, a long quiet delay. Warm = neck + bridge.
+            { "Floating Solo Warm",  { { "amp", 7 }, { "gain", 4 }, { "bass", 5 }, { "mid", 6 }, { "treble", 5.5f }, { "presence", 5 }, { "master", 6 }, { "sag", 40 },
                                             { "cab", 8 }, { "mic", 0 }, { "micpos", 40 }, { "gate", -70 },
                                             { "cmpon", 1 }, { "cmpsus", 40 }, { "cmptone", 50 }, { "cmpblend", 80 },
                                             { "pedalon", 1 }, { "pedal", 2 }, { "pdrive", 60 }, { "ptone", 50 }, { "plevel", 0 },
                                             { "rton", 1 }, { "rtspeed", 0 }, { "rtdepth", 55 }, { "rtmix", 25 },
                                             { "dlyon", 1 }, { "dlymode", 0 }, { "dlyms", 370 }, { "dlyfb", 25 }, { "dlytone", 6000 }, { "dlymix", 14 },
                                             { "revon", 1 }, { "revmode", 2 }, { "revdecay", 2.4f }, { "revmix", 14 }, { "out", -1.5f } } },
-            { "Comfortably Numb Solo 2",  { { "amp", 7 }, { "gain", 4.5f }, { "bass", 5 }, { "mid", 6 }, { "treble", 5.5f }, { "presence", 5.5f }, { "master", 6.5f }, { "sag", 40 },
+            { "Floating Solo Bright",  { { "amp", 7 }, { "gain", 4.5f }, { "bass", 5 }, { "mid", 6 }, { "treble", 5.5f }, { "presence", 5.5f }, { "master", 6.5f }, { "sag", 40 },
                                             { "cab", 8 }, { "mic", 0 }, { "micpos", 35 }, { "gate", -68 },
                                             { "cmpon", 1 }, { "cmpsus", 45 }, { "cmptone", 50 }, { "cmpblend", 80 },
                                             { "pedalon", 1 }, { "pedal", 2 }, { "pdrive", 70 }, { "ptone", 60 }, { "plevel", 0 },
                                             { "rton", 1 }, { "rtspeed", 0 }, { "rtdepth", 55 }, { "rtmix", 22 },
                                             { "dlyon", 1 }, { "dlymode", 0 }, { "dlyms", 370 }, { "dlyfb", 30 }, { "dlytone", 6000 }, { "dlymix", 16 },
                                             { "revon", 1 }, { "revmode", 2 }, { "revdecay", 2.4f }, { "revmix", 14 }, { "out", -3 } } },
-            // Alter Bridge - "Blackbird" solos: Myles Kennedy first (humbucker guitar into a German lead channel),
-            // then Mark Tremonti (humbucker guitar into a boutique US lead channel). Both voiced for a bridge humbucker.
-            // The delays, the boost and the wah are guesses from their usual live rigs, not documented for this song.
-            { "Blackbird Kennedy Solo",   { { "amp", 9 }, { "gain", 6 }, { "bass", 5 }, { "mid", 6.5f }, { "treble", 6 }, { "presence", 5.5f }, { "master", 6 }, { "sag", 40 },
+            // Arena rock leads for a bridge humbucker: a German lead channel, then a smoother US boutique lead channel.
+            { "Arena Rock Lead",   { { "amp", 9 }, { "gain", 6 }, { "bass", 5 }, { "mid", 6.5f }, { "treble", 6 }, { "presence", 5.5f }, { "master", 6 }, { "sag", 40 },
                                             { "tight", 90 }, { "cab", 3 }, { "mic", 0 }, { "micpos", 30 }, { "gate", -60 },
                                             { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 10 }, { "ptone", 55 }, { "plevel", 5 },
                                             { "dlyon", 1 }, { "dlymode", 2 }, { "dlyms", 420 }, { "dlyfb", 25 }, { "dlytone", 4500 }, { "dlymix", 18 },
                                             { "revon", 1 }, { "revmode", 3 }, { "revdecay", 1.8f }, { "revmix", 12 } } },
-            { "Blackbird Tremonti Solo",  { { "amp", 8 }, { "gain", 6.5f }, { "bass", 5 }, { "mid", 6 }, { "treble", 6 }, { "presence", 6 }, { "master", 6 }, { "sag", 45 },
+            { "Arena Rock Lead Smooth",  { { "amp", 8 }, { "gain", 6.5f }, { "bass", 5 }, { "mid", 6 }, { "treble", 6 }, { "presence", 6 }, { "master", 6 }, { "sag", 45 },
                                             { "tight", 80 }, { "cab", 3 }, { "mic", 0 }, { "micpos", 25 }, { "gate", -58 },
                                             { "wahpos", 55 }, { "wahmode", 0 },
                                             { "dlyon", 1 }, { "dlymode", 0 }, { "dlyms", 380 }, { "dlyfb", 22 }, { "dlytone", 6000 }, { "dlymix", 16 },
                                             { "revon", 1 }, { "revmode", 2 }, { "revdecay", 2.0f }, { "revmix", 10 } } },
+            // ---- added in 2.0.0: high-gain metal, rock and modern styles ----
+            { "Tight Thrash Rhythm",      { { "amp", 11 }, { "gain", 6.2f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 6.5f }, { "presence", 6.5f }, { "master", 5 }, { "depth", 5.5f },
+                                            { "tight", 70 }, { "gate", -58 }, { "gaterel", 80 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 0 }, { "ptone", 60 }, { "plevel", 8 },
+                                            { "cab", 9 }, { "mic", 0 }, { "micpos", 25 }, { "micdist", 10 }, { "mic2", 1 }, { "mic2blend", 25 }, { "lowcut", 85 }, { "highcut", 9500 } } },
+            { "Modern Metal Wall",        { { "amp", 10 }, { "gain", 6.8f }, { "bass", 5.5f }, { "mid", 4.5f }, { "treble", 6.5f }, { "presence", 6 }, { "master", 5 }, { "depth", 6 },
+                                            { "tight", 90 }, { "gate", -56 }, { "gaterel", 70 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 0 }, { "ptone", 65 }, { "plevel", 9 },
+                                            { "cab", 9 }, { "mic", 0 }, { "micpos", 30 }, { "micdist", 10 }, { "mic2", 1 }, { "mic2blend", 30 }, { "lowcut", 90 }, { "highcut", 9000 } } },
+            { "Low Tuned Djent",          { { "amp", 12 }, { "gain", 6.5f }, { "bass", 4.5f }, { "mid", 6 }, { "treble", 6.5f }, { "presence", 6.5f }, { "master", 4.5f }, { "depth", 4.5f },
+                                            { "tight", 140 }, { "gate", -52 }, { "gaterel", 45 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 0 }, { "ptone", 70 }, { "plevel", 9 },
+                                            { "cab", 9 }, { "mic", 0 }, { "micpos", 20 }, { "micdist", 5 }, { "lowcut", 100 }, { "highcut", 10000 } } },
+            { "Metalcore Lead",           { { "amp", 12 }, { "gain", 7.5f }, { "bass", 4.5f }, { "mid", 6.5f }, { "treble", 6 }, { "presence", 6 }, { "master", 5 },
+                                            { "tight", 110 }, { "gate", -60 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 10 }, { "ptone", 60 }, { "plevel", 7 },
+                                            { "cab", 9 }, { "mic", 0 }, { "micpos", 30 }, { "mic2", 1 }, { "mic2blend", 30 }, { "lowcut", 100 }, { "highcut", 9000 },
+                                            { "dlyon", 1 }, { "dlymode", 0 }, { "dlyms", 430 }, { "dlyfb", 28 }, { "dlytone", 5500 }, { "dlymix", 18 },
+                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 2.2f }, { "revmix", 12 } } },
+            { "Classic Thrash Scoop",     { { "amp", 11 }, { "gain", 6.8f }, { "bass", 6.5f }, { "mid", 3 }, { "treble", 7 }, { "presence", 6.5f }, { "master", 5.5f },
+                                            { "tight", 60 }, { "gate", -58 }, { "gaterel", 90 },
+                                            { "cab", 3 }, { "mic", 0 }, { "micpos", 30 }, { "lowcut", 80 }, { "highcut", 10000 } } },
+            { "Doom Sludge",              { { "amp", 10 }, { "gain", 6 }, { "bass", 7 }, { "mid", 5.5f }, { "treble", 5 }, { "presence", 4.5f }, { "master", 6.5f }, { "depth", 7.5f }, { "sag", 65 },
+                                            { "gate", -62 }, { "gaterel", 250 },
+                                            { "pedalon", 1 }, { "pedal", 2 }, { "pdrive", 55 }, { "ptone", 40 }, { "plevel", -2 },
+                                            { "cab", 9 }, { "mic", 1 }, { "micpos", 45 }, { "micdist", 30 }, { "lowcut", 50 }, { "highcut", 8000 } } },
+            { "Arena Rock Rhythm",        { { "amp", 9 }, { "gain", 4.8f }, { "bass", 5 }, { "mid", 6.5f }, { "treble", 6 }, { "presence", 5.5f }, { "master", 6 },
+                                            { "tight", 60 }, { "gate", -64 },
+                                            { "cab", 3 }, { "mic", 0 }, { "micpos", 30 }, { "mic2", 1 }, { "mic2blend", 25 }, { "lowcut", 80 }, { "highcut", 11000 } } },
+            { "Hard Rock Crunch",         { { "amp", 2 }, { "gain", 5.5f }, { "bass", 5 }, { "mid", 7 }, { "treble", 6 }, { "presence", 6 }, { "master", 6.5f }, { "sag", 55 },
+                                            { "gate", -66 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 15 }, { "ptone", 55 }, { "plevel", 5 },
+                                            { "cab", 2 }, { "mic", 0 }, { "micpos", 35 }, { "lowcut", 70 }, { "highcut", 12000 } } },
+            { "Nu Metal Drop",            { { "amp", 10 }, { "gain", 6.2f }, { "bass", 6.5f }, { "mid", 3.5f }, { "treble", 6.5f }, { "presence", 6.5f }, { "master", 5 }, { "depth", 7 },
+                                            { "tight", 80 }, { "gate", -55 }, { "gaterel", 60 },
+                                            { "cab", 9 }, { "mic", 0 }, { "micpos", 25 }, { "lowcut", 75 }, { "highcut", 9500 } } },
+            { "Shred Lead",               { { "amp", 8 }, { "gain", 7 }, { "bass", 4.5f }, { "mid", 7 }, { "treble", 6 }, { "presence", 6 }, { "master", 6 },
+                                            { "tight", 100 }, { "gate", -62 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 10 }, { "ptone", 55 }, { "plevel", 6 },
+                                            { "cab", 9 }, { "mic", 0 }, { "micpos", 35 }, { "mic2", 1 }, { "mic2blend", 35 }, { "lowcut", 100 }, { "highcut", 8500 },
+                                            { "dlyon", 1 }, { "dlymode", 2 }, { "dlyms", 380 }, { "dlyfb", 32 }, { "dlytone", 4800 }, { "dlymix", 20 },
+                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 2.4f }, { "revmix", 14 } } },
+            { "Post Rock Swell",          { { "amp", 0 }, { "gain", 3.5f }, { "bass", 4.5f }, { "mid", 5.5f }, { "treble", 6 }, { "presence", 5 }, { "master", 6 },
+                                            { "gate", -80 }, { "cab", 1 }, { "mic", 1 }, { "micpos", 40 }, { "lowcut", 80 },
+                                            { "cmpon", 1 }, { "cmpsus", 50 }, { "cmpblend", 60 },
+                                            { "dlyon", 1 }, { "dlymode", 1 }, { "dlyms", 520 }, { "dlyfb", 55 }, { "dlymix", 32 },
+                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 7 }, { "revmix", 45 } } },
+            { "Indie Jangle Clean",       { { "amp", 6 }, { "gain", 2.5f }, { "bass", 4 }, { "mid", 6 }, { "treble", 7 }, { "presence", 6 }, { "master", 5 }, { "bright", 1 },
+                                            { "gate", -78 }, { "cab", 7 }, { "mic", 2 }, { "micpos", 30 }, { "lowcut", 90 },
+                                            { "cmpon", 1 }, { "cmpsus", 45 }, { "cmptone", 60 }, { "cmpblend", 70 },
+                                            { "choon", 1 }, { "chomode", 0 }, { "chomix", 30 },
+                                            { "revon", 1 }, { "revmode", 3 }, { "revdecay", 1.6f }, { "revmix", 18 } } },
+            { "Funk Rhythm Clean",        { { "amp", 0 }, { "gain", 3 }, { "bass", 4 }, { "mid", 6 }, { "treble", 7 }, { "presence", 6.5f }, { "master", 5 }, { "bright", 1 },
+                                            { "gate", -72 }, { "cab", 1 }, { "mic", 0 }, { "micpos", 20 }, { "lowcut", 100 },
+                                            { "cmpon", 1 }, { "cmpsus", 60 }, { "cmptone", 60 }, { "cmpblend", 80 },
+                                            { "revon", 1 }, { "revmode", 0 }, { "revdecay", 0.8f }, { "revmix", 10 } } },
+            { "Blues Rock Lead",          { { "amp", 1 }, { "gain", 5.5f }, { "bass", 5 }, { "mid", 6.5f }, { "treble", 5.5f }, { "presence", 5 }, { "master", 7 }, { "sag", 60 },
+                                            { "gate", -70 },
+                                            { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 40 }, { "ptone", 50 }, { "plevel", 3 },
+                                            { "cab", 2 }, { "mic", 0 }, { "micpos", 40 }, { "mic2", 1 }, { "mic2blend", 30 },
+                                            { "dlyon", 1 }, { "dlymode", 2 }, { "dlyms", 340 }, { "dlyfb", 25 }, { "dlymix", 15 },
+                                            { "revon", 1 }, { "revmode", 3 }, { "revdecay", 1.8f }, { "revmix", 14 } } },
+            { "Grunge Wall",              { { "amp", 1 }, { "gain", 4.5f }, { "bass", 5.5f }, { "mid", 5 }, { "treble", 5.5f }, { "presence", 5 }, { "master", 6 },
+                                            { "gate", -62 },
+                                            { "pedalon", 1 }, { "pedal", 1 }, { "pdrive", 65 }, { "ptone", 45 }, { "plevel", -2 },
+                                            { "cab", 2 }, { "mic", 0 }, { "micpos", 40 }, { "lowcut", 70 }, { "highcut", 9500 } } },
+            { "Stoner Fuzz",              { { "amp", 7 }, { "gain", 5 }, { "bass", 6 }, { "mid", 5.5f }, { "treble", 5 }, { "presence", 4.5f }, { "master", 7 }, { "depth", 7 },
+                                            { "gate", -68 }, { "gaterel", 300 },
+                                            { "pedalon", 1 }, { "pedal", 2 }, { "pdrive", 75 }, { "ptone", 45 }, { "plevel", -3 },
+                                            { "cab", 8 }, { "mic", 1 }, { "micpos", 40 }, { "micdist", 35 }, { "lowcut", 45 }, { "highcut", 7500 } } },
         };
         return list;
     }
@@ -127,6 +254,11 @@ VelvetAmpAudioProcessor::VelvetAmpAudioProcessor()
                                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMETERS", createLayout())
 {
+    for (auto* prm : getParameters())
+        if (auto* wid = dynamic_cast<juce::AudioProcessorParameterWithID*> (prm))
+            paramIds.push_back (wid->paramID.toStdString());
+    for (const auto& id : paramIds)
+        if (auto* raw = apvts.getRawParameterValue (juce::String (id))) paramCache.emplace (std::string_view (id), raw);
     lib.scan();
     startTimerHz (15);
 }
@@ -235,11 +367,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetAmpAudioProcessor::cre
     choice ("rtspeed", "Rotary Speed", rotarySpeeds, 0);
     flt ("rtdepth", "Rotary Depth", Range (0.0f, 100.0f, 0.1f), 60.0f, pct);
     flt ("rtmix", "Rotary Mix", Range (0.0f, 100.0f, 0.1f), 50.0f, pct);
+    // ---- added in 2.0.0 ----
+    flt ("depth", "Depth", Range (0.0f, 10.0f, 0.01f), 5.0f, ten);
+    choice ("mic2", "Mic 2", micNames, 1);
+    flt ("mic2blend", "Mic 2 Blend", Range (0.0f, 100.0f, 0.1f), 0.0f, pct);
+    flt ("lowcut", "Low Cut", velvet::logRange (20.0f, 400.0f), 20.0f,
+         Attr().withStringFromValueFunction ([] (float v, int) { return v <= 20.5f ? juce::String ("Off") : juce::String (juce::roundToInt (v)) + " Hz"; }));
+    flt ("highcut", "High Cut", velvet::logRange (2000.0f, 20000.0f), 20000.0f,
+         Attr().withStringFromValueFunction ([] (float v, int) { return v >= 19900.0f ? juce::String ("Off") : velvet::hzText (v); }));
     return { params.begin(), params.end() };
 }
 
 float VelvetAmpAudioProcessor::getParam (const char* id) const
 {
+    // audio thread: a hash lookup on the id, no string allocation (the table is built once in the constructor)
+    if (const auto it = paramCache.find (std::string_view (id)); it != paramCache.end()) return it->second->load();
     if (auto* p = apvts.getRawParameterValue (id)) return p->load();
     return 0.0f;
 }
@@ -268,7 +410,8 @@ void VelvetAmpAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     mono.setSize (1, maxBlock); stereo.setSize (2, maxBlock); wet.setSize (2, maxBlock);
     gateGains.assign ((size_t) maxBlock, 1.0f);
     cleanCopy.assign ((size_t) maxBlock, 0.0f);
-    for (auto* f : { &eqBass, &eqMid, &eqTreble, &eqPresence, &tightHp }) f->reset();
+    for (auto* f : { &eqBass, &eqMid, &eqTreble, &eqPresence, &tightHp, &lowCut1, &lowCut2, &highCut }) f->reset();
+    appliedAmp = appliedPedal = -1; switchGain = 1.0f; switching = false;
     prepared = true;
     updateCab (true);
     updateLatency();
@@ -293,13 +436,19 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     const int n = buffer.getNumSamples();
     const int nIn = getTotalNumInputChannels(), nOut = getTotalNumOutputChannels();
     const bool pedalOn = getParam ("pedalon") > 0.5f;
-    const int pedalType = (int) getParam ("pedal");           // 0 OD, 1 Dist, 2 Fuzz, 3 Capture
-    const int ampSrc = (int) getParam ("amp");                // 0..3 Velvet guitar amps, 4 BassPick, 5 Capture, 6 Tweed 50, 7 Custom 100, 8 Blue Lead, 9 German Lead
+    // Amp model, drive-pedal type and quality switch with a short dip (~6 ms out, ~10 ms in) after the amp, so a
+    // change never clicks: the old model fades out, the new one starts from a clean state and fades in.
+    {
+        const int wantAmp = (int) getParam ("amp"), wantPedal = (int) getParam ("pedal"), wantQ = juce::jlimit (0, 2, (int) getParam ("quality"));
+        if (appliedAmp < 0) { appliedAmp = wantAmp; appliedPedal = wantPedal; activeQuality = wantQ; }
+        if (! switching && (wantAmp != appliedAmp || wantPedal != appliedPedal || wantQ != activeQuality)) switching = true;
+    }
+    const int pedalType = appliedPedal;                       // 0 OD, 1 Dist, 2 Fuzz, 3 Capture
+    const int ampSrc = appliedAmp;                            // 0..3 Velvet guitar amps, 4 BassPick, 5 Capture, 6 Tweed 50, 7 Custom 100, 8 Blue Lead, 9 German Lead,
+                                                              // 10 Iron Dual, 11 Red Thrash, 12 Steel Modern
     const bool velvetPedal = pedalOn && pedalType <= 2, capPedal = pedalOn && pedalType == 3;
     const bool capAmp = ampSrc == kCapture, bassPick = ampSrc == kBassPick;
 
-    const int q = juce::jlimit (0, 2, (int) getParam ("quality"));
-    if (q != activeQuality) { activeQuality = q; drivePedal[(size_t) q].reset(); driveAmp[(size_t) q].reset(); }
     auto& pedE = drivePedal[(size_t) activeQuality];
     auto& ampE = driveAmp[(size_t) activeQuality];
 
@@ -312,7 +461,7 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         pedE.setParams (dp);
         dv::Params ap;
         ap.inputDb = 0.0f; ap.tightHz = 20.0f; ap.gateOn = false; ap.mix = 1.0f; ap.outDb = 0.0f; ap.pedal = 0;
-        ap.ampOn = true; ap.amp = ampSrc >= kTweed ? ampSrc - 2 : juce::jmin (ampSrc, 3);   // engine models: 4 tweed, 5 custom 100, 6 blue lead, 7 german lead
+        ap.ampOn = true; ap.amp = ampSrc >= kTweed ? ampSrc - 2 : juce::jmin (ampSrc, 3);   // engine models: 4 tweed, 5 custom 100, 6 blue lead, 7 german lead, 8 iron dual, 9 red thrash, 10 steel modern
         bp::Params bpp;
         bpp.voice = (int) getParam ("bpvoice"); bpp.midFreq = (int) getParam ("bpmidf"); bpp.blend = getParam ("bpblend") / 100.0f;
         bpp.gain = getParam ("gain"); bpp.bass = getParam ("bass"); bpp.mid = getParam ("mid"); bpp.treble = getParam ("treble");
@@ -320,6 +469,7 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         bassAmp.setParams (bpp);
         ap.gain = getParam ("gain"); ap.bass = getParam ("bass"); ap.mid = getParam ("mid"); ap.treble = getParam ("treble");
         ap.presence = getParam ("presence"); ap.master = getParam ("master"); ap.sag = getParam ("sag") / 100.0f; ap.bright = getParam ("bright") > 0.5f ? 1.0f : 0.0f;
+        ap.depth = getParam ("depth");
         ampE.setParams (ap);
     }
 
@@ -330,6 +480,12 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     eqTreble.set (dv::SVF::HighShelf, 3000.0f, 0.7f, capAmp ? (getParam ("treble") - 5.0f) * 2.0f : 0.0f, fsF);
     eqPresence.set (dv::SVF::HighShelf, 6500.0f, 0.7f, capAmp ? (getParam ("presence") - 5.0f) * 1.6f : 0.0f, fsF);
     tightHp.set (dv::SVF::HP, juce::jmax (20.0f, getParam ("tight")), 0.7071f, 0.0f, fsF);
+    // post-cab low cut (24 dB/oct Butterworth) and high cut (12 dB/oct), off at the ends of their ranges
+    const float lcHz = getParam ("lowcut"), hcHz = getParam ("highcut");
+    const bool lcOn = lcHz > 20.5f, hcOn = hcHz < 19900.0f;
+    lowCut1.set (dv::SVF::HP, lcHz, 0.5412f, 0.0f, fsF); lowCut2.set (dv::SVF::HP, lcHz, 1.3066f, 0.0f, fsF);
+    highCut.set (dv::SVF::LP, hcHz, 0.7071f, 0.0f, fsF);
+    const float switchStep = 1.0f / (0.006f * fsF), switchInStep = 1.0f / (0.010f * fsF);
     // EQ pedal: 7-band graphic (100 Hz ... 6.4 kHz, octave spaced)
     const bool eqOn = getParam ("eqon") > 0.5f;
     {
@@ -440,7 +596,13 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             else
                 for (int i = 0; i < m; ++i) x[i] = 0.0f;   // no capture loaded yet: stay silent rather than send the raw DI
         }
-        for (int i = 0; i < m; ++i) x[i] *= gateGains[(size_t) i];
+        for (int i = 0; i < m; ++i)
+        {
+            if (switching) switchGain = juce::jmax (0.0f, switchGain - switchStep);
+            else if (switchGain < 1.0f) switchGain = juce::jmin (1.0f, switchGain + switchInStep);
+            x[i] *= gateGains[(size_t) i] * switchGain;
+        }
+        if (switching && switchGain <= 0.0f) applySwitch();
         if (tunerMute) for (int i = 0; i < m; ++i) x[i] = 0.0f;
         // ---- cabinet ----
         if (cabOn)
@@ -449,6 +611,8 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             juce::dsp::ProcessContextReplacing<float> ctx (blk);
             cab.process (ctx);
         }
+        if (lcOn) for (int i = 0; i < m; ++i) x[i] = lowCut2.process (lowCut1.process (x[i]));
+        if (hcOn) for (int i = 0; i < m; ++i) x[i] = highCut.process (x[i]);
         // ---- FX loop (stereo): chorus -> delay -> reverb ----
         float* L = stereo.getWritePointer (0); float* R = stereo.getWritePointer (1);
         for (int i = 0; i < m; ++i) L[i] = R[i] = x[i];
@@ -492,18 +656,31 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         // scope: last kScope samples (clean input vs. output), shifted in
         {
             const int sN = juce::jmin (m, dv::kScope);
-            for (int i = 0; i < dv::kScope - sN; ++i) { uiScopeIn[(size_t) i].store (uiScopeIn[(size_t) (i + sN)].load()); uiScopeOut[(size_t) i].store (uiScopeOut[(size_t) (i + sN)].load()); }
+            int w = uiScopePos.load (std::memory_order_relaxed);
             for (int i = 0; i < sN; ++i)
             {
                 const int j = m - sN + i;
-                uiScopeIn[(size_t) (dv::kScope - sN + i)].store (cleanCopy[(size_t) j]);
-                uiScopeOut[(size_t) (dv::kScope - sN + i)].store (L[j]);
+                uiScopeIn[(size_t) w].store (cleanCopy[(size_t) j], std::memory_order_relaxed);
+                uiScopeOut[(size_t) w].store (L[j], std::memory_order_relaxed);
+                w = (w + 1) & (dv::kScope - 1);
             }
+            uiScopePos.store (w, std::memory_order_release);
         }
     }
     uiInPeak.store (inPk); uiOutPeak.store (outPk); uiGate.store (gateGain); uiHeat.store (capAmp || bassPick ? 0.5f : ampE.uiHeat.load());
     const double secs = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0);
     uiCpu.store ((float) (secs / ((double) n / sr)));
+}
+
+void VelvetAmpAudioProcessor::applySwitch()
+{
+    // the amp output is silent now: take over the new selections and start their engines from a clean state
+    const int wantQ = juce::jlimit (0, 2, (int) getParam ("quality"));
+    appliedAmp = (int) getParam ("amp"); appliedPedal = (int) getParam ("pedal");
+    activeQuality = wantQ;
+    drivePedal[(size_t) wantQ].reset(); driveAmp[(size_t) wantQ].reset();
+    bassAmp.reset();
+    switching = false;
 }
 
 void VelvetAmpAudioProcessor::updateLatency()
@@ -515,10 +692,11 @@ void VelvetAmpAudioProcessor::updateLatency()
 void VelvetAmpAudioProcessor::updateCab (bool force)
 {
     if (! prepared) return;
-    const int c = (int) getParam ("cab"), mic = (int) getParam ("mic");
-    const float pos = getParam ("micpos") / 100.0f, dist = getParam ("micdist") / 100.0f;
+    const int c = (int) getParam ("cab"), mic = (int) getParam ("mic"), mic2 = (int) getParam ("mic2");
+    const float pos = getParam ("micpos") / 100.0f, dist = getParam ("micdist") / 100.0f, blend2 = getParam ("mic2blend") / 100.0f;
     const juce::String key = c == kUserCab ? "user:" + userIR.getFullPathName()
-                                    : juce::String (c) + "/" + juce::String (mic) + "/" + juce::String (pos, 2) + "/" + juce::String (dist, 2) + "/" + juce::String (sr);
+                                    : juce::String (c) + "/" + juce::String (mic) + "/" + juce::String (pos, 2) + "/" + juce::String (dist, 2) + "/" + juce::String (sr)
+                                      + "/" + juce::String (mic2) + "/" + juce::String (blend2, 2);
     if (! force && key == lastCabKey) return;
     lastCabKey = key;
     if (c == kUserCab)
@@ -527,7 +705,10 @@ void VelvetAmpAudioProcessor::updateCab (bool force)
             cab.loadImpulseResponse (userIR, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::yes, 0, juce::dsp::Convolution::Normalise::yes);
     }
     else
-        cab.loadImpulseResponse (dv::designCab (c == kTweedCab ? 6 : (c == kHiPowerCab ? 7 : c), mic, pos, dist, sr), sr, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
+    {
+        const int spec = c == kTweedCab ? 6 : (c == kHiPowerCab ? 7 : (c == kOversizeCab ? 8 : c));
+        cab.loadImpulseResponse (dv::designCabBlend (spec, mic, pos, dist, mic2, blend2, sr), sr, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
+    }
     cabReady.store (true);
 }
 
@@ -595,6 +776,7 @@ void VelvetAmpAudioProcessor::selectFactoryPreset (int i)
     for (const auto& v : rp.values) fp.values.push_back ({ v.first, v.second });
     velvet::applyFactoryPreset (*this, apvts, fp);
     setParam ("quality", quality); setParam ("inch", inch); setParam ("input", input);   // these belong to the user's setup, not the preset
+    if (const float trim = presetLevelDb (rp.name); trim != 0.0f) setParam ("out", juce::jlimit (-24.0f, 12.0f, getParam ("out") + trim));
     if (rp.ampCapture != nullptr) { const auto id = lib.findByName (rp.ampCapture); if (id.isNotEmpty()) loadAmpCapture (id); }
     if (rp.pedalCapture != nullptr) { const auto id = lib.findByName (rp.pedalCapture, "Pedal"); if (id.isNotEmpty()) loadPedalCapture (id); }
     updateHostDisplay (ChangeDetails().withProgramChanged (true));
@@ -629,6 +811,10 @@ void VelvetAmpAudioProcessor::setStateInformation (const void* data, int sizeInB
 void VelvetAmpAudioProcessor::applyStateXml (const juce::XmlElement& xml)
 {
     apvts.replaceState (juce::ValueTree::fromXml (xml));
+    // a host may have left a switch at an in-between value (e.g. 0.48 = off); store it as exactly 0 or 1 again
+    for (auto* prm : getParameters())
+        if (auto* b = dynamic_cast<juce::AudioParameterBool*> (prm))
+            if (const float v = prm->getValue(); v > 0.0f && v < 1.0f) prm->setValueNotifyingHost (b->get() ? 1.0f : 0.0f);
     currentPreset = juce::jlimit (0, getNumPrograms() - 1, (int) apvts.state.getProperty ("preset", 0));
     userSetupName = apvts.state.getProperty ("setupName", "").toString();
     const juce::String a = apvts.state.getProperty ("ampCapture", "").toString(), p = apvts.state.getProperty ("pedalCapture", "").toString();

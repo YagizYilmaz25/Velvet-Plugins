@@ -63,7 +63,8 @@ private:
         inLv = juce::jmax (e.uiInPeak.load(), inLv * 0.88f);
         outLv = juce::jmax (e.uiOutPeak.load(), outLv * 0.88f);
         gate += (e.uiGate.load() - gate) * 0.3f;
-        for (int i = 0; i < dv::kScope; ++i) { sIn[(size_t) i] = e.uiScopeIn[(size_t) i].load(); sOut[(size_t) i] = e.uiScopeOut[(size_t) i].load(); }
+        const int r0 = e.uiScopePos.load (std::memory_order_acquire);
+        for (int i = 0; i < dv::kScope; ++i) { const auto j = (size_t) ((r0 + i) & (dv::kScope - 1)); sIn[(size_t) i] = e.uiScopeIn[j].load(); sOut[(size_t) i] = e.uiScopeOut[j].load(); }
         ++tick;
         repaint();
     }
@@ -76,7 +77,7 @@ private:
         g.setFont (velvet::design::captionFont (10.5f));
         g.setColour (velvet::design::ink::muted());
         g.drawText ("PREAMP TUBES", r.removeFromTop (16.0f), juce::Justification::centredLeft);
-        const int n = 4;
+        const int n = juce::jmax (4, stages);
         const float w = r.getWidth() / (float) n;
         for (int i = 0; i < n; ++i)
         {

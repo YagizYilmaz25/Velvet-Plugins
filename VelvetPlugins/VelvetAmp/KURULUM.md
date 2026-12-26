@@ -1,17 +1,17 @@
-# Velvet Amp – Kurulum ve Kullanım
+# Velvet Citadel (eski adı Velvet Amp) – Kurulum ve Kullanım
 
 Gitarını ses kartına tak, bilgisayarın amfi olsun. Hem **tek başına çalışan program** (Velvet Amp.exe) hem de
 FL Studio içinde **VST3 eklenti** olarak çalışır.
 
 ## İçinde ne var
-- **239 ton:** 231 gerçek amfi ve pedal kaydı (Neural Amp Modeler) ve 8 Velvet gitar amfi modeli. Kayıtlar NAM topluluğundan,
+- **242 ton:** 231 gerçek amfi ve pedal kaydı (Neural Amp Modeler) ve 11 Velvet gitar amfi modeli. Kayıtlar NAM topluluğundan,
   otomatik kalite taramasından geçirildi (kararlılık, gürültü, tekrarlar elendi). Her kaydın sesi aynı seviyeye
   getirildi; tarayıcıda gezerken ses patlamaz.
-- **Pedalbord (amfiden önce):** Velvet Wah, Velvet Comp (sustainer), Drive pedalı (Velvet Overdrive / Distortion / Fuzz ya da Klon, TS9, HM-2, SD-1, OD808... pedal kayıtları), Germanium OD, Velvet Vibe ve 7 bantlı Velvet grafik EQ pedalı.
+- **Pedalbord (amfiden önce):** Velvet Wah, Velvet Comp (sustainer), Drive pedalı (Velvet Overdrive / Distortion / Fuzz ya da topluluğun pedal kayıtları), Germanium OD, Velvet Vibe ve 7 bantlı Velvet grafik EQ pedalı.
 - **FX loop (kabinden sonra, stereo):** Velvet Chorus, Velvet Rotary, Velvet Tremolo, Velvet Delay ve Velvet Reverb pedalları. Her pedal gerçek bir pedal gibi görünür: knoblar, LED ve basılan ayak anahtarı.
-- **Kabin:** 6 gitar kabini (4x10 Tweed ve 4x12 Hi-Power dahil), 3 mikrofon, konum ve uzaklık; ya da kendi IR dosyan. Kabini zaten içinde olan kayıtlarda
+- **Kabin:** 7 gitar kabini (4x10 Tweed, 4x12 Hi-Power ve 4x12 Oversize V dahil), 3 mikrofon ve ikinci mikrofon karışımı, konum, uzaklık, low/high cut; ya da kendi IR dosyan. Kabini zaten içinde olan kayıtlarda
   kabin bölümü otomatik kapanır (AUTO BYPASS).
-- **Gate, akort aleti (TUNER), Delay, Reverb.** 31 hazır rig.
+- **Gate, akort aleti (TUNER), Delay, Reverb.** 47 hazır rig.
 
 ## İlk açılış (Velvet Amp.exe)
 1. Başlat menüsü → **Velvet Amp**. İlk açılışta ses ayarları penceresi açılır.
@@ -60,38 +60,36 @@ ASIO is a registered trademark of Steinberg Media Technologies GmbH.
   Sonradan tekrar aratmak için menüde **Find Old Setups** var.
 - FL Studio projesini açınca eklenti kayıtlı ayarıyla açılır; hazır ayara geri dönmez.
 
-## Tweed 50 amfisi ve Batuhan Mutlugil tonları (1.4.0)
-- **Tweed 50**: 4 adet EL84 lambalı, 50 watt'lık tweed kaplı combo tarzı yeni Velvet amfi modeli. Erken ve dokunuşa duyarlı
-  kırılır, üst ortaları parlaktır; MASTER açıldıkça güç lambaları sıkışıp sesi doldurur. Yanına **4x10 Tweed** kabini geldi.
-- Yeni pedallar: **Comp** (SUSTAIN, TONE, BLEND, LEVEL; BLEND temiz sesi geri karıştırır), **Germanium OD** (germanyum
-  transistör ve diyotlu, yumuşak ve sıcak overdrive), **Vibe** (univibe tarzı; Chorus ya da Vibrato modu) ve FX loop'ta **Tremolo**
-  (SHAPE yumuşak dalgadan sert kesmeye gider). Tarayıcıdaki Velvet sekmesinden de açılıp kapatılırlar.
-- Hazır ayarlar: **Batuhan Clean**, **Batuhan Crunch**, **Batuhan Solo**, **Batuhan Vibe**. Duman'dan Batuhan Mutlugil'in
-  Telecaster + Peavey Classic 50 düzenini örnek alır: Tube Screamer amfiyi itmek için (Overdrive pedalı), solo için Germanium OD,
-  kompresör, analog delay ve vibe. Telecaster'ın köprü manyetiği için ayarlandı; neck manyetiğinde TREBLE'ı biraz aç.
-  Ekipman bilgisi röportajlardan ve hayran fotoğraflarından derlendi; marka adları yalnızca örnek alınan cihazı tanımlar.
+## Tweed 50 amfisi ve Anadolu rock tonları (1.4.0)
+- **Tweed 50**: dört EL84'lü, 50 W'lık, üç kademeli lead kanallı tweed kaplı kombo tarzı. Erken bozulur, vuruşa duyarlı kalır,
+  üst ortalarda parlaklık; güç lambaları zorlanınca sıkışır. Kabin: **4x10 Tweed**.
+- Hazır ayarlar: **Anadolu Rock Clean**, **Anadolu Rock Crunch**, **Anadolu Rock Solo**, **Anadolu Rock Vibe**. Tek bobinli köprü
+  manyetiği için ayarlandı; Comp, TS tarzı itiş, Germanium OD, analog delay, vibe ve tremolo pedalları kullanılır.
 
-## Sakin "Bu Defa" tonu (1.4.1)
-- Hazır ayarlar: **Sakin Bu Defa** ve **Sakin Bu Defa Final**. Şarkının kaydı ölçülerek çıkarıldı: temize yakın Clean amfi,
-  2x12 Blue kabin, gövde 180-250 Hz'de, tiz 5 kHz civarında yumuşar, hafif oda yankısı. **Final**, şarkının son bölümü için
-  hafif bir Overdrive ekler.
-- Kayıtta aynı parti iki kez çalınıp tam sola ve tam sağa açılmış; aynı sesi almak için partiyi iki kez kaydet.
-- Grubun ekipmanı hiçbir yerde yazılı değil; amfi ve gitar seçimi ölçümden yapılan bir tahmindir.
+## Açık akorlar (1.4.1)
+- **Ringing Chords Clean** ve **Ringing Chords Drive**: temize yakın Clean amfi, 180-250 Hz gövde, 4-5 kHz üstü yumuşak düşüş,
+  hafif oda. İki kez kaydedip sola ve sağa açarak çalın. Drive, şarkının yüksek bölümleri için hafif overdrive ekler.
 
-## Comfortably Numb ve Blackbird solo tonları (1.5.0)
-- Yeni Velvet amfi modelleri: **Custom 100** (70'lerin 100 watt'lık İngiliz kafası, 4 adet EL34; çok temiz ve yüksek kalır,
-  bozmayı önündeki fuzz yapar), **Blue Lead** (butik Amerikan lead kanalı; pürüzsüz, sıkışmış ve uzun sustain) ve
-  **German Lead** (Alman dört kanallı kafanın lead kanalı; çok sıkı bas, dolgun üst orta). Yanına **4x12 Hi-Power** kabini geldi
-  (yüksek güçlü 12 inç hoparlörler; derin, düz ortalar, yumuşak tiz).
-- Yeni pedallar: **Wah** (pedalbordun başında; PEDAL konumu, MODE ile Pedal ya da Auto, Auto'da SENS pena vuruşuna ne kadar
-  açılacağını, WIDTH rezonansın genişliğini ayarlar. Pedal modunda PEDAL knobunu FL Studio'dan otomasyonla ya da MIDI ayak
-  pedalıyla oynatabilirsin) ve FX loop'ta **Rotary** (dönen hoparlör kabini; Slow / Fast, hız değişince gerçek kabin gibi
-  yavaş hızlanır, MIX ile kuru sese karışır).
-- **Comfortably Numb Solo 1** ve **Solo 2**: David Gilmour'un The Wall kaydındaki düzenini örnek alır. Stratocaster, Muff tarzı
-  fuzz (Fuzz pedalı), sustainer, Custom 100 ve 4x12 Hi-Power, düşük karışık dönen hoparlör, 370 ms civarında sessiz bir delay.
-  Solo 1 neck + köprü manyetik birlikte, Solo 2 yalnız köprü manyetiği için ayarlandı.
-- **Blackbird Kennedy Solo** ve **Blackbird Tremonti Solo**: Alter Bridge'in Blackbird solosunda önce Myles Kennedy (German Lead),
-  sonra Mark Tremonti (Blue Lead) çalar. İkisi de humbucker köprü manyetiği için ayarlandı. Tremonti'de Wah hazır ama kapalı;
-  istersen ayak anahtarıyla aç.
-- Ekipman röportajlardan ve gitar sitelerinden derlendi. Blackbird'deki delay, boost ve wah ayarları onların canlı düzenlerinden
-  yapılan tahmindir, şarkı için yazılı değil. Marka adları yalnızca örnek alınan cihazı tanımlar.
+## Süzülen fuzz soloları ve arena rock leadleri (1.5.0)
+- Yeni amfiler: **Custom 100** (70'lerin İngiliz 100 W kafası, büyük temiz alan), **Blue Lead** (Amerikan butik lead kanalı,
+  yumuşak ve uzun sustain), **German Lead** (Alman 4 kanallı kafanın lead kanalı, sıkı alt, kalın orta). Kabin: **4x12 Hi-Power**.
+- Yeni pedallar: **Wah** (pedalbordun başında, Pedal ya da Auto) ve **Rotary** (FX loop'ta, Slow/Fast).
+- **Floating Solo Warm / Bright**: Muff tarzı fuzz + sustainer, temiz 100 W kafa, düşük karışımlı rotary ve uzun delay.
+- **Arena Rock Lead / Lead Smooth**: köprü humbucker için, German Lead ve Blue Lead amfileriyle.
+
+## Velvet Citadel 2.0.0 (eski adı Velvet Amp)
+- Program artık **Velvet Citadel** adıyla görünür. Dosya adları değişmedi (Velvet Amp.exe, Velvet Amp.vst3, Belgeler\Velvet Amp\...),
+  eski FL Studio projeleri ve kayıtlı setuplar aynen açılır ve aynı sesi verir.
+- **Üç yeni yüksek kazançlı amfi**: **Iron Dual** (çift doğrultmaçlı modern kanal tarzı: gevşek, dev alt, derin orta çukuru,
+  kremsi doyum), **Red Thrash** (beş kademe, iki soğuk bias'lı kademe: palm-mute'lar anında durur, üst ortalar ısırır, alt sıkı),
+  **Steel Modern** (düşük akort için çağdaş, çok sıkı yüksek kazanç, daha net tizler).
+- **Yeni kabin: 4x12 Oversize V** (modern metalin klasik büyük kapalı 4x12 kabini: derin ama gümbürdemeyen alt, 2-3 kHz netlik).
+- **DEPTH** (amfi bölümü): güç amfisinin alt "göğüs" vuruşu. 5 = amfinin kendi değeri; açınca alt dolgunlaşır, kısınca sıkılaşır.
+- **Çift mikrofon**: MIC 2 seçimi ve **MIC 2 BLEND** (ör. dinamik + ribbon, stüdyodaki gibi). Karışım ses seviyesini değiştirmez.
+- **LOW CUT / HIGH CUT** (kabin bölümü): kayıt sonrası temizlik. Metal ritimler için yaklaşık 90 Hz ve 9 kHz iyi bir başlangıç.
+- **Tıksız geçiş**: amfi modeli, drive pedal türü ve kalite değiştirilince ses artık tık yapmaz (çok kısa, 15 ms'lik bir geçiş).
+- **Aynı seviyede presetler**: bütün hazır ayarlar ölçülerek eşitlendi (aynı çalışta yaklaşık -16 LUFS, aralarında 0,5 dB'den az fark).
+- **16 yeni hazır ayar**: Tight Thrash Rhythm, Modern Metal Wall, Low Tuned Djent, Metalcore Lead, Classic Thrash Scoop, Doom Sludge,
+  Arena Rock Rhythm, Hard Rock Crunch, Nu Metal Drop, Shred Lead, Post Rock Swell, Indie Jangle Clean, Funk Rhythm Clean,
+  Blues Rock Lead, Grunge Wall, Stoner Fuzz. Hazır ayar adlarında sanatçı ya da şarkı adı yok, tarz adları var.
+- Küçük ses bloklarında (FL Studio otomasyon sırasında bloğu böler) işlemci yükü 10 kat azaldı.

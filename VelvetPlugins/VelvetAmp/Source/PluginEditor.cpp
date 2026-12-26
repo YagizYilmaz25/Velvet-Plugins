@@ -7,7 +7,7 @@ VelvetAmpAudioProcessorEditor::VelvetAmpAudioProcessorEditor (P& p)
       inputSeg (*p.apvts.getParameter ("inch"), P::inputNames), qualitySeg (*p.apvts.getParameter ("quality"), P::qualityNames),
       ampSeg (*p.apvts.getParameter ("amp"), P::ampNames),
       bassVoiceSeg (*p.apvts.getParameter ("bpvoice"), P::bassVoices), bassMidSeg (*p.apvts.getParameter ("bpmidf"), P::bassMidFreqs),
-      cabSeg (*p.apvts.getParameter ("cab"), P::cabNames), micSeg (*p.apvts.getParameter ("mic"), P::micNames),
+      cabSeg (*p.apvts.getParameter ("cab"), P::cabNames), micSeg (*p.apvts.getParameter ("mic"), P::micNames), mic2Seg (*p.apvts.getParameter ("mic2"), P::micNames),
       drivePedal (p, "DRIVE", juce::Colour (0xff2f8f5b), "pedalon"), eqPedal (p, "GRAPHIC EQ", juce::Colour (0xffd8d8d2), "eqon"),
       chorusPedal (p, "CHORUS", juce::Colour (0xff4f9fd0), "choon"), delayPedal (p, "DELAY", juce::Colour (0xff2c6f73), "dlyon"),
       reverbPedal (p, "REVERB", juce::Colour (0xff6c4a9a), "revon"),
@@ -26,9 +26,11 @@ VelvetAmpAudioProcessorEditor::VelvetAmpAudioProcessorEditor (P& p)
     input.init (*this, s, "input", "INPUT");       tight.init (*this, s, "tight", "TIGHT");      gate.init (*this, s, "gate", "GATE");      gateRel.init (*this, s, "gaterel", "RELEASE");
     gain.init (*this, s, "gain", "GAIN");          bass.init (*this, s, "bass", "BASS");         mid.init (*this, s, "mid", "MIDDLE");      treble.init (*this, s, "treble", "TREBLE");
     presence.init (*this, s, "presence", "PRESENCE"); master.init (*this, s, "master", "MASTER"); sag.init (*this, s, "sag", "SAG");
+    depth.init (*this, s, "depth", "DEPTH");
     bassBlend.init (*this, s, "bpblend", "DI BLEND");
     addChildComponent (bassVoiceSeg); addChildComponent (bassMidSeg);
     micPos.init (*this, s, "micpos", "MIC POSITION"); micDist.init (*this, s, "micdist", "DISTANCE");
+    mic2Blend.init (*this, s, "mic2blend", "MIC 2 BLEND"); lowCut.init (*this, s, "lowcut", "LOW CUT"); highCut.init (*this, s, "highcut", "HIGH CUT");
     out.init (*this, s, "out", "OUTPUT");
     for (auto* k : { &input, &out }) k->slider.getProperties().set ("bipolar", true);
 
@@ -37,7 +39,7 @@ VelvetAmpAudioProcessorEditor::VelvetAmpAudioProcessorEditor (P& p)
     attach ("gateon", gatePower); attach ("cabon", cabPower);
     attach ("bright", brightButton); attach ("cabauto", cabAutoButton); attach ("tunermute", tunerMuteButton);
     addChildComponent (loadIrButton);
-    for (auto* c : { (juce::Component*) &inputSeg, (juce::Component*) &ampSeg, (juce::Component*) &cabSeg, (juce::Component*) &micSeg,
+    for (auto* c : { (juce::Component*) &inputSeg, (juce::Component*) &ampSeg, (juce::Component*) &cabSeg, (juce::Component*) &micSeg, (juce::Component*) &mic2Seg,
                      (juce::Component*) &drivePedal, (juce::Component*) &eqPedal, (juce::Component*) &chorusPedal, (juce::Component*) &delayPedal, (juce::Component*) &reverbPedal,
                      (juce::Component*) &compPedal, (juce::Component*) &germPedal, (juce::Component*) &vibePedal, (juce::Component*) &tremPedal,
                      (juce::Component*) &wahPedal, (juce::Component*) &rotaryPedal })
@@ -92,8 +94,8 @@ VelvetAmpAudioProcessorEditor::VelvetAmpAudioProcessorEditor (P& p)
     panels = {
         join ({ { &inputSeg, &gatePower, &tunerMuteButton }, kc (input), kc (tight), kc (gate), kc (gateRel) }),
         { &wahPedal, &compPedal, &drivePedal, &germPedal, &vibePedal, &eqPedal },
-        join ({ { &ampSeg, &brightButton }, kc (gain), kc (bass), kc (mid), kc (treble), kc (presence), kc (master), kc (sag) }),   // BassPick extras are shown by updateBassControls()
-        join ({ { &cabSeg, &micSeg, &cabPower, &cabAutoButton, &loadIrButton }, kc (micPos), kc (micDist) }),
+        join ({ { &ampSeg, &brightButton }, kc (gain), kc (bass), kc (mid), kc (treble), kc (presence), kc (master), kc (sag), kc (depth) }),   // BassPick extras are shown by updateBassControls()
+        join ({ { &cabSeg, &micSeg, &mic2Seg, &cabPower, &cabAutoButton, &loadIrButton }, kc (micPos), kc (micDist), kc (mic2Blend), kc (lowCut), kc (highCut) }),
         { &chorusPedal, &rotaryPedal, &tremPedal, &delayPedal, &reverbPedal },
         join ({ kc (out) }),
     };
@@ -117,8 +119,8 @@ void VelvetAmpAudioProcessorEditor::showPanel (int i)
     static const char* hints[] = {
         "Pick the input your guitar is plugged into. Set INPUT so the IN meter peaks around the middle when you hit hard.",
         "Before the amp: Wah > Comp > Drive > Germanium OD > Vibe > EQ. Click a footswitch to turn a pedal on. Turn TYPE on the drive for Overdrive / Distortion / Fuzz, or pick a pedal capture in the browser.",
-        "Velvet amp models, the BassPick bass amp, or a capture from the browser. With a capture, GAIN drives it and the tone knobs are a post-amp EQ.",
-        "Speaker cabinet and microphone. AUTO BYPASS turns the cab off for captures that already include one.",
+        "Velvet amp models, the BassPick bass amp, or a capture from the browser. DEPTH sets the low-end thump of the power amp. With a capture, GAIN drives it and the tone knobs are a post-amp EQ.",
+        "Speaker cabinet and up to two microphones (MIC 2 BLEND mixes in the second one). LOW CUT / HIGH CUT tidy the recorded tone (metal: about 90 Hz and 9 kHz). AUTO BYPASS turns the cab off for captures that already include one.",
         "After the cabinet, in stereo: Chorus > Rotary > Tremolo > Delay > Reverb. Click a footswitch to turn a pedal on.",
         "Output level and oversampling quality of the Velvet amp models (8x recommended, 16x for final renders)." };
     panelTitle = titles[current]; panelHint = hints[current];
@@ -130,12 +132,13 @@ void VelvetAmpAudioProcessorEditor::showPanel (int i)
 void VelvetAmpAudioProcessorEditor::timerCallback()
 {
     const int amp = (int) proc.getParam ("amp");
-    sag.dim (amp != P::kCapture); brightButton.setAlpha (amp != P::kCapture ? 1.0f : 0.35f);
+    sag.dim (amp != P::kCapture); depth.dim (amp != P::kCapture && amp != P::kBassPick); brightButton.setAlpha (amp != P::kCapture ? 1.0f : 0.35f);
     const bool wantBass = current == 2 && amp == P::kBassPick;
     if (wantBass != bassShown || bassVoiceSeg.isVisible() != wantBass) { bassShown = wantBass; resized(); }
     for (auto* k : { &gate, &gateRel }) k->dim (proc.getParam ("gateon") > 0.5f);
     const bool cabOn = proc.getParam ("cabon") > 0.5f, user = (int) proc.getParam ("cab") == P::kUserCab;
-    for (auto* k : { &micPos, &micDist }) k->dim (cabOn && ! user);
+    for (auto* k : { &micPos, &micDist, &mic2Blend }) k->dim (cabOn && ! user);
+    mic2Seg.setAlpha (cabOn && ! user && proc.getParam ("mic2blend") > 0.5f ? 1.0f : 0.45f);
     for (auto* k : { &input, &tight, &gain, &bass, &mid, &treble, &presence, &master, &out }) k->dim (true);
     loadIrButton.setButtonText (user && proc.getUserIRName().isNotEmpty() ? proc.getUserIRName() : juce::String ("LOAD IR"));
     if (current == 1 || current == 4) repaint (panelArea);
@@ -176,7 +179,7 @@ void VelvetAmpAudioProcessorEditor::paintCables (juce::Graphics& g, std::initial
 
 void VelvetAmpAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    velvet::paintBackground (g, getLocalBounds().toFloat(), "AMP");
+    velvet::paintBackground (g, getLocalBounds().toFloat(), "CITADEL");
     velvet::paintGroup (g, panelArea, panelTitle);
     g.setFont (juce::FontOptions (11.5f));
     g.setColour (juce::Colours::white.withAlpha (0.4f));
@@ -250,7 +253,7 @@ void VelvetAmpAudioProcessorEditor::resized()
                 bassMidSeg.setBounds (row.removeFromRight (w).reduced (2, 0));
                 velvet::placeRow (knobArea, { &gain, &bass, &mid, &treble, &presence, &master, &sag, &bassBlend });
             }
-            else velvet::placeRow (knobArea, { &gain, &bass, &mid, &treble, &presence, &master, &sag });
+            else velvet::placeRow (knobArea, { &gain, &bass, &mid, &treble, &presence, &master, &sag, &depth });
             break;
         }
         case 3:
@@ -259,8 +262,13 @@ void VelvetAmpAudioProcessorEditor::resized()
             rightBtn (loadIrButton, 150); rightBtn (cabAutoButton, 130);
             cabSeg.setBounds (topRow.reduced (2, 0));
             auto micRow = knobArea.removeFromTop (30);
-            micSeg.setBounds (micRow.withSizeKeepingCentre (juce::jmin (420, micRow.getWidth()), 28));
-            velvet::placeRow (knobArea.withSizeKeepingCentre (juce::jmin (knobArea.getWidth(), 520), knobArea.getHeight()), { &micPos, &micDist });
+            {
+                const int w = juce::jmin (360, micRow.getWidth() / 2 - 20);
+                auto mr = micRow.withSizeKeepingCentre (w * 2 + 40, 28);
+                micSeg.setBounds (mr.removeFromLeft (w));
+                mic2Seg.setBounds (mr.removeFromRight (w));
+            }
+            velvet::placeRow (knobArea.withSizeKeepingCentre (juce::jmin (knobArea.getWidth(), 980), knobArea.getHeight()), { &micPos, &micDist, &mic2Blend, &lowCut, &highCut });
             break;
         }
         default: velvet::placeRow (knobArea.withSizeKeepingCentre (juce::jmin (knobArea.getWidth(), 260), knobArea.getHeight()), { &out }); break;

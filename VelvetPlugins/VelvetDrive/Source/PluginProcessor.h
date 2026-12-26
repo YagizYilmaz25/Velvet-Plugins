@@ -1,5 +1,9 @@
 #pragma once
 
+#include <string>
+#include <string_view>
+#include <unordered_map>
+
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
 #include "DriveEngine.h"
@@ -27,6 +31,7 @@ public:
     int getNumPrograms() override;
     int getCurrentProgram() override { return currentPreset; }
     void setCurrentProgram (int) override;
+    void selectFactoryPreset (int i);   // from the preset bar: always applies, even if already selected
     const juce::String getProgramName (int) override;
     void changeProgramName (int, const juce::String&) override {}
 
@@ -50,6 +55,10 @@ private:
     void updateCab (bool force);
 
     std::array<dv::Engine, 3> engines;   // 4x, 8x, 16x
+    std::array<dv::SVF, 6> post;         // per channel: low cut (2 x 12 dB) + high cut
+    int appliedAmp = -1, appliedPedal = -1;
+    bool switching = false; float switchGain = 1.0f;
+    std::atomic<bool> latencyDirty { false };
     int activeQuality = 1;
     juce::dsp::Convolution cab;
     double sr = 48000.0;
@@ -59,6 +68,9 @@ private:
     juce::File userIR;
     std::atomic<bool> cabReady { false };
     int currentPreset = 0;
+
+    std::vector<std::string> paramIds;                                     // owns the strings the cache keys point to
+    std::unordered_map<std::string_view, std::atomic<float>*> paramCache;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetDriveAudioProcessor)
 };

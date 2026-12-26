@@ -343,7 +343,8 @@ private:
         inLv = juce::jmax (proc.uiInPeak.load(), inLv * 0.88f);
         outLv = juce::jmax (proc.uiOutPeak.load(), outLv * 0.88f);
         cpu += (proc.uiCpu.load() - cpu) * 0.1f;
-        for (int i = 0; i < dv::kScope; ++i) { sIn[(size_t) i] = proc.uiScopeIn[(size_t) i].load(); sOut[(size_t) i] = proc.uiScopeOut[(size_t) i].load(); }
+        const int r0 = proc.uiScopePos.load (std::memory_order_acquire);
+        for (int i = 0; i < dv::kScope; ++i) { const auto j = (size_t) ((r0 + i) & (dv::kScope - 1)); sIn[(size_t) i] = proc.uiScopeIn[j].load(); sOut[(size_t) i] = proc.uiScopeOut[j].load(); }
         ++tick;
         repaint();
     }

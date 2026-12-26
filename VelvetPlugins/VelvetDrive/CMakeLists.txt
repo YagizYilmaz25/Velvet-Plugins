@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetDrive VERSION 1.1.0)
+project(VelvetDrive VERSION 1.2.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -28,6 +28,7 @@ juce_add_plugin(VelvetDrive
     PLUGIN_CODE               Vdr1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Drive"
+    PLUGIN_NAME               "Velvet Kiln"
     BUNDLE_ID                 com.velvetaudio.velvetdrive
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

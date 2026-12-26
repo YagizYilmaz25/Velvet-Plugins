@@ -21,8 +21,8 @@ private:
     VelvetDriveAudioProcessor& proc;
     velvet::PresetBar<VelvetDriveAudioProcessor> presetBar;
     dvv::AmpDisplay display;
-    velvet::ui::SegmentedControl qualityControl, pedalControl, ampControl, cabControl, micControl;
-    K pDrive, pTone, pLevel, pBias, gain, bass, mid, treble, presence, master, sag, input, tight, gate, gateRel, micPos, micDist, mix, out;
+    velvet::ui::SegmentedControl qualityControl, pedalControl, ampControl, cabControl, micControl, mic2Control;
+    K pDrive, pTone, pLevel, pBias, gain, bass, mid, treble, presence, master, sag, depth, input, tight, gate, gateRel, micPos, micDist, mic2Blend, lowCut, highCut, mix, out;
     dvv::PowerToggle ampPower, gatePower, cabPower;
     juce::TextButton brightButton { "BRIGHT" }, loadIrButton { "LOAD IR" };
     std::unique_ptr<APVTS::ButtonAttachment> ampAtt, gateAtt, cabAtt, brightAtt;
