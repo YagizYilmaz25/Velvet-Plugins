@@ -11,7 +11,7 @@ REPO="$1"; TAG="$2"; TITLE="$3"; NOTES="$4"; DIST="$5"; LATEST="${6:-}"
 TARGET="${TARGET_SHA:-}"
 
 shopt -s nullglob
-FILES=("$DIST"/*.exe "$DIST"/*.pkg)
+FILES=("$DIST"/*.exe "$DIST"/*.pkg "$DIST"/*.pdf)
 [ -f "$DIST/manifest.json" ] || { echo "no manifest.json in $DIST"; exit 1; }
 FILES+=("$DIST/manifest.json")          # manifest last
 

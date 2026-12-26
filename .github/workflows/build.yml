@@ -183,6 +183,10 @@ jobs:
           path: VelvetPlugins/dist
           merge-multiple: true
 
+      - name: Add the user guide (PDF) to the release
+        run: |
+          if [ -f guide/Velvet-Kilavuz.pdf ]; then cp guide/Velvet-Kilavuz.pdf dist/; fi
+
       - name: Write manifest.json for Velvet Hub
         run: |
           ls -la dist
