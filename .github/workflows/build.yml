@@ -35,7 +35,7 @@ jobs:
         run: cmake -B build
 
       - name: Build plugins
-        run: cmake --build build --config Release --target VelvetReverb_VST3 VelvetEQ_VST3 VelvetHalfTime_VST3 VelvetSidechain_VST3 VelvetDelay_VST3 VelvetChorus_VST3 VelvetSampler_VST3 VelvetLayer_VST3 VelvetPiano_VST3 VelvetSynth_VST3 VelvetDrive_VST3 VelvetVox_VST3 VelvetRewind_VST3 VelvetComp_VST3 VelvetLimit_VST3 VelvetLofi_VST3 Velvet808_VST3 VelvetTune_VST3 VelvetAmp_VST3 VelvetAmp_Standalone VelvetHub VelvetDrummer VelvetLens
+        run: cmake --build build --config Release --parallel 4 --target VelvetReverb_VST3 VelvetEQ_VST3 VelvetHalfTime_VST3 VelvetSidechain_VST3 VelvetDelay_VST3 VelvetChorus_VST3 VelvetSampler_VST3 VelvetLayer_VST3 VelvetPiano_VST3 VelvetSynth_VST3 VelvetDrive_VST3 VelvetVox_VST3 VelvetRewind_VST3 VelvetComp_VST3 VelvetLimit_VST3 VelvetLofi_VST3 Velvet808_VST3 VelvetTune_VST3 VelvetAmp_VST3 VelvetAmp_Standalone VelvetHub VelvetDrummer VelvetLens
 
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
