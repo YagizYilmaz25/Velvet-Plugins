@@ -501,7 +501,8 @@ public:
         body.removeFromTop (4.0f);
         g.setColour (juce::Colours::white.withAlpha (0.6f));
         g.setFont (juce::FontOptions (12.5f));
-        g.drawFittedText (p.tagline, body.removeFromTop (36.0f).toNearestInt(), juce::Justification::topLeft, 2, 1.0f);
+        const auto tag = p.formerName.isNotEmpty() ? juce::String::fromUTF8 ("Eski adı ") + p.formerName + ". " + p.tagline : p.tagline;
+        g.drawFittedText (tag, body.removeFromTop (36.0f).toNearestInt(), juce::Justification::topLeft, 2, 1.0f);
     }
 
     void resized() override
@@ -523,7 +524,7 @@ private:
     juce::String faceKey() const
     {
         juce::String k;
-        k << p.id << "|" << p.name << "|" << p.category << "|" << p.tagline << "|" << (int) p.colour << "|" << p.displaySize() << "|" << p.latest
+        k << p.id << "|" << p.name << "|" << p.formerName << "|" << p.category << "|" << p.tagline << "|" << (int) p.colour << "|" << p.displaySize() << "|" << p.latest
           << "|" << (p.isInstalled() ? 1 : 0) << (p.updateAvailable() ? 1 : 0);
         return k;
     }

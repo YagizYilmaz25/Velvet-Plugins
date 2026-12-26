@@ -18,25 +18,31 @@ public:
         products = hub::catalogue();
         for (auto& p : products) hub::detectInstalled (p);
         loadCachedManifest();
-
-        for (int i = 0; i < (int) products.size(); ++i)
-        {
-            auto* c = cards.add (new hubui::ProductCard());
-            c->onAction = [this, i] { primaryAction (i); };
-            c->onMenu = [this, i] { showMenu (i); };
-            grid.addAndMakeVisible (c);
-        }
+        syncCards();
         viewport.setViewedComponent (&grid, false);
         viewport.setScrollBarsShown (true, false);
         viewport.setScrollBarThickness (8);
         addAndMakeVisible (viewport);
 
         for (auto& f : filterNames) { auto* b = filters.add (new hubui::SideButton (f)); addAndMakeVisible (b); b->onClick = [this, b] { filter = filters.indexOf (b); refresh(); }; }
-        addAndMakeVisible (installAll); installAll.onClick = [this] { installAllMissing(); };
-        addAndMakeVisible (updateAll);  updateAll.onClick = [this] { for (int i = 0; i < (int) products.size(); ++i) if (products[(size_t) i].updateAvailable() && ! products[(size_t) i].busy()) enqueueInstall (i); };
+        addAndMakeVisible (installAll); installAll.onClick = [this] { startWithDawCheck ([this] { installAllMissing(); }); };
+        addAndMakeVisible (updateAll);  updateAll.onClick = [this] { startWithDawCheck ([this] { for (int i = 0; i < (int) products.size(); ++i) if (products[(size_t) i].updateAvailable() && ! products[(size_t) i].busy()) enqueueInstall (i); }); };
         addAndMakeVisible (openVst);    openVst.onClick = [] { hub::openFolder (hub::vst3Folder()); };
         addAndMakeVisible (refreshButton); refreshButton.onClick = [this] { fetchManifest(); };
         addAndMakeVisible (hubUpdate);  hubUpdate.setVisible (false); hubUpdate.onClick = [this] { updateHub(); };
+        addAndMakeVisible (guideButton); guideButton.onClick = [this] { openGuide(); };
+        guideButton.setTooltip (juce::String::fromUTF8 ("Her eklentinin her düğmesi ne yapar, sesi nasıl değiştirir: resimli kullanım kılavuzu"));
+        search.setTextToShowWhenEmpty (juce::String::fromUTF8 ("Ara: reverb, gitar, vokal..."), juce::Colours::white.withAlpha (0.35f));
+        search.setColour (juce::TextEditor::backgroundColourId, juce::Colours::white.withAlpha (0.06f));
+        search.setColour (juce::TextEditor::outlineColourId, juce::Colours::white.withAlpha (0.14f));
+        search.setColour (juce::TextEditor::focusedOutlineColourId, hubui::accentA.withAlpha (0.7f));
+        search.setColour (juce::TextEditor::textColourId, juce::Colours::white);
+        search.setFont (velvet::design::font (14.0f));
+        search.setIndents (12, 8);
+        search.setEscapeAndReturnKeysConsumed (false);
+        search.onTextChange = [this] { refresh(); };
+        search.onEscapeKey = [this] { search.clear(); refresh(); };
+        addAndMakeVisible (search);
 
         setOpaque (true);   // the hub paints its whole area, so nothing behind it has to be drawn
         setSize (1240, 800);
@@ -103,7 +109,8 @@ public:
         {
             g.setFont (juce::FontOptions (15.0f));
             g.setColour (juce::Colours::white.withAlpha (0.45f));
-            g.drawText (filter == 6 ? juce::String::fromUTF8 ("Her şey güncel.") : juce::String::fromUTF8 ("Burada henüz bir şey yok."), viewport.getBounds(), juce::Justification::centred);
+            g.drawText (search.getText().trim().isNotEmpty() ? juce::String::fromUTF8 ("Aramaya uyan eklenti yok.")
+                        : filter == 6 ? juce::String::fromUTF8 ("Her şey güncel.") : juce::String::fromUTF8 ("Burada henüz bir şey yok."), viewport.getBounds(), juce::Justification::centred);
         }
     }
 
@@ -113,6 +120,10 @@ public:
         auto head = area.removeFromTop (92);
         refreshButton.setBounds (head.removeFromRight (110).withSizeKeepingCentre (110, 34).translated (0, 4));
         hubUpdate.setBounds (head.removeFromRight (240).withSizeKeepingCentre (230, 34).translated (-10, 4));
+        {
+            const int sw = juce::jlimit (170, 290, head.getWidth() - 650);
+            search.setBounds (head.removeFromRight (sw + 10).withSizeKeepingCentre (sw, 34).translated (-6, 4));
+        }
         area.removeFromBottom (24);
         sidebar = area.removeFromLeft (230);
         area.removeFromLeft (20);
@@ -124,10 +135,13 @@ public:
         updateAll.setBounds (sb.removeFromTop (40).reduced (4, 2));
         sb.removeFromTop (6);
         openVst.setBounds (sb.removeFromTop (36).reduced (4, 2));
+        sb.removeFromTop (6);
+        guideButton.setBounds (sb.removeFromTop (36).reduced (4, 2));
         viewport.setBounds (area);
         layoutGrid();
     }
 
+    bool isBusy() const { for (auto& p : products) if (p.busy()) return true; return false; }
    #ifdef VELVET_HUB_RENDER
     void testInstallAll() { installAllMissing(); }
     void testUpdateAll() { updateAll.onClick(); }
@@ -136,7 +150,7 @@ public:
 private:
     velvet::design::LookAndFeel lnf { hubui::palette() };   // must outlive the children
     //==========================================================================
-    juce::Rectangle<int> statusArea() const { return getLocalBounds().removeFromTop (92).reduced (28, 0).withTrimmedRight (130).removeFromRight (420).withTrimmedTop (30).removeFromTop (20); }
+    juce::Rectangle<int> statusArea() const { return getLocalBounds().removeFromTop (92).reduced (28, 0).withTrimmedRight (110).removeFromRight (520).withTrimmedTop (68).removeFromTop (18); }
     juce::Rectangle<int> footerArea() const { return sidebar.reduced (18, 14).removeFromBottom (40); }
 
     void layoutGrid()
@@ -157,6 +171,13 @@ private:
 
     bool passesFilter (const hub::Product& p) const
     {
+        const auto q = search.getText().trim();
+        if (q.isNotEmpty())
+        {
+            const auto hay = (p.name + " " + p.formerName + " " + p.category + " " + p.tagline + " " + p.id).toLowerCase();
+            for (auto& w : juce::StringArray::fromTokens (q.toLowerCase(), " ", ""))
+                if (w.isNotEmpty() && ! hay.contains (w)) return false;
+        }
         switch (filter)
         {
             case 1: return p.category == "Efekt";
@@ -188,6 +209,8 @@ private:
         updateAll.setButtonText (upd > 0 ? juce::String::fromUTF8 ("Güncellemeleri kur (") + juce::String (upd) + ")" : juce::String (juce::String::fromUTF8 ("Hepsi güncel")));
         hubUpdate.setVisible (manifest.hubLatest.isNotEmpty() && hub::compareVersions (hub::hubVersion(), manifest.hubLatest) < 0);
         hubUpdate.setButtonText ("Velvet Hub " + manifest.hubLatest + juce::String::fromUTF8 (" geldi, güncelle"));
+        if (manifest.hubNotes.isNotEmpty()) hubUpdate.setTooltip (manifest.hubNotes);
+        guideButton.setEnabled (manifest.guideUrl.isNotEmpty() || manifest.guidePdf.isNotEmpty());
         const int before = visibleCount;
         layoutGrid();
         // only the small text areas of the window itself can change here; the cards repaint themselves when needed
@@ -211,12 +234,54 @@ private:
     void applyManifest (const hub::Manifest& m)
     {
         manifest = m;
+        // products the manifest knows but this hub build does not (released after it): add them
+        for (auto& id : m.order)
+        {
+            if (find (id) != nullptr) continue;
+            auto mt = m.meta.find (id);
+            if (mt == m.meta.end() || mt->second.name.isEmpty()) continue;
+            hub::Product np; np.id = id;
+            products.push_back (np);
+        }
         for (auto& p : products)
         {
+            auto mt = m.meta.find (p.id);
+            if (mt != m.meta.end())
+            {
+                const auto& md = mt->second;
+                if (md.name.isNotEmpty()) p.name = md.name;
+                if (md.category.isNotEmpty()) p.category = md.category;
+                if (md.tagline.isNotEmpty()) p.tagline = md.tagline;
+                if (md.colour != 0) p.colour = md.colour;
+                if (md.approxSize > 0) p.approxSize = md.approxSize;
+                p.formerName = md.formerName;
+                p.notes = md.notes;
+                if (md.vst3.isNotEmpty() && md.vst3 != p.vst3) { p.vst3 = md.vst3; if (! p.busy()) hub::detectInstalled (p); }
+                else if (p.installed.isEmpty() && ! p.busy()) hub::detectInstalled (p);
+            }
             auto it = m.entries.find (p.id);
             if (it == m.entries.end()) continue;
             p.latest = it->second.version; p.url = it->second.url; p.sha256 = it->second.sha256; p.size = it->second.size;
         }
+        syncCards();
+    }
+
+    // one card per product; products added by a newer manifest get their card here
+    void syncCards()
+    {
+        for (int i = cards.size(); i < (int) products.size(); ++i)
+        {
+            auto* c = cards.add (new hubui::ProductCard());
+            c->onAction = [this, i] { primaryAction (i); };
+            c->onMenu = [this, i] { showMenu (i); };
+            grid.addAndMakeVisible (c);
+        }
+    }
+
+    void openGuide()
+    {
+        const auto u = manifest.guideUrl.isNotEmpty() ? manifest.guideUrl : manifest.guidePdf;
+        if (u.startsWith ("https://")) juce::URL (u).launchInDefaultBrowser();
     }
     void loadCachedManifest()
     {
@@ -231,11 +296,17 @@ private:
         juce::Component::SafePointer<MainComponent> safe (this);
         fetcher = std::make_unique<FnThread> ("manifest", [safe]
         {
-            int status = 0;
-            auto in = juce::URL (hub::manifestUrl()).createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)
-                          .withConnectionTimeoutMs (15000).withNumRedirectsToFollow (10).withStatusCode (&status)
-                          .withExtraHeaders ("User-Agent: VelvetHub/" + hub::hubVersion()));
-            const juce::String text = in != nullptr && (status == 0 || status < 400) ? in->readEntireStreamAsString() : juce::String();
+            juce::String text;
+            for (int attempt = 0; attempt < 3 && text.isEmpty(); ++attempt)
+            {
+                if (attempt > 0) juce::Thread::sleep (1500 * attempt);
+                int status = 0;
+                auto in = juce::URL (hub::manifestUrl()).createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)
+                              .withConnectionTimeoutMs (15000).withNumRedirectsToFollow (10).withStatusCode (&status)
+                              .withExtraHeaders ("User-Agent: VelvetHub/" + hub::hubVersion()));
+                if (in != nullptr && (status == 0 || status < 400)) text = in->readEntireStreamAsString();
+                if (! hub::Manifest::parse (text).ok) text = {};
+            }
             juce::MessageManager::callAsync ([safe, text]
             {
                 if (safe == nullptr) return;
@@ -258,7 +329,7 @@ private:
     {
         auto& p = products[(size_t) i];
         if (p.busy()) { if (p.state == hub::Product::State::queued) { removeFromQueue (p.id); p.state = hub::Product::State::idle; refresh(); } return; }
-        if (! p.isInstalled() || p.updateAvailable() || p.state == hub::Product::State::failed) enqueueInstall (i);
+        if (! p.isInstalled() || p.updateAvailable() || p.state == hub::Product::State::failed) startWithDawCheck ([this, i] { enqueueInstall (i); });
         else showMenu (i);
     }
 
@@ -270,28 +341,56 @@ private:
         m.addItem (1, p.isInstalled() ? "Yeniden kur" : "Kur", manifest.ok && ! p.busy());
         m.addItem (2, juce::String::fromUTF8 ("Kaldır"), p.isInstalled() && ! p.busy());
         m.addItem (3, juce::String::fromUTF8 ("VST3 klasörünü aç"));
+        m.addSeparator();
+        m.addItem (4, juce::String::fromUTF8 ("Yenilikler") + (p.latest.isNotEmpty() ? " (v" + p.latest + ")" : juce::String()), p.notes.isNotEmpty());
+        m.addItem (5, juce::String::fromUTF8 ("Kullanım kılavuzu"), manifest.guideUrl.isNotEmpty());
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (cards[i]), [this, i] (int r)
         {
-            if (r == 1) enqueueInstall (i);
-            else if (r == 2) enqueueUninstall (i);
+            auto& pr = products[(size_t) i];
+            if (r == 1) startWithDawCheck ([this, i] { enqueueInstall (i); });
+            else if (r == 2) startWithDawCheck ([this, i] { enqueueUninstall (i); });
             else if (r == 3) hub::openFolder (hub::vst3Folder());
+            else if (r == 4)
+                juce::AlertWindow::showAsync (juce::MessageBoxOptions().withIconType (juce::MessageBoxIconType::InfoIcon)
+                                                  .withTitle (pr.name + " " + pr.latest).withMessage (pr.notes).withButton ("Tamam"), nullptr);
+            else if (r == 5 && manifest.guideUrl.startsWith ("https://"))
+                juce::URL (manifest.guideUrl + "#" + pr.id).launchInDefaultBrowser();
         });
     }
 
+    // Installing over a plugin that a DAW has loaded fails (Windows) or confuses the DAW (macOS), and the hub
+    // never closes programs itself (an unsaved project could be lost). So: ask, then go on.
+    void startWithDawCheck (std::function<void()> go)
+    {
+        const auto daws = isBusy() ? juce::StringArray() : hub::runningDaws();   // already asked for this batch
+        if (daws.isEmpty()) { go(); return; }
+        juce::Component::SafePointer<MainComponent> safe (this);
+        juce::AlertWindow::showAsync (juce::MessageBoxOptions().withIconType (juce::MessageBoxIconType::WarningIcon)
+                                          .withTitle (daws.joinIntoString (", ") + juce::String::fromUTF8 (" açık"))
+                                          .withMessage (juce::String::fromUTF8 ("Açık bir müzik programı Velvet eklentilerini kullanıyor olabilir. "
+                                                        "Kurulumda dosyalar değişeceği için önce projeni kaydet ve programı kapat.\n\n"
+                                                        "Velvet Hub programı kendisi kapatmaz."))
+                                          .withButton (juce::String::fromUTF8 ("Kapattım, devam et")).withButton (juce::String::fromUTF8 ("Yine de kur")).withButton (juce::String::fromUTF8 ("Vazgeç")),
+                                      [safe, go] (int r)
+                                      {
+                                          if (safe == nullptr) return;
+                                          if (r == 1 || r == 2) go();
+                                      });
+    }
     void installAllMissing()
     {
         for (int i = 0; i < (int) products.size(); ++i)
             if (! products[(size_t) i].isInstalled() && ! products[(size_t) i].busy()) enqueueInstall (i);
     }
 
-    struct Job { juce::String id, name, url, sha, version; bool uninstall = false; std::shared_ptr<std::atomic<float>> progress; };
+    struct Job { juce::String id, name, url, sha, version; bool uninstall = false; std::shared_ptr<std::atomic<float>> progress; juce::int64 size = 0; };
 
     void enqueueInstall (int i)
     {
         auto& p = products[(size_t) i];
         if (p.url.isEmpty()) { p.state = hub::Product::State::failed; p.message = juce::String::fromUTF8 ("Liste alınamadı, YENİLE'ye bas"); refresh(); return; }
         p.state = hub::Product::State::queued; p.message = {}; p.progress->store (0.0f);
-        { const juce::ScopedLock sl (queueLock); queue.push_back ({ p.id, p.name, p.url, p.sha256, p.latest, false, p.progress }); }
+        { const juce::ScopedLock sl (queueLock); queue.push_back ({ p.id, p.name, p.url, p.sha256, p.latest, false, p.progress, p.size }); }
         startWorker();
         refresh();
     }
@@ -365,7 +464,7 @@ private:
                 const bool cached = dest.existsAsFile() && j.sha.isNotEmpty() && hub::sha256Hex (dest).equalsIgnoreCase (j.sha);
                 if (! cached)
                 {
-                    const auto err = hub::download (j.url, dest, *j.progress, cancel);
+                    const auto err = hub::download (j.url, dest, *j.progress, cancel, j.size);
                     if (err.isNotEmpty()) { setState (j.id, hub::Product::State::failed, juce::String::fromUTF8 ("İndirilemedi: ") + err); continue; }
                     if (j.sha.isNotEmpty() && ! hub::sha256Hex (dest).equalsIgnoreCase (j.sha))
                     { dest.deleteFile(); setState (j.id, hub::Product::State::failed, "Dosya bozuk indi, tekrar dene"); continue; }
@@ -392,7 +491,7 @@ private:
                     hub::detectInstalled (*p);
                     auto it = res.find (c.id);
                     if (err.isNotEmpty()) { p->state = hub::Product::State::failed; p->message = juce::String::fromUTF8 ("Olmadı: ") + err; }
-                    else if (it == res.end() || it->second != 0) { p->state = hub::Product::State::failed; p->message = "Kurulum hata verdi (kod " + juce::String (it == res.end() ? -1 : it->second) + ")"; }
+                    else if (it == res.end() || it->second != 0) { p->state = hub::Product::State::failed; p->message = hub::explainInstallerCode (it == res.end() ? -1 : it->second); }
                     else { p->state = hub::Product::State::idle; p->message = {}; }
                 }
                 safe->refresh();
@@ -407,7 +506,9 @@ private:
         hubUpdate.setButtonText ("Velvet Hub indiriliyor...");
         juce::Component::SafePointer<MainComponent> safe (this);
         auto url = manifest.hubUrl;
-        hubThread = std::make_unique<FnThread> ("hubupdate", [safe, url, this]
+        const auto sha = manifest.hubSha256;
+        const auto size = manifest.hubSize;
+        hubThread = std::make_unique<FnThread> ("hubupdate", [safe, url, sha, size, this]
         {
             std::atomic<float> prog { 0.0f };
            #if JUCE_MAC
@@ -415,7 +516,8 @@ private:
            #else
             auto dest = hub::downloadDir().getChildFile ("Velvet-Hub-Setup.exe");
            #endif
-            const auto err = hub::download (url, dest, prog, cancel);
+            auto err = hub::download (url, dest, prog, cancel, size);
+            if (err.isEmpty() && sha.isNotEmpty() && ! hub::sha256Hex (dest).equalsIgnoreCase (sha)) { dest.deleteFile(); err = "dosya bozuk indi"; }
             juce::MessageManager::callAsync ([safe, err, dest]
             {
                 if (safe == nullptr) return;
@@ -423,7 +525,7 @@ private:
                #if JUCE_MAC
                 dest.startAsProcess();   // opens macOS Installer
                #else
-                dest.startAsProcess ("/SILENT /SP- /CLOSEAPPLICATIONS");
+                dest.startAsProcess ("/SILENT /SP- /NOCLOSEAPPLICATIONS");
                #endif
                 juce::JUCEApplication::quit();
             });
@@ -448,7 +550,9 @@ private:
     const juce::String filterNames[7] = { juce::String::fromUTF8 ("Tümü"), "Efektler", juce::String::fromUTF8 ("Enstrümanlar"), "Gitar", juce::String::fromUTF8 ("Araçlar"), "Kurulu olanlar", juce::String::fromUTF8 ("Güncellemeler") };
     juce::OwnedArray<hubui::SideButton> filters;
     hubui::AccentButton installAll { "Hepsini kur" }, hubUpdate { juce::String::fromUTF8 ("Güncelle") };
-    hubui::GhostButton updateAll { juce::String::fromUTF8 ("Güncellemeleri kur") }, openVst { juce::String::fromUTF8 ("VST3 klasörünü aç") }, refreshButton { juce::String::fromUTF8 ("YENİLE") };
+    hubui::GhostButton updateAll { juce::String::fromUTF8 ("Güncellemeleri kur") }, openVst { juce::String::fromUTF8 ("VST3 klasörünü aç") }, refreshButton { juce::String::fromUTF8 ("YENİLE") },
+                       guideButton { juce::String::fromUTF8 ("Kullanım kılavuzu") };
+    juce::TextEditor search;
     juce::Rectangle<int> sidebar;
     juce::Image backgroundCache;
     int filter = 0, visibleCount = 0;
@@ -490,7 +594,16 @@ public:
         window = std::make_unique<Window>();
     }
     void shutdown() override { window = nullptr; }
-    void systemRequestedQuit() override { quit(); }
+    void systemRequestedQuit() override
+    {
+        auto* mc = window != nullptr ? dynamic_cast<MainComponent*> (window->getContentComponent()) : nullptr;
+        if (mc == nullptr || ! mc->isBusy()) { quit(); return; }
+        juce::AlertWindow::showAsync (juce::MessageBoxOptions().withIconType (juce::MessageBoxIconType::QuestionIcon)
+                                          .withTitle (juce::String::fromUTF8 ("Kurulum sürüyor"))
+                                          .withMessage (juce::String::fromUTF8 ("İndirme ya da kurulum bitmeden kapatırsan yarım kalır. Yine de kapatılsın mı?"))
+                                          .withButton ("Kapat").withButton (juce::String::fromUTF8 ("Bekle")),
+                                      [] (int r) { if (r == 1) juce::JUCEApplication::quit(); });
+    }
 
     struct Window : juce::DocumentWindow
     {

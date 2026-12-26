@@ -10,6 +10,7 @@
 #if JUCE_WINDOWS
  #include <windows.h>
  #include <shellapi.h>
+ #include <tlhelp32.h>
 #endif
 
 namespace hub
@@ -21,7 +22,7 @@ inline juce::String manifestUrl()
     const auto env = juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_MANIFEST", {});
     return env.isNotEmpty() ? env : juce::String ("https://github.com/YagizYilmaz25/Velvet-Audio/releases/latest/download/manifest.json");
 }
-inline juce::String hubVersion() { return "1.4.0"; }
+inline juce::String hubVersion() { return "1.5.0"; }
 
 //==============================================================================
 inline int compareVersions (const juce::String& a, const juce::String& b)
@@ -48,6 +49,9 @@ struct Product
     juce::String id, name, category, tagline, vst3;   // vst3 = bundle folder name, used to detect a copy installed by the all-in-one setup
     juce::uint32 colour = 0xff808080;
     juce::int64 approxSize = 0;
+    juce::String formerName;         // shown for one release after a rename, so people still find it
+
+    juce::String notes;              // "what's new" from the manifest
 
     // from the manifest
     juce::String latest, url, sha256;
@@ -73,27 +77,29 @@ inline std::vector<Product> catalogue()
 {
     auto mb = [] (int n) { return (juce::int64) n * 1024 * 1024; };
     return {
-        { "amp",       "Velvet Amp",       "Gitar",      juce::String::fromUTF8 ("Amfi programı: 231 gerçek amfi ve pedal kaydı (NAM), BassPick bas amfisi, pedalbord, kabin, ASIO ile canlı çalma."), "Velvet Amp.vst3",       0xfff2b544, mb (110) },
-        { "mixdoc",    "Velvet Lens",        juce::String::fromUTF8 ("Araç"), juce::String::fromUTF8 ("Şarkını dinler, mix ve master eksiklerini bulur, nasıl düzelteceğini anlatır: LUFS, frekans, stereo, referans."), "", 0xff6fd0ff, mb (8) },
-        { "drummer",   "Velvet Drummer",   juce::String::fromUTF8 ("Araç"), juce::String::fromUTF8 ("Şarkını dinler, seçtiğin türde bateri yazar (MIDI): jazz, pop, rock, trap, funk, roman..."), "", 0xffff7a8a, mb (8) },
-        { "drive",     "Velvet Drive",     "Gitar",      juce::String::fromUTF8 ("Overdrive / distortion / fuzz pedalı, tüplü amfi ve kabin. Tek eklentide gitar sesi."),            "Velvet Drive.vst3",     0xffd9822b, mb (6) },
-        { "piano",     "Velvet Piano",     juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Grand, duvar piyanosu, soft ve lo-fi piyano. Gerçek piyano örnekleri."),                           "Velvet Piano.vst3",     0xffe8e1d0, mb (70) },
-        { "synth",     "Velvet Synth",     juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("4 osilatörlü analog synth: 24 dB ladder filtre, poly / mono / unison / parafonik, drive, chorus, arpej."), "Velvet Synth.vst3",     0xffc8ff4d, mb (6) },
-        { "bass808",   "Velvet 808",       juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Rap ve trap için 808 bas: glide (slide), punch, click, 5 tip distortion, sub koruma. 14 hazır ses."), "Velvet 808.vst3",       0xffff8a3d, mb (6) },
-        { "sampler",   "Velvet Sampler",   juce::String::fromUTF8 ("Enstrüman"),  juce::String::fromUTF8 ("Sesi sürükle bırak, dilimle, klavyeyle çal. Klasik ve dilim modları."),                           "Velvet Sampler.vst3",   0xff6fd0ff, mb (6) },
-        { "vox",       "Velvet Vox",       "Efekt",      juce::String::fromUTF8 ("Otomatik vokal zinciri: vokalini dinler; autotune, gate, EQ, de-esser, kompresör, saturasyon, reverb ve delay'i sesine göre kurar. 50 sanatçı tonu."), "Velvet Vox.vst3",       0xffff6f9c, mb (6) },
-        { "tune",      "Velvet Tune",      "Efekt",      juce::String::fromUTF8 ("Autotune: doğal düzeltmeden sert robot sesine. Tonu kendisi bulur, formantı korur, MIDI ile nota seçilir, canlı mod."), "Velvet Tune.vst3",      0xff4ff0c8, mb (5) },
-        { "rewind",    "Velvet Rewind",    "Efekt",      juce::String::fromUTF8 ("Ters reverb: yankı notanın önünde yükselip notaya bağlanır (pre-verb) ya da notadan sonra ters kuyruk olarak gelir. Tempoya kilitli."), "Velvet Rewind.vst3",    0xffc59bff, mb (5) },
-        { "comp",      "Velvet Comp",      "Efekt",      juce::String::fromUTF8 ("Kompresör: davul ve mix bus'ı toparlar. Bus (VCA), FET (All Buttons dahil), Opto ve Clean karakterleri, paralel mix, 20 hazır ayar."), "Velvet Comp.vst3",      0xffffb347, mb (5) },
-        { "limit",     "Velvet Limit",     "Efekt",      juce::String::fromUTF8 ("Master limiter ve LUFS ölçer: şarkını Spotify, Apple Music, YouTube seviyesine getirir. True peak tavan, AUTO kazanç, clipper, 12 hazır ayar."), "Velvet Limit.vst3",     0xffff5a4e, mb (5) },
-        { "lofi",      "Velvet Lofi",      "Efekt",      juce::String::fromUTF8 ("Lofi ve eski kayıt tınısı: kaset wow / flutter ve saturasyonu, plak cızırtısı, bit crusher, sample rate düşürme. 15 hazır ayar."), "Velvet Lofi.vst3",      0xffffb27a, mb (5) },
-        { "reverb",    "Velvet Reverb",    "Efekt",      juce::String::fromUTF8 ("16 hatlı FDN ve plate reverb: oda, salon, plate, ducking."),                                       "Velvet Reverb.vst3",    0xff8f7cff, mb (5) },
-        { "eq",        "Velvet EQ",        "Efekt",      juce::String::fromUTF8 ("8 bantlı profesyonel EQ, canlı analizör ve M/S."),                                                 "Velvet EQ.vst3",        0xff4fd1a5, mb (5) },
-        { "delay",     "Velvet Delay",     "Efekt",      "Tape, BBD, dijital ve diffuse delay. Ping-pong, ducking, freeze.",                               "Velvet Delay.vst3",     0xff2fb3b8, mb (5) },
-        { "chorus",    "Velvet Chorus",    "Efekt",      "Juno I / II, Dimension, Ensemble ve Wide chorus.",                                                 "Velvet Chorus.vst3",    0xff4f9fd0, mb (5) },
-        { "sidechain", "Velvet Sidechain", "Efekt",      juce::String::fromUTF8 ("Eğri çizerek sidechain pompası; tetikleyiciler ve çok bantlı mod."),                              "Velvet Sidechain.vst3", 0xffff6b8a, mb (5) },
-        { "halftime",  "Velvet HalfTime",  "Efekt",      juce::String::fromUTF8 ("Tempoya kilitli yarı hız: tape ya da perdeyi koruyan mod."),                                       "Velvet HalfTime.vst3",  0xffffa35c, mb (5) },
-        { "layer",     "Velvet Layer",     "Efekt",      juce::String::fromUTF8 ("Sese uyumlu armonik katmanlar ekler: genişlik, doku, hareket."),                                   "Velvet Layer.vst3",     0xffb48cff, mb (5) },
+        // BEGIN GENERATED catalogue (installer/sync_catalogue.py writes this from installer/catalog.json)
+        { "amp", juce::String ("Velvet Amp"), juce::String ("Gitar"), juce::String::fromUTF8 ("Amfi programı: 231 gerçek amfi ve pedal kaydı (NAM), BassPick bas amfisi, pedalbord, kabin, ASIO ile canlı çalma."), juce::String ("Velvet Amp.vst3"), 0xfff2b544, mb (110), juce::String ("") },
+        { "mixdoc", juce::String ("Velvet Lens"), juce::String::fromUTF8 ("Araç"), juce::String::fromUTF8 ("Şarkını dinler, mix ve master eksiklerini bulur, nasıl düzelteceğini anlatır: LUFS, frekans, stereo, referans."), juce::String (""), 0xff6fd0ff, mb (8), juce::String ("") },
+        { "drummer", juce::String ("Velvet Drummer"), juce::String::fromUTF8 ("Araç"), juce::String::fromUTF8 ("Şarkını dinler, seçtiğin türde bateri yazar (MIDI): jazz, pop, rock, trap, funk, roman..."), juce::String (""), 0xffff7a8a, mb (8), juce::String ("") },
+        { "drive", juce::String ("Velvet Drive"), juce::String ("Gitar"), juce::String::fromUTF8 ("Overdrive / distortion / fuzz pedalı, tüplü amfi ve kabin. Tek eklentide gitar sesi."), juce::String ("Velvet Drive.vst3"), 0xffd9822b, mb (6), juce::String ("") },
+        { "piano", juce::String ("Velvet Piano"), juce::String::fromUTF8 ("Enstrüman"), juce::String::fromUTF8 ("Grand, duvar piyanosu, soft ve lo-fi piyano. Gerçek piyano örnekleri."), juce::String ("Velvet Piano.vst3"), 0xffe8e1d0, mb (70), juce::String ("") },
+        { "synth", juce::String ("Velvet Synth"), juce::String::fromUTF8 ("Enstrüman"), juce::String::fromUTF8 ("4 osilatörlü analog synth: 24 dB ladder filtre, poly / mono / unison / parafonik, drive, chorus, arpej."), juce::String ("Velvet Synth.vst3"), 0xffc8ff4d, mb (6), juce::String ("") },
+        { "bass808", juce::String ("Velvet 808"), juce::String::fromUTF8 ("Enstrüman"), juce::String::fromUTF8 ("Rap ve trap için 808 bas: glide (slide), punch, click, 5 tip distortion, sub koruma. 14 hazır ses."), juce::String ("Velvet 808.vst3"), 0xffff8a3d, mb (6), juce::String ("") },
+        { "sampler", juce::String ("Velvet Sampler"), juce::String::fromUTF8 ("Enstrüman"), juce::String::fromUTF8 ("Sesi sürükle bırak, dilimle, klavyeyle çal. Klasik ve dilim modları."), juce::String ("Velvet Sampler.vst3"), 0xff6fd0ff, mb (6), juce::String ("") },
+        { "vox", juce::String ("Velvet Vox"), juce::String ("Efekt"), juce::String::fromUTF8 ("Otomatik vokal zinciri: vokalini dinler; autotune, gate, EQ, de-esser, kompresör, saturasyon, reverb ve delay'i sesine göre kurar. 50 sanatçı tonu."), juce::String ("Velvet Vox.vst3"), 0xffff6f9c, mb (6), juce::String ("") },
+        { "tune", juce::String ("Velvet Tune"), juce::String ("Efekt"), juce::String::fromUTF8 ("Autotune: doğal düzeltmeden sert robot sesine. Tonu kendisi bulur, formantı korur, MIDI ile nota seçilir, canlı mod."), juce::String ("Velvet Tune.vst3"), 0xff4ff0c8, mb (5), juce::String ("") },
+        { "rewind", juce::String ("Velvet Rewind"), juce::String ("Efekt"), juce::String::fromUTF8 ("Ters reverb: yankı notanın önünde yükselip notaya bağlanır (pre-verb) ya da notadan sonra ters kuyruk olarak gelir. Tempoya kilitli."), juce::String ("Velvet Rewind.vst3"), 0xffc59bff, mb (5), juce::String ("") },
+        { "comp", juce::String ("Velvet Comp"), juce::String ("Efekt"), juce::String::fromUTF8 ("Kompresör: davul ve mix bus'ı toparlar. Bus (VCA), FET (All Buttons dahil), Opto ve Clean karakterleri, paralel mix, 20 hazır ayar."), juce::String ("Velvet Comp.vst3"), 0xffffb347, mb (5), juce::String ("") },
+        { "limit", juce::String ("Velvet Limit"), juce::String ("Efekt"), juce::String::fromUTF8 ("Master limiter ve LUFS ölçer: şarkını Spotify, Apple Music, YouTube seviyesine getirir. True peak tavan, AUTO kazanç, clipper, 12 hazır ayar."), juce::String ("Velvet Limit.vst3"), 0xffff5a4e, mb (5), juce::String ("") },
+        { "lofi", juce::String ("Velvet Lofi"), juce::String ("Efekt"), juce::String::fromUTF8 ("Lofi ve eski kayıt tınısı: kaset wow / flutter ve saturasyonu, plak cızırtısı, bit crusher, sample rate düşürme. 15 hazır ayar."), juce::String ("Velvet Lofi.vst3"), 0xffffb27a, mb (5), juce::String ("") },
+        { "reverb", juce::String ("Velvet Reverb"), juce::String ("Efekt"), juce::String::fromUTF8 ("16 hatlı FDN ve plate reverb: oda, salon, plate, ducking."), juce::String ("Velvet Reverb.vst3"), 0xff8f7cff, mb (5), juce::String ("") },
+        { "eq", juce::String ("Velvet EQ"), juce::String ("Efekt"), juce::String::fromUTF8 ("8 bantlı profesyonel EQ, canlı analizör ve M/S."), juce::String ("Velvet EQ.vst3"), 0xff4fd1a5, mb (5), juce::String ("") },
+        { "delay", juce::String ("Velvet Delay"), juce::String ("Efekt"), juce::String ("Tape, BBD, dijital ve diffuse delay. Ping-pong, ducking, freeze."), juce::String ("Velvet Delay.vst3"), 0xff2fb3b8, mb (5), juce::String ("") },
+        { "chorus", juce::String ("Velvet Chorus"), juce::String ("Efekt"), juce::String ("Juno I / II, Dimension, Ensemble ve Wide chorus."), juce::String ("Velvet Chorus.vst3"), 0xff4f9fd0, mb (5), juce::String ("") },
+        { "sidechain", juce::String ("Velvet Sidechain"), juce::String ("Efekt"), juce::String::fromUTF8 ("Eğri çizerek sidechain pompası; tetikleyiciler ve çok bantlı mod."), juce::String ("Velvet Sidechain.vst3"), 0xffff6b8a, mb (5), juce::String ("") },
+        { "halftime", juce::String ("Velvet HalfTime"), juce::String ("Efekt"), juce::String::fromUTF8 ("Tempoya kilitli yarı hız: tape ya da perdeyi koruyan mod."), juce::String ("Velvet HalfTime.vst3"), 0xffffa35c, mb (5), juce::String ("") },
+        { "layer", juce::String ("Velvet Layer"), juce::String ("Efekt"), juce::String::fromUTF8 ("Sese uyumlu armonik katmanlar ekler: genişlik, doku, hareket."), juce::String ("Velvet Layer.vst3"), 0xffb48cff, mb (5), juce::String ("") },
+        // END GENERATED catalogue
     };
 }
 
@@ -180,9 +186,14 @@ inline juce::String uninstallCommand (const Product& p)
 struct Manifest
 {
     bool ok = false;
-    juce::String error, release, hubLatest, hubUrl;
+    juce::String error, release, hubLatest, hubUrl, hubSha256, hubNotes, guideUrl, guidePdf;
+    juce::int64 hubSize = 0;
     struct Entry { juce::String version, url, sha256; juce::int64 size = 0; };   // for this platform
     std::map<juce::String, Entry> entries;
+    // display data (manifest 1.5+): lets a release rename a product or add a new one without a Hub update
+    struct Meta { juce::String name, category, tagline, vst3, formerName, notes; juce::uint32 colour = 0; juce::int64 approxSize = 0; };
+    std::map<juce::String, Meta> meta;
+    std::vector<juce::String> order;   // product ids in manifest order
 
     static Manifest parse (const juce::String& text)
     {
@@ -194,16 +205,40 @@ struct Manifest
         if (auto* h = o->getProperty ("hub").getDynamicObject())
         {
             m.hubLatest = h->getProperty ("version").toString();
+            m.hubNotes = h->getProperty ("notes").toString();
            #if JUCE_MAC
             m.hubUrl = h->getProperty ("macUrl").toString();
+            m.hubSha256 = h->getProperty ("macSha256").toString().toLowerCase();
+            m.hubSize = (juce::int64) h->getProperty ("macSize");
            #else
             m.hubUrl = h->getProperty ("url").toString();
+            m.hubSha256 = h->getProperty ("sha256").toString().toLowerCase();
+            m.hubSize = (juce::int64) h->getProperty ("size");
            #endif
+        }
+        if (auto* gd = o->getProperty ("guide").getDynamicObject())
+        {
+            m.guideUrl = gd->getProperty ("url").toString();
+            m.guidePdf = gd->getProperty ("pdf").toString();
         }
         if (auto* arr = o->getProperty ("products").getArray())
             for (auto& e : *arr)
                 if (auto* po = e.getDynamicObject())
                 {
+                    const auto pid = po->getProperty ("id").toString();
+                    if (pid.isEmpty()) continue;
+                    Meta md;
+                    md.name = po->getProperty ("name").toString();
+                    md.category = po->getProperty ("category").toString();
+                    md.tagline = po->getProperty ("tagline").toString();
+                    md.vst3 = po->getProperty ("vst3").toString();
+                    md.formerName = po->getProperty ("formerName").toString();
+                    md.notes = po->getProperty ("notes").toString();
+                    const auto col = po->getProperty ("colour").toString();
+                    if (col.startsWithChar ('#') && col.length() == 7) md.colour = 0xff000000u | (juce::uint32) col.substring (1).getHexValue32();
+                    md.approxSize = (juce::int64) (double) po->getProperty ("approxMB") * 1024 * 1024;
+                    m.meta[pid] = md;
+                    m.order.push_back (pid);
                    #if JUCE_MAC
                     // macOS: the "mac" object holds the .pkg (missing = no Mac build of that product yet)
                     auto* mo = po->getProperty ("mac").getDynamicObject();
@@ -234,37 +269,82 @@ inline juce::File downloadDir()
     return d;
 }
 
-// Blocking download with progress (0..1). Returns an error message or {} on success.
-inline juce::String download (const juce::String& url, const juce::File& dest, std::atomic<float>& progress, const std::atomic<bool>& cancel)
+// One download attempt into `part`, resuming from its current size when the server allows it (HTTP 206).
+// Returns an error message or {} on success.
+inline juce::String downloadOnce (const juce::String& url, const juce::File& part, juce::int64 expectedSize,
+                                  std::atomic<float>& progress, const std::atomic<bool>& cancel)
 {
+    const juce::int64 have = part.existsAsFile() ? part.getSize() : 0;
+    if (expectedSize > 0 && have == expectedSize) { progress.store (1.0f); return {}; }
+    if (expectedSize > 0 && have > expectedSize) part.deleteFile();
+    const juce::int64 from = part.existsAsFile() ? part.getSize() : 0;
+
     int status = 0;
     juce::StringPairArray headers;
+    juce::String extra = "User-Agent: VelvetHub/" + hubVersion();
+    if (from > 0) extra << "\r\nRange: bytes=" << juce::String (from) << "-";
     auto opts = juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)
                     .withConnectionTimeoutMs (20000).withNumRedirectsToFollow (10)
                     .withStatusCode (&status).withResponseHeaders (&headers)
-                    .withExtraHeaders ("User-Agent: VelvetHub/" + hubVersion());
+                    .withExtraHeaders (extra);
     auto in = juce::URL (url).createInputStream (opts);
     if (in == nullptr) return juce::String::fromUTF8 ("bağlantı kurulamadı");
+    if (status == 404) return juce::String::fromUTF8 ("dosya sunucuda yok (404)");
+    if (status == 416) { part.deleteFile(); return juce::String::fromUTF8 ("yeniden başlatılıyor"); }
     if (status != 0 && status >= 400) return juce::String::fromUTF8 ("sunucu hatası (") + juce::String (status) + ")";
-    dest.deleteFile();
-    juce::FileOutputStream out (dest);
-    if (! out.openedOk()) return juce::String::fromUTF8 ("dosya yazılamadı");
-    const auto total = in->getTotalLength();
+    const bool resumed = from > 0 && status == 206;
+    if (! resumed) part.deleteFile();                 // the server sent the whole file again
+
+    juce::FileOutputStream out (part);                // appends to an existing file
+    if (! out.openedOk()) return juce::String::fromUTF8 ("dosya yazılamadı (izin ya da disk)");
+    juce::int64 done = resumed ? from : 0;
+    const auto streamLen = in->getTotalLength();
+    const juce::int64 total = expectedSize > 0 ? expectedSize : (streamLen > 0 ? done + streamLen : -1);
     juce::HeapBlock<char> buf (1 << 16);
-    juce::int64 done = 0;
+    int idle = 0;
     for (;;)
     {
         if (cancel.load()) return "iptal edildi";
         const int n = in->read (buf.get(), 1 << 16);
         if (n < 0) return "indirme kesildi";
-        if (n == 0) { if (in->isExhausted() || total <= 0 || done >= total) break; juce::Thread::sleep (5); continue; }
+        if (n == 0)
+        {
+            if (in->isExhausted() || (total > 0 && done >= total)) break;
+            if (++idle > 6000) return juce::String::fromUTF8 ("bağlantı durdu");   // ~30 s without data
+            juce::Thread::sleep (5);
+            continue;
+        }
+        idle = 0;
         if (! out.write (buf.get(), (size_t) n)) return "disk dolu olabilir";
         done += n;
-        if (total > 0) progress.store ((float) ((double) done / (double) total));
+        if (total > 0) progress.store ((float) juce::jlimit (0.0, 1.0, (double) done / (double) total));
     }
     out.flush();
     if (total > 0 && done < total) return juce::String::fromUTF8 ("indirme yarım kaldı");
     return {};
+}
+
+// Download with up to 4 tries; a broken connection resumes where it stopped. The file is written as
+// <dest>.part and renamed only when complete, so a half file is never mistaken for a finished one.
+inline juce::String download (const juce::String& url, const juce::File& dest, std::atomic<float>& progress,
+                              const std::atomic<bool>& cancel, juce::int64 expectedSize = 0)
+{
+    const auto part = dest.getSiblingFile (dest.getFileName() + ".part");
+    juce::String err;
+    for (int attempt = 0; attempt < 4; ++attempt)
+    {
+        if (cancel.load()) return "iptal edildi";
+        if (attempt > 0) for (int i = 0; i < attempt * 20 && ! cancel.load(); ++i) juce::Thread::sleep (100);   // 2 s, 4 s, 6 s
+        err = downloadOnce (url, part, expectedSize, progress, cancel);
+        if (err.isEmpty())
+        {
+            dest.deleteFile();
+            if (! part.moveFileTo (dest)) return juce::String::fromUTF8 ("dosya yazılamadı");
+            return {};
+        }
+        if (err == "iptal edildi" || err.contains ("404") || err.contains ("disk") || err.contains (juce::String::fromUTF8 ("yazılamadı"))) break;
+    }
+    return err;
 }
 
 // SHA-256 of a file, read in 1 MB blocks (JUCE's SHA256(File) reads 64 bytes per system call,
@@ -327,6 +407,7 @@ struct ElevatedBatch
         cp.waitForProcessToFinish (-1);
         if (! resFile.existsAsFile()) { error = juce::String::fromUTF8 ("yönetici izni verilmedi"); return result; }
        #else
+        juce::ignoreUnused (error);
         runBatchFile (listFile, resFile);   // development: no elevation
        #endif
         for (auto& line : juce::StringArray::fromLines (resFile.loadFileAsString()))
@@ -382,11 +463,67 @@ inline juce::String installerArgs (const Product& p, const juce::File& pkg = {})
    #if JUCE_MAC
     return "-pkg " + shellQuote (pkg.getFullPathName()) + " -target /";
    #endif
-    return "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CLOSEAPPLICATIONS"
+    // /NOCLOSEAPPLICATIONS: never let the installer close a DAW that has the plugin loaded (it could lose
+    // an unsaved project). The hub asks the user to close it instead (runningDaws).
+    return "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOCLOSEAPPLICATIONS"
          #if ! JUCE_WINDOWS
            + juce::String (" VER=") + p.latest
          #endif
         ;
+}
+
+// Music programs that may have Velvet plugins loaded. Installing over a loaded plugin fails on Windows
+// (the file is locked) and can confuse the host on macOS, so the hub asks to close them first.
+inline juce::StringArray runningDaws()
+{
+    struct Known { const char* exe; const char* name; };
+    static const Known known[] = {
+        { "fl64", "FL Studio" }, { "fl", "FL Studio" }, { "fl studio", "FL Studio" },
+        { "ableton live", "Ableton Live" }, { "live", "Ableton Live" },
+        { "cubase", "Cubase" }, { "nuendo", "Nuendo" }, { "reaper", "REAPER" },
+        { "studio one", "Studio One" }, { "bitwig studio", "Bitwig Studio" }, { "logic pro", "Logic Pro" },
+        { "logic pro x", "Logic Pro" }, { "garageband", "GarageBand" }, { "protools", "Pro Tools" }, { "pro tools", "Pro Tools" },
+        { "reason", "Reason" }, { "cakewalk", "Cakewalk" }, { "waveform", "Waveform" }, { "mainstage", "MainStage" },
+        { "velvet amp", "Velvet Amp" }, { "velvet drummer", "Velvet Drummer" }, { "velvet lens", "Velvet Lens" },
+    };
+    juce::StringArray procs;
+   #if JUCE_WINDOWS
+    auto snap = CreateToolhelp32Snapshot (TH32CS_SNAPPROCESS, 0);
+    if (snap != INVALID_HANDLE_VALUE)
+    {
+        PROCESSENTRY32W e {}; e.dwSize = sizeof (e);
+        for (BOOL ok = Process32FirstW (snap, &e); ok; ok = Process32NextW (snap, &e))
+            procs.add (juce::String (e.szExeFile).upToLastOccurrenceOf (".exe", false, true).toLowerCase());
+        CloseHandle (snap);
+    }
+   #elif JUCE_MAC
+    juce::ChildProcess ps;
+    if (ps.start (juce::StringArray { "/bin/ps", "-axco", "command" }))
+        procs = juce::StringArray::fromLines (ps.readAllProcessOutput().toLowerCase());
+   #endif
+    juce::StringArray found;
+    for (auto& pr : procs)
+        for (auto& k : known)
+            if (pr.trim() == k.exe) found.addIfNotAlreadyThere (k.name);
+    return found;
+}
+
+// Turns an installer exit code into advice. Windows: Inno Setup codes; macOS: /usr/sbin/installer.
+inline juce::String explainInstallerCode (int code)
+{
+   #if JUCE_WINDOWS
+    switch (code)
+    {
+        case 2: case 5: return juce::String::fromUTF8 ("Kurulum iptal edildi.");
+        case 7: case 4: return juce::String::fromUTF8 ("Dosyalar kullanımda olabilir: müzik programını (FL Studio vb.) kapatıp tekrar dene.");
+        case 8: return juce::String::fromUTF8 ("Bilgisayarı yeniden başlatıp tekrar dene.");
+        case -1: return juce::String::fromUTF8 ("Kurulum dosyası açılamadı (antivirüs engellemiş olabilir).");
+        default: break;
+    }
+   #else
+    if (code == -1) return juce::String::fromUTF8 ("Kurulum başlatılamadı.");
+   #endif
+    return "Kurulum hata verdi (kod " + juce::String (code) + juce::String::fromUTF8 ("). Müzik programını kapatıp tekrar dene.");
 }
 
 inline void openFolder (const juce::File& f) { if (f.exists()) f.startAsProcess(); else f.getParentDirectory().startAsProcess(); }

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetHub VERSION 1.4.0)
+project(VelvetHub VERSION 1.5.0)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,7 +17,7 @@ juce_add_gui_app(VelvetHub
     PRODUCT_NAME  "Velvet Hub"
     BUNDLE_ID     com.velvetaudio.velvethub
     COMPANY_NAME  "Velvet Audio"
-    VERSION       1.0.0)
+    VERSION       1.5.0)
 
 target_sources(VelvetHub PRIVATE Source/Main.cpp)
 

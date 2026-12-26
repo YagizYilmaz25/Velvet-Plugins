@@ -1312,7 +1312,21 @@ public:
 
     void mouseEnter (const juce::MouseEvent& e) override { juce::Slider::mouseEnter (e); retarget(); }
     void mouseExit  (const juce::MouseEvent& e) override { juce::Slider::mouseExit (e);  retarget(); }
-    void mouseDown  (const juce::MouseEvent& e) override { juce::Slider::mouseDown (e);  retarget(); }
+    // Shift + drag = fine adjustment (5x slower), as in most pro plugins. Double-click resets to the
+    // default (SliderParameterAttachment sets that), the mouse wheel and typing a value work as usual.
+    void mouseDown  (const juce::MouseEvent& e) override { setMouseDragSensitivity (e.mods.isShiftDown() ? 1100 : 220); juce::Slider::mouseDown (e); retarget(); }
+    void mouseDrag  (const juce::MouseEvent& e) override
+    {
+        const int want = e.mods.isShiftDown() ? 1100 : 220;
+        if (getMouseDragSensitivity() != want)
+        {
+            // changing the sensitivity mid-drag would jump; restart the drag from here instead
+            setMouseDragSensitivity (want);
+            juce::Slider::mouseUp (e);
+            juce::Slider::mouseDown (e);
+        }
+        juce::Slider::mouseDrag (e);
+    }
     void mouseUp    (const juce::MouseEvent& e) override { juce::Slider::mouseUp (e);    retarget(); }
 
 private:
