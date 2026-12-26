@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Synth – shared look and small animated widgets
+// Velvet Yakamoz (formerly Velvet Synth) – shared look and small animated widgets
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../../Shared/VelvetDesign.h"
@@ -46,7 +46,8 @@ public:
 class AnimatedKnob : public velvet::design::Knob {};
 
 //==============================================================================
-class SegmentedControl : public velvet::design::Segmented
+// segmented choice control that can show a tooltip
+class SegmentedControl : public velvet::design::Segmented, public juce::SettableTooltipClient
 {
 public:
     SegmentedControl (juce::RangedAudioParameter& param, const juce::StringArray& itemNames)

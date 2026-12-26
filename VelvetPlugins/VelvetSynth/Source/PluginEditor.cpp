@@ -3,6 +3,32 @@
 namespace
 {
     constexpr int kKnobUnit = 78;
+
+    // preset categories in menu order, with their display names
+    struct CategoryName { const char* key; const char* display; };
+    const CategoryName kCategories[] = {
+        { "Init", "Başlangıç" }, { "Synthwave", "Synthwave" }, { "80s Synth-Pop", "80'ler Synth-Pop" },
+        { "Modern Pop", "Modern Pop" }, { "R&B", "R&B / Neo-Soul" }, { "Trap", "Trap / Drill" }, { "Hip-Hop", "Hip-Hop" },
+        { "EDM", "EDM / House" }, { "Techno", "Techno / Acid" }, { "Cinematic", "Sinematik" }, { "Ambient", "Ambient" },
+        { "Lo-Fi", "Lo-Fi" }, { "Bass", "Bas" }, { "Lead", "Lead" }, { "Pad", "Pad" }, { "Keys", "Klavye" },
+        { "Brass & Strings", "Brass & Yaylılar" }, { "Arp", "Arpej" }, { "FX", "Efekt" } };
+
+    const juce::StringArray& modSourceLabels()
+    {
+        static const juce::StringArray s { T ("—"), "LFO 1", "LFO 2", T ("Filtre zarfı"), T ("Ses zarfı"), T ("Mod zarfı"),
+                                           "Velocity", T ("Mod tekeri"), "Aftertouch", T ("Klavye (nota)"), T ("Rastgele (nota)"),
+                                           "Pitch bend", T ("Unison sırası"), "Makro 1", "Makro 2", "Makro 3", "Makro 4" };
+        return s;
+    }
+    const juce::StringArray& modDestLabels()
+    {
+        static const juce::StringArray d { T ("—"), T ("Perde (hepsi)"), "Osc 1 perde", "Osc 2 perde", "Osc 3 perde", "Osc 4 perde",
+                                           "Osc 1 seviye", "Osc 2 seviye", "Osc 3 seviye", "Osc 4 seviye", T ("Pulse genişliği"),
+                                           T ("Filtre kesimi"), "Rezonans", "Filtre morph", T ("Ses seviyesi"), "Pan",
+                                           T ("LFO 1 hızı"), T ("LFO 2 hızı"), T ("Drive (sıcaklık)"), T ("Gürültü"), T ("Unison açısı"),
+                                           T ("FM miktarı"), T ("Yankı karışımı"), T ("Reverb karışımı") };
+        return d;
+    }
 }
 
 SynthPanel::SynthPanel (VelvetSynthAudioProcessor& p)
@@ -22,6 +48,7 @@ SynthPanel::SynthPanel (VelvetSynthAudioProcessor& p)
     lnf.setColour (juce::TextButton::textColourOffId, juce::Colours::white.withAlpha (0.8f));
     lnf.setColour (juce::TextButton::textColourOnId, juce::Colours::white);
 
+    // ================================================================ page 0 (ANA)
     // ---- oscillators
     static const juce::StringArray ranges { "LO", "32'", "16'", "8'", "4'", "2'" };
     for (int o = 0; o < 4; ++o)
@@ -29,116 +56,266 @@ SynthPanel::SynthPanel (VelvetSynthAudioProcessor& p)
         const juce::String n (o + 1);
         auto& row = oscRows[(size_t) o];
         row.wave  = std::make_unique<WaveSelector> (*p.apvts.getParameter ("o" + n + "wave"));
+        row.wave->setTooltip (T ("Dalga: üçgen yumuşak, köpekbalığı yumuşakla parlak arası, testere en parlak ve dolgun, "
+                                 "kare oyuk, geniş ve dar pulse giderek ince ve nazal."));
         row.range = std::make_unique<velvet::ui::SegmentedControl> (*p.apvts.getParameter ("o" + n + "range"), ranges);
         row.range->setFontSize (11.0f);
+        row.range->setTooltip (T ("Oktav (ayak): 16' bir oktav aşağı, 4' bir oktav yukarı. LO çok yavaş titreşir; modülasyon ve efekt için."));
         addAndMakeVisible (*row.wave);
         addAndMakeVisible (*row.range);
-        row.tune  = &addKnob ("o" + n + "tune",  T ("AKORT"), " st", true);
-        row.level = &addKnob ("o" + n + "level", T ("SEVİYE"), " %");
+        row.tune  = &addKnob ("o" + n + "tune",  T ("AKORT"), " st",
+                              "Osilatörün akordu (yarım ses). ±0,1 gibi küçük değerler iki osilatörü hafifçe ayırıp sesi kalınlaştırır; ±7 ile beşli ve dörtlü aralıklar kurulur.", true);
+        row.level = &addKnob ("o" + n + "level", T ("SEVİYE"), " %",
+                              "Osilatörün mikserdeki seviyesi. 0'da osilatör susar ve işlemci harcamaz.");
     }
 
     // ---- mixer
     mixer.title = T ("MİKSER");
-    mixer.knobs = { &addKnob ("noise", T ("GÜRÜLTÜ"), " %"), &addKnob ("mixdrive", T ("SICAKLIK"), " %") };
-    mixer.extras = { { &addSegment ("noisecolor", { T ("BEYAZ"), T ("PEMBE") }), 110, 26, T ("GÜRÜLTÜ RENGİ") } };
+    mixer.knobs = { &addKnob ("noise", T ("GÜRÜLTÜ"), " %", "Gürültü seviyesi. Nefes, rüzgâr ve vuruş sesi katar; efekt ve perküsyon seslerinde kullanılır."),
+                    &addKnob ("mixdrive", T ("SICAKLIK"), " %", "Mikseri sürer: filtreye sıcak, hafif doygun bir ses gider. Artırınca ses kalınlaşır ve sertleşir.") };
+    mixer.extras = { { &addSegment ("noisecolor", { T ("BEYAZ"), T ("PEMBE") }, "Beyaz gürültü parlak ve tıslamalı, pembe gürültü daha yumuşak ve koyu."), 110, 26, T ("GÜRÜLTÜ RENGİ") } };
     mixer.extraWidth = 120;
 
     // ---- filter
-    filter.title = T ("FİLTRE  ·  24 dB LADDER");
-    auto& cutoff = addKnob ("cutoff", T ("KESİM"), " Hz");
+    filter.title = T ("FİLTRE");
+    auto& cutoff = addKnob ("cutoff", T ("KESİM"), " Hz", "Filtrenin kesim frekansı. Kısınca ses kararır ve yumuşar, açınca parlaklaşır.");
     cutoff.slider.setNumDecimalPlacesToDisplay (0);
-    filter.knobs = { &cutoff, &addKnob ("reso", T ("REZONANS"), " %"), &addKnob ("envamt", T ("ZARF"), " %", true),
-                     &addKnob ("keytrack", T ("KLAVYE"), " %"), &addKnob ("velfilter", T ("HIZ > FİLTRE"), " %") };
+    filter.knobs = { &cutoff,
+                     &addKnob ("reso", T ("REZONANS"), " %", "Rezonans: kesim frekansının çevresini öne çıkarır. Artırınca ses 'vıyklar'; sona doğru ladder filtre kendi kendine öter."),
+                     &addKnob ("envamt", T ("ZARF"), " %", "Filtre zarfının filtreyi ne kadar açacağı. Artı yönde nota parlak başlar ve kararır, eksi yönde tersi olur.", true),
+                     &addKnob ("keytrack", T ("KLAVYE"), " %", "Kesim frekansı çalınan notayı izler. %100'de tiz notalar bas notalar kadar parlak kalır."),
+                     &addKnob ("velfilter", T ("HIZ > FİLTRE"), " %", "Tuşa sert basınca filtre daha çok açılır. Çalışa dinamik ve canlılık katar.") };
 
     // ---- envelopes
     fenv.title = T ("FİLTRE ZARFI");
-    fenv.knobs = { &addKnob ("fa", "A", " s"), &addKnob ("fd", "D", " s"), &addKnob ("fs", "S", ""), &addKnob ("fr", "R", " s") };
+    fenv.knobs = { &addKnob ("fa", "A", " s", "Atak: filtrenin açılma süresi. Uzun değer yavaşça parlayan, 'wah' gibi açılan bir ses verir."),
+                   &addKnob ("fd", "D", " s", "Düşüş: filtrenin tepeden sustain seviyesine inme süresi. Kısa değer pluck sesi verir."),
+                   &addKnob ("fs", "S", "", "Sustain: tuş basılıyken filtrenin kaldığı seviye."),
+                   &addKnob ("fr", "R", " s", "Bırakma: tuşu bırakınca filtrenin kapanma süresi.") };
     aenv.title = T ("SES ZARFI");
-    aenv.knobs = { &addKnob ("aa", "A", " s"), &addKnob ("ad", "D", " s"), &addKnob ("as", "S", ""), &addKnob ("ar", "R", " s"),
-                   &addKnob ("velamp", T ("HIZ > SES"), " %") };
+    aenv.knobs = { &addKnob ("aa", "A", " s", "Atak: sesin açılma süresi. Kısa değer vuruşlu, uzun değer yavaş kabaran bir ses verir."),
+                   &addKnob ("ad", "D", " s", "Düşüş: sesin tepeden sustain seviyesine inme süresi."),
+                   &addKnob ("as", "S", "", "Sustain: tuş basılıyken sesin kaldığı seviye. 0'da nota kendiliğinden söner (pluck, zil)."),
+                   &addKnob ("ar", "R", " s", "Bırakma: tuşu bırakınca sesin sönme süresi. Uzun değer pad'lerde kuyruk bırakır."),
+                   &addKnob ("velamp", T ("HIZ > SES"), " %", "Tuşa sert basınca ses yükselir. %0'da her nota aynı seviyede çalar.") };
 
     // ---- LFO
-    lfo.title = "LFO";
-    lfoDivBox.addItemList ({ "1/1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32" }, 1);
-    lfoDivBox.setJustificationType (juce::Justification::centred);
-    addAndMakeVisible (lfoDivBox);
-    lfoDivAttachment = std::make_unique<APVTS::ComboBoxAttachment> (p.apvts, "lfodiv", lfoDivBox);
-    lfo.extras = { { &addSegment ("lfowave", { "TRI", "KARE", "TES", "RMP", "S&H", "RND" }), 230, 26, T ("DALGA") },
-                   { &addToggle ("lfosync", T ("TEMPO")), 108, 26, {} },
-                   { &lfoDivBox, 108, 24, {} } };
+    lfo.title = "LFO 1";
+    auto& lfoDiv = addCombo ("lfodiv", { "1/1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32" },
+                             "Tempo kilidi açıkken LFO'nun bir turunun uzunluğu (1/1 = bir ölçü).");
+    lfoDivBox = &lfoDiv;
+    lfo.extras = { { &addSegment ("lfowave", { "TRI", "KARE", "TES", "RMP", "S&H", "RND", "SIN" },
+                                  "LFO dalgası: üçgen ve sinüs yumuşak salınır, kare atlar, testere ve rampa tek yönde kayar, S&H rastgele basamaklar, RND rastgele ama yumuşak dolaşır."),
+                     230, 26, T ("DALGA") },
+                   { &addToggle ("lfosync", T ("TEMPO"), "LFO'yu şarkının temposuna kilitler; hızı yanındaki bölme belirler."), 108, 26, {} },
+                   { &lfoDiv, 108, 24, {} } };
     lfo.extraWidth = 236;
-    auto& rate = addKnob ("lforate", T ("HIZ"), " Hz");
-    lfo.knobs = { &rate, &addKnob ("lfopitch", T ("PERDE"), " %"), &addKnob ("lfofilter", T ("FİLTRE"), " %"),
-                  &addKnob ("lfopw", T ("PULSE"), " %"), &addKnob ("lfoamp", T ("SES"), " %") };
+    lfo.knobs = { &addKnob ("lforate", T ("HIZ"), " Hz", "LFO hızı. Yavaş değerler süzülme ve nefes, hızlı değerler titreme ve vibrato verir."),
+                  &addKnob ("lfopitch", T ("PERDE"), " %", "LFO'nun perdeyi oynatma miktarı (vibrato). Küçük değerler doğal, büyükler siren gibi."),
+                  &addKnob ("lfofilter", T ("FİLTRE"), " %", "LFO'nun filtreyi oynatma miktarı: wah ve wobble etkisi."),
+                  &addKnob ("lfopw", T ("PULSE"), " %", "LFO'nun pulse genişliğini oynatma miktarı (PWM). Kare ve pulse dalgalarında sesi canlı ve geniş yapar."),
+                  &addKnob ("lfoamp", T ("SES"), " %", "LFO'nun ses seviyesini oynatma miktarı (tremolo).") };
 
     // ---- play
     play.title = T ("ÇALIM");
-    play.extras = { { &addToggle ("legato", "LEGATO"), 100, 26, {} } };
+    play.extras = { { &addToggle ("legato", "LEGATO", "Legato: bağlı çalınca zarflar baştan başlamaz, kayma yalnız üst üste binen notalarda olur."), 100, 26, {} } };
     play.extraWidth = 108;
-    play.knobs = { &addKnob ("glide", T ("KAYDIRMA"), " s"), &addKnob ("bend", "BEND", " st"),
-                   &addKnob ("wheel", T ("MOD TEKERİ"), " %"), &addKnob ("atfilter", T ("BASKI"), " %") };
+    play.knobs = { &addKnob ("glide", T ("KAYDIRMA"), " s", "Kaydırma (portamento): notalar arasında perde süzülerek geçer. Artırınca kayış uzar."),
+                   &addKnob ("bend", "BEND", " st", "Pitch bend tekerleğinin aralığı (yarım ses)."),
+                   &addKnob ("wheel", T ("MOD TEKERİ"), " %", "Mod tekerinin LFO derinliğine etkisi. %100'de LFO yalnız teker açılınca çalışır, %0'da LFO hep tam çalışır."),
+                   &addKnob ("atfilter", T ("BASKI"), " %", "Aftertouch: tuşa bastırınca filtre açılır. Klavyen destekliyorsa ifadeli çalmanı sağlar.") };
 
     // ---- character
     character.title = T ("KARAKTER");
-    character.knobs = { &addKnob ("analog", T ("ANALOG KAYMA"), " %"), &addKnob ("unidetune", T ("UNISON AÇISI"), " %"),
-                        &addKnob ("width", T ("GENİŞLİK"), " %") };
-    auto& hpf = addKnob ("hpf", "HPF", " Hz");
+    character.knobs = { &addKnob ("analog", T ("ANALOG KAYMA"), " %", "Analog kayma: her sesin akordu ve filtresi biraz farklı olur, perde yavaşça oynar. Sıcak ve canlı ses verir; 0'da tam dijital temizlik."),
+                        &addKnob ("unidetune", T ("UNISON AÇISI"), " %", "Unison seslerinin akort farkı. Artırınca ses kalınlaşır ve dalgalanır; sona doğru çok geniş bir süper testereye döner."),
+                        &addKnob ("width", T ("GENİŞLİK"), " %", "Stereo genişlik: sesleri sağa sola yayar. 0'da mono.") };
+    auto& hpf = addKnob ("hpf", "HPF", " Hz", "Çıkıştaki HPF: alt frekansları inceltir (80'ler synth'lerindeki gibi). 20 Hz'de kapalıdır.");
     hpf.slider.setNumDecimalPlacesToDisplay (0);
     character.knobs.push_back (&hpf);
 
     // ---- effects
     fx.title = T ("EFEKTLER");
-    fx.extras = { { &addToggle ("dist", "DRIVE"), 116, 26, {} },
-                  { &addSegment ("chorus", { "YOK", "I", "II", "I+II" }), 116, 26, "CHORUS" } };
+    auto& chorusBox = addCombo ("chorus", { T ("KAPALI"), "I", "II", "I+II", "VINTAGE I", "VINTAGE II", "VINTAGE I+II" },
+                                "Chorus tipi: I ve II klasik çift chorus, I+II hızlı ve sığ. Vintage modları 80'lerin klasik poly chorus'unun ölçülmüş hız ve gecikmeleriyle çalışır.");
+    fx.extras = { { &addToggle ("dist", "DRIVE", "Drive pedalını açar ya da kapatır."), 116, 26, {} },
+                  { &chorusBox, 116, 26, "CHORUS" } };
     fx.extraWidth = 124;
-    fx.knobs = { &addKnob ("distdrive", "DRIVE", " %"), &addKnob ("disttone", "TON", " %"), &addKnob ("distlevel", T ("SEVİYE"), " %"),
-                 &addKnob ("chorusmix", T ("CHORUS MİX"), " %") };
+    fx.knobs = { &addKnob ("distdrive", "DRIVE", " %", "Distortion miktarı. Artırınca ses sertleşir ve harmonik kazanır."),
+                 &addKnob ("disttone", "TON", " %", "Drive tonu: kısınca koyu, açınca parlak ve cızırtılı."),
+                 &addKnob ("distlevel", T ("SEVİYE"), " %", "Drive çıkış seviyesi."),
+                 &addKnob ("chorusmix", T ("CHORUS MİX"), " %", "Chorus karışımı. Artırınca ses genişler ve dalgalanır.") };
 
     // ---- echo + reverb
     space.title = T ("YANKI & REVERB");
     {
-        auto& echoDiv = addSegment ("echodiv", { "1/16", "1/8T", "1/8", "1/8.", "1/4", "1/4.", "1/2" });
+        auto& echoDiv = addSegment ("echodiv", { "1/16", "1/8T", "1/8", "1/8.", "1/4", "1/4.", "1/2" }, "Yankı zamanı, tempoya kilitli (noktalı ve triole dahil).");
         echoDiv.setFontSize (10.0f);
-        auto& verbType = addSegment ("verbtype", { "PLATE", "ODA", "SALON", "CHAMBER" });
+        auto& verbType = addSegment ("verbtype", { "PLATE", "ODA", "SALON", "CHAMBER" }, "Reverb tipi: Plate parlak, Oda kısa ve yakın, Salon geniş, Chamber yoğun ve sıcak.");
         verbType.setFontSize (10.0f);
         space.extras = { { &echoDiv, 236, 26, T ("YANKI ZAMANI") },
                          { &verbType, 236, 26, T ("REVERB TİPİ") } };
     }
     space.extraWidth = 244;
-    space.knobs = { &addKnob ("echomix", T ("YANKI"), " %"), &addKnob ("echofb", T ("TEKRAR"), " %"),
-                    &addKnob ("echotone", T ("YANKI TONU"), " %"),
-                    &addKnob ("verbmix", "REVERB", " %"), &addKnob ("verbdecay", T ("SÜRE"), " s") };
+    space.knobs = { &addKnob ("echomix", T ("YANKI"), " %", "Yankı (delay) seviyesi. 0'da kapalıdır ve işlemci harcamaz."),
+                    &addKnob ("echofb", T ("TEKRAR"), " %", "Yankının ne kadar tekrar edeceği. Artırınca kuyruk uzar."),
+                    &addKnob ("echotone", T ("YANKI TONU"), " %", "Yankı tonu: kısınca koyu ve bant gibi, açınca parlak."),
+                    &addKnob ("verbmix", "REVERB", " %", "Reverb seviyesi. 0'da kapalıdır."),
+                    &addKnob ("verbdecay", T ("SÜRE"), " s", "Reverb kuyruğunun süresi.") };
 
     // ---- arpeggiator
     arpGroup.title = T ("ARPEJ");
-    auto& arpModeSeg = addSegment ("arpmode", { T ("YUKARI"), T ("AŞAĞI"), "Y-A", "RND", T ("SIRA") });
+    auto& arpModeSeg = addSegment ("arpmode", { T ("YUKARI"), T ("AŞAĞI"), "Y-A", "RND", T ("SIRA") },
+                                   "Arpej yönü: yukarı, aşağı, yukarı-aşağı, rastgele ya da tuşlara basılış sırası.");
     arpModeSeg.setFontSize (9.5f);
-    arpGroup.extras = { { &addToggle ("arp", T ("ARPEJ AÇIK")), 200, 26, {} },
+    arpGroup.extras = { { &addToggle ("arp", T ("ARPEJ AÇIK"), "Arpejatörü açar: basılı notaları sırayla, tempoya kilitli çalar."), 200, 26, {} },
                         { &arpModeSeg, 200, 24, {} },
-                        { &addSegment ("arprate", { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" }), 200, 24, {} },
-                        { &addToggle ("arplatch", T ("KİLİT")), 200, 24, {} } };
+                        { &addSegment ("arprate", { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" }, "Arpej hızı, tempoya kilitli."), 200, 24, {} },
+                        { &addToggle ("arplatch", T ("KİLİT"), "Kilit: tuşları bırakınca arpej çalmaya devam eder; yeni akor basınca değişir."), 200, 24, {} } };
     arpGroup.extraWidth = 210;
-    arpGroup.knobs = { &addKnob ("arpoct", T ("OKTAV"), ""), &addKnob ("arpgate", T ("UZUNLUK"), " %") };
+    arpGroup.knobs = { &addKnob ("arpoct", T ("OKTAV"), "", "Arpejin kaç oktava yayılacağı."),
+                       &addKnob ("arpgate", T ("UZUNLUK"), " %", "Arpej notalarının uzunluğu. Kısa değer kesik (staccato) çalar, %100 notaları bağlar.") };
 
     // ---- output
     output.title = T ("ÇIKIŞ");
-    output.knobs = { &addKnob ("tune", T ("İNCE AKORT"), " c", true), &addKnob ("transpose", T ("TRANSPOZE"), " st", true),
-                     &addKnob ("volume", T ("SES"), " dB") };
+    output.knobs = { &addKnob ("tune", T ("İNCE AKORT"), " c", "Genel ince akort (cent).", true),
+                     &addKnob ("transpose", T ("TRANSPOZE"), " st", "Bütün synth'i yarım ses adımlarıyla kaydırır.", true),
+                     &addKnob ("volume", T ("SES"), " dB", "Çıkış seviyesi.") };
 
-    // ---- header
+    // ================================================================ page 1 (MOD & UNISON)
+    unison.title = T ("SÜPER UNISON");
+    unison.page = 1;
+    unison.extras = { { &addSegment ("oscphase", { "OTO", "SERBEST", "RASTGELE", T ("SIFIR") },
+                                     "Nota başında osilatör fazı. OTO: unisonda rastgele, tek seste serbest. SERBEST: osilatörler hep döner (analog gibi). "
+                                     "RASTGELE: her nota farklı başlar. SIFIR: her nota aynı vuruşla başlar (bas ve pluck için)."), 240, 26, T ("OSİLATÖR FAZI") } };
+    unison.extraWidth = 250;
+    unison.knobs = { &addKnob ("unicount", T ("SESLER"), "", "Süper unison: her notada kaç osilatör takımı çalacağı (POLY ve MONO modunda). 1 kapalıdır; 5-8 dev bir süper testere duvarı yapar. Ses sayısı işlemci yükünü artırır."),
+                     &addKnob ("unidetune", T ("AÇI"), " %", "Unison seslerinin akort farkı. Düğmenin çoğu ince ayardır, son çeyrekte açı hızla genişler (en sonda toplam 90 cent)."),
+                     &addKnob ("uniblend", T ("KARIŞIM"), " %", "Ortadaki ses ile yan seslerin dengesi. Artırınca yan sesler öne çıkar, ses genişler ve dalgalanır."),
+                     &addKnob ("width", T ("GENİŞLİK"), " %", "Stereo genişlik: unison seslerini sağa sola yayar. 0'da mono.") };
+
+    filterPlus.title = T ("FİLTRE TİPİ");
+    filterPlus.page = 1;
+    {
+        auto& ft = addSegment ("filtertype", { "24 dB", "18 dB", "12 dB", "SEM", "SEM BP" },
+                               "Filtre tipi: Ladder 24 dB kalın ve klasik; 18 ve 12 dB daha açık ve parlak; SEM 12 dB yumuşak ve LP-notch-HP arasında kayar; SEM BP bant geçiren, ince ve nazal.");
+        ft.setFontSize (10.0f);
+        filterPlus.extras = { { &ft, 250, 26, T ("TİP") } };
+    }
+    filterPlus.extraWidth = 260;
+    auto& prehpf = addKnob ("prehpf", T ("ÖN HPF"), " Hz", "Filtreden önceki high-pass: alt frekansları keserek pad ve akorları temizler, mixte yer açar. 20 Hz'de kapalıdır.");
+    prehpf.slider.setNumDecimalPlacesToDisplay (0);
+    filterPlus.knobs = { &addKnob ("filtermorph", "MORPH", " %", "SEM filtresinde tipi kaydırır: 0 alçak geçiren, %50 notch (oyuk), %100 yüksek geçiren."),
+                         &prehpf };
+
+    syncFm.title = "SYNC & FM";
+    syncFm.page = 1;
+    syncFm.extras = { { &addToggle ("sync", "SYNC 2>1", "Osilatör 2'yi osilatör 1'e kilitler (hard sync). Osc 2'nin akordunu oynattıkça çığlık atan, metalik bir lead sesi çıkar."), 150, 26, {} },
+                      { &addSegment ("fmmode", { T ("LİNEER"), T ("ÜSTEL") }, "FM tipi: LİNEER sıfırdan geçen FM (zil ve elektrik piyano tınıları), ÜSTEL analog tarzı, daha sert ve kaba."), 150, 26, T ("FM TİPİ") } };
+    syncFm.extraWidth = 160;
+    syncFm.knobs = { &addKnob ("fm", "FM 1>2", " %", "Osilatör 1'in osilatör 2'nin frekansını modüle etmesi. Artırınca metalik ve zil gibi tınılar oluşur.") };
+
+    lfo2.title = T ("LFO 2  ·  HER NOTADA AYRI");
+    lfo2.page = 1;
+    auto& lfo2Div = addCombo ("lfo2div", { "1/1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32" },
+                              "Tempo kilidi açıkken LFO 2'nin bir turunun uzunluğu.");
+    lfo2DivBox = &lfo2Div;
+    lfo2.extras = { { &addSegment ("lfo2wave", { "TRI", "KARE", "TES", "RMP", "S&H", "RND", "SIN" },
+                                   "LFO 2 dalgası. LFO 2 her nota için ayrı çalışır ve her yeni notada baştan başlar; mod matrisinden istediğin ayara bağla."),
+                      230, 26, T ("DALGA") },
+                    { &addToggle ("lfo2sync", T ("TEMPO"), "LFO 2'yi şarkının temposuna kilitler."), 108, 26, {} },
+                    { &lfo2Div, 108, 24, {} } };
+    lfo2.extraWidth = 236;
+    lfo2.knobs = { &addKnob ("lfo2rate", T ("HIZ"), " Hz", "LFO 2 hızı.") };
+
+    lfo1Plus.title = T ("LFO 1 EK");
+    lfo1Plus.page = 1;
+    lfo1Plus.extras = { { &addToggle ("lforetrig", T ("BAŞTAN"), "LFO 1 ilk tuşla (MONO ve UNISON modunda her yeni notada) baştan başlar; her nota aynı salınımla açılır."), 120, 26, {} } };
+    lfo1Plus.extraWidth = 130;
+    lfo1Plus.knobs = { &addKnob ("lfodelay", T ("GECİKME"), " s", "LFO 1'in nota başladıktan sonra yavaşça devreye girmesi: uzun notalarda gecikmeli vibrato (brass ve lead için).") };
+
+    modEnv.title = T ("MOD ZARFI");
+    modEnv.page = 1;
+    modEnv.knobs = { &addKnob ("ma", "A", " s", "Mod zarfı atağı. Mod zarfı yalnız mod matrisine gider: perde vuruşu, FM açılışı, yükselen efektler için."),
+                     &addKnob ("md", "D", " s", "Mod zarfı düşüşü."),
+                     &addKnob ("ms", "S", "", "Mod zarfı sustain seviyesi."),
+                     &addKnob ("mr", "R", " s", "Mod zarfı bırakma süresi.") };
+
+    macros.title = "MAKROLAR";
+    macros.page = 1;
+    for (int i = 1; i <= 4; ++i)
+        macros.knobs.push_back (&addKnob ("macro" + juce::String (i), "MAKRO " + juce::String (i), " %",
+                                          "Makro: mod matrisinde kaynak olarak kullanılır. Tek düğmeyle birden çok ayarı birlikte çevir; otomasyona uygundur."));
+
+    engineGroup.title = T ("MOTOR");
+    engineGroup.page = 1;
+    engineGroup.extras = { { &addSegment ("quality", { "NORMAL", "HQ" },
+                                          "Kalite: HQ iç örnekleme hızını ikiye katlar; yüksek notalar, sync ve FM daha da temiz olur. İki kat işlemci harcar; değiştirince çalan notalar kısa bir an susar."),
+                             120, 26, T ("KALİTE") } };
+    engineGroup.extraWidth = 130;
+    engineGroup.knobs = { &addKnob ("polyphony", T ("POLİFONİ"), "", "Aynı anda çalabilen nota sayısı. Fazlası gelince en eski nota 5 ms içinde yumuşakça susturulur."),
+                          &addKnob ("chorushiss", "HISS", " %", "Vintage chorus modlarında bant cızırtısı. Lo-fi ve eski kayıt hissi verir.") };
+
+    // ---- mod matrix
+    for (int i = 0; i < vsynth::kNumModSlots; ++i)
+    {
+        auto& row = modSlots[(size_t) i];
+        const juce::String n (i + 1);
+        row.number.setText (n, juce::dontSendNotification);
+        row.number.setJustificationType (juce::Justification::centred);
+        row.number.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+        row.number.setColour (juce::Label::textColourId, velvet::ui::accentA.withAlpha (0.85f));
+        row.source.addItemList (modSourceLabels(), 1);
+        row.dest.addItemList (modDestLabels(), 1);
+        row.source.setTooltip (T ("Kaynak: modülasyonu yapan sinyal (LFO, zarf, velocity, mod tekeri, makro...)."));
+        row.dest.setTooltip (T ("Hedef: kaynağın oynattığı ayar. Unison sırası kaynağı yalnız perde, pan ve pulse genişliğinde çalışır."));
+        row.amount.setSliderStyle (juce::Slider::LinearHorizontal);
+        row.amount.setTextBoxStyle (juce::Slider::TextBoxRight, false, 58, 20);
+        row.amount.setTextValueSuffix (" %");
+        row.amount.getProperties().set ("bipolar", true);
+        row.amount.setTooltip (T ("Miktar: kaynağın hedefi ne kadar oynatacağı; eksi değer ters yönde oynatır. Perde hedeflerinde %100 = 24 yarım ses, filtrede 6 oktav."));
+        for (juce::Component* c : { (juce::Component*) &row.number, (juce::Component*) &row.source, (juce::Component*) &row.dest, (juce::Component*) &row.amount })
+            addChildComponent (c);
+        row.srcAtt = std::make_unique<APVTS::ComboBoxAttachment> (p.apvts, "m" + n + "src", row.source);
+        row.dstAtt = std::make_unique<APVTS::ComboBoxAttachment> (p.apvts, "m" + n + "dst", row.dest);
+        row.amtAtt = std::make_unique<APVTS::SliderAttachment> (p.apvts, "m" + n + "amt", row.amount);
+        row.amount.setDoubleClickReturnValue (true, 0.0);
+    }
+
+    // ================================================================ header
     modeControl.setFontSize (12.0f);
+    modeControl.setTooltip (T ("Ses modu: POLY akor çalar; MONO tek nota (bas ve lead); UNISON 4 sesi tek notada üst üste koyar; "
+                               "PARA 4 osilatörü basılan notalara dağıtıp tek filtreden geçirir."));
     addAndMakeVisible (modeControl);
+
+    pageMain.setButtonText ("ANA");
+    pageMod.setButtonText ("MOD & UNISON");
+    pageMain.setTooltip (T ("Ana sayfa: osilatörler, filtre, zarflar, LFO, efektler ve arpej."));
+    pageMod.setTooltip (T ("İkinci sayfa: süper unison, filtre tipleri, sync ve FM, LFO 2, mod zarfı, mod matrisi ve makrolar."));
+    for (auto* b : { &pageMain, &pageMod })
+    {
+        b->setClickingTogglesState (true);
+        b->setRadioGroupId (4711);
+        addAndMakeVisible (*b);
+    }
+    pageMain.onClick = [this] { if (pageMain.getToggleState()) showPage (0); };
+    pageMod.onClick  = [this] { if (pageMod.getToggleState())  showPage (1); };
 
     for (auto* b : { &prevButton, &nextButton, &presetButton, &saveButton, &loadButton })
         addAndMakeVisible (*b);
     saveButton.setButtonText (T ("KAYDET"));
     loadButton.setButtonText (T ("AÇ"));
+    presetButton.setTooltip (T ("Hazır ayarlar: oklarla gez, isme tıklayınca türlere göre ayrılmış liste açılır."));
+    saveButton.setTooltip (T ("Şu anki sesi kendi preset'in olarak kaydeder (Belgeler/Velvet Synth/Presets)."));
+    loadButton.setTooltip (T ("Kaydettiğin bir preset dosyasını açar."));
     prevButton.onClick   = [this] { stepPreset (-1); };
     nextButton.onClick   = [this] { stepPreset (+1); };
     presetButton.onClick = [this] { showPresetMenu(); };
     saveButton.onClick   = [this] { savePreset(); };
     loadButton.onClick   = [this] { loadPreset(); };
 
+    scope.setTooltip (T ("Solda çıkan dalga, sağda filtrenin o anki eğrisi ve çalan ses sayısı."));
+    leds.setTooltip (T ("Modülasyon ışıkları: LFO 1, LFO 2, filtre zarfı, ses zarfı ve mod zarfı."));
     addAndMakeVisible (scope);
     addAndMakeVisible (leds);
     addAndMakeVisible (keyboard);
@@ -146,6 +323,7 @@ SynthPanel::SynthPanel (VelvetSynthAudioProcessor& p)
     timerCallback();
     startTimerHz (10);
     setSize (kWidth, kHeight);
+    showPage (processorRef.editorPage);
 }
 
 SynthPanel::~SynthPanel()
@@ -154,21 +332,22 @@ SynthPanel::~SynthPanel()
     setLookAndFeel (nullptr);
 }
 
-SynthPanel::Knob& SynthPanel::addKnob (const juce::String& id, const juce::String& name,
-                                                                                 const juce::String& suffix, bool bipolar)
+SynthPanel::Knob& SynthPanel::addKnob (const juce::String& id, const juce::String& name, const juce::String& suffix, const char* tip, bool bipolar)
 {
     auto k = std::make_unique<Knob>();
     k->slider.setTextValueSuffix (suffix);
     k->slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 80, 18);
     if (bipolar) k->slider.getProperties().set ("bipolar", true);
+    k->slider.setTooltip (T (tip));
 
     k->label.setText (name, juce::dontSendNotification);
     k->label.setJustificationType (juce::Justification::centred);
     k->label.setFont (juce::FontOptions (10.5f, juce::Font::bold));
     k->label.setColour (juce::Label::textColourId, juce::Colours::white.withAlpha (0.55f));
+    k->label.setInterceptsMouseClicks (false, false);
 
-    addAndMakeVisible (k->slider);
-    addAndMakeVisible (k->label);
+    addChildComponent (k->slider);
+    addChildComponent (k->label);
     k->attachment = std::make_unique<APVTS::SliderAttachment> (processorRef.apvts, id, k->slider);
 
     if (auto* param = processorRef.apvts.getParameter (id))
@@ -178,25 +357,75 @@ SynthPanel::Knob& SynthPanel::addKnob (const juce::String& id, const juce::Strin
     return *knobs.back();
 }
 
-PillToggle& SynthPanel::addToggle (const juce::String& id, const juce::String& text)
+PillToggle& SynthPanel::addToggle (const juce::String& id, const juce::String& text, const char* tip)
 {
     auto t = std::make_unique<PillToggle> (text);
-    addAndMakeVisible (*t);
+    t->setTooltip (T (tip));
+    addChildComponent (*t);
     toggleAttachments.push_back (std::make_unique<APVTS::ButtonAttachment> (processorRef.apvts, id, *t));
     toggles.push_back (std::move (t));
     return *toggles.back();
 }
 
-velvet::ui::SegmentedControl& SynthPanel::addSegment (const juce::String& id, const juce::StringArray& items)
+velvet::ui::SegmentedControl& SynthPanel::addSegment (const juce::String& id, const juce::StringArray& items, const char* tip)
 {
     auto s = std::make_unique<velvet::ui::SegmentedControl> (*processorRef.apvts.getParameter (id), items);
     s->setFontSize (10.5f);
-    addAndMakeVisible (*s);
+    s->setTooltip (T (tip));
+    addChildComponent (*s);
     segments.push_back (std::move (s));
     return *segments.back();
 }
 
+juce::ComboBox& SynthPanel::addCombo (const juce::String& id, const juce::StringArray& items, const char* tip)
+{
+    auto c = std::make_unique<juce::ComboBox>();
+    c->addItemList (items, 1);
+    c->setJustificationType (juce::Justification::centred);
+    c->setTooltip (T (tip));
+    addChildComponent (*c);
+    comboAttachments.push_back (std::make_unique<APVTS::ComboBoxAttachment> (processorRef.apvts, id, *c));
+    combos.push_back (std::move (c));
+    return *combos.back();
+}
+
+std::vector<SynthPanel::Group*> SynthPanel::allGroups()
+{
+    return { &mixer, &filter, &fenv, &aenv, &lfo, &play, &character, &fx, &space, &arpGroup, &output,
+             &unison, &filterPlus, &syncFm, &lfo2, &lfo1Plus, &modEnv, &macros, &engineGroup };
+}
+
 //==============================================================================
+void SynthPanel::showPage (int newPage)
+{
+    page = juce::jlimit (0, 1, newPage);
+    processorRef.editorPage = page;
+    (page == 0 ? pageMain : pageMod).setToggleState (true, juce::dontSendNotification);
+
+    // components shared by several groups (e.g. the unison detune knob is only on one) are handled per group
+    for (auto* g : allGroups())
+    {
+        const bool vis = g->page == page;
+        for (auto* k : g->knobs) { k->slider.setVisible (vis); k->label.setVisible (vis); }
+        for (auto& e : g->extras) e.comp->setVisible (vis);
+    }
+    for (int o = 0; o < 4; ++o)
+    {
+        auto& row = oscRows[(size_t) o];
+        row.wave->setVisible (page == 0);
+        row.range->setVisible (page == 0);
+        row.tune->slider.setVisible (page == 0);
+        row.level->slider.setVisible (page == 0);
+        row.tune->label.setVisible (page == 0 && o == 0);
+        row.level->label.setVisible (page == 0 && o == 0);
+    }
+    for (auto& row : modSlots)
+        for (juce::Component* c : { (juce::Component*) &row.number, (juce::Component*) &row.source, (juce::Component*) &row.dest, (juce::Component*) &row.amount })
+            c->setVisible (page == 1);
+    resized();
+    repaint();
+}
+
 void SynthPanel::timerCallback()
 {
     const auto name = processorRef.getPresetName();
@@ -205,7 +434,19 @@ void SynthPanel::timerCallback()
         shownPresetName = name;
         presetButton.setButtonText (name.isEmpty() ? "Init" : name);
     }
-    lfoDivBox.setEnabled (processorRef.getParam ("lfosync") > 0.5f);
+    // tempo division boxes are only active with tempo sync
+    if (lfoDivBox != nullptr)  lfoDivBox->setEnabled (processorRef.getParam ("lfosync") > 0.5f);
+    if (lfo2DivBox != nullptr) lfo2DivBox->setEnabled (processorRef.getParam ("lfo2sync") > 0.5f);
+    const int ft = juce::roundToInt (processorRef.getParam ("filtertype"));
+    if (ft != shownFilterType)
+    {
+        shownFilterType = ft;
+        static const char* names[5] = { "FİLTRE  ·  LADDER 24 dB", "FİLTRE  ·  LADDER 18 dB", "FİLTRE  ·  LADDER 12 dB",
+                                         "FİLTRE  ·  SEM 12 dB", "FİLTRE  ·  SEM BAND" };
+        filter.title = T (names[juce::jlimit (0, 4, ft)]);
+        if (filterPlus.knobs.size() > 0) filterPlus.knobs[0]->slider.setEnabled (ft == 3);
+        repaint();
+    }
 }
 
 void SynthPanel::stepPreset (int delta)
@@ -219,23 +460,20 @@ void SynthPanel::showPresetMenu()
 {
     juce::PopupMenu menu;
     const auto& list = vsynth::factoryPresets();
-    juce::String lastCat;
-    juce::PopupMenu sub;
-    std::vector<std::pair<juce::String, juce::PopupMenu>> cats;
-    for (int i = 0; i < (int) list.size(); ++i)
+    // every category gathers its presets, wherever they are in the program list
+    for (const auto& cat : kCategories)
     {
-        const juce::String cat (list[(size_t) i].category);
-        if (cats.empty() || cats.back().first != cat) cats.push_back ({ cat, {} });
-        cats.back().second.addItem (i + 1, T (list[(size_t) i].name), true, i == processorRef.getCurrentProgram());
-    }
-    static const std::map<juce::String, juce::String> catNames {
-        { "Init", T ("Başlangıç") }, { "Bass", "Bas" }, { "Lead", "Lead" }, { "Pad", "Pad" },
-        { "Keys", T ("Klavye") }, { "Arp", "Arpej" }, { "FX", "Efekt" },
-        { "Weeknd", T ("The Weeknd tarzı") }, { "Kavinsky", T ("Kavinsky tarzı") } };
-    for (auto& c : cats)
-    {
-        const auto it = catNames.find (c.first);
-        menu.addSubMenu (it != catNames.end() ? it->second : c.first, c.second);
+        juce::PopupMenu sub;
+        int count = 0;
+        for (int i = 0; i < (int) list.size(); ++i)
+            if (juce::String (list[(size_t) i].category) == cat.key)
+            {
+                sub.addItem (i + 1, T (list[(size_t) i].name), true, i == processorRef.getCurrentProgram());
+                ++count;
+            }
+        if (count == 0) continue;
+        if (juce::String (cat.key) == "Init") { menu.addItem (1, T ("Init (başlangıç sesi)"), true, processorRef.getCurrentProgram() == 0); continue; }
+        menu.addSubMenu (T (cat.display) + "  (" + juce::String (count) + ")", sub);
     }
 
     // user presets
@@ -296,11 +534,11 @@ void SynthPanel::paint (juce::Graphics& g)
 
     velvet::design::paintBackdrop (g, b, lnf.palette());
 
-    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 260.0f, 44.0f), "SYNTH", lnf.palette());
+    const float wm = velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 260.0f, 44.0f), "YAKAMOZ", lnf.palette());
 
     g.setFont (juce::FontOptions (11.5f));
     g.setColour (juce::Colours::white.withAlpha (0.38f));
-    g.drawText (T ("4 osilatörlü analog synth"), juce::Rectangle<int> (215, 10, 200, 44), juce::Justification::centredLeft);
+    g.drawText (T ("4 osilatörlü analog synth"), juce::Rectangle<int> (24 + juce::roundToInt (wm) + 14, 10, 170, 44), juce::Justification::centredLeft);
 
     auto drawPanel = [&g, this] (juce::Rectangle<int> r, const juce::String& t)
     {
@@ -312,19 +550,25 @@ void SynthPanel::paint (juce::Graphics& g)
                                       velvet::ui::accentA.interpolatedWith (juce::Colours::white, 0.35f).withAlpha (0.85f));
     };
 
-    drawPanel (oscBounds, T ("OSİLATÖRLER"));
-    // oscillator row numbers and column captions
-    g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
-    for (int o = 0; o < 4; ++o)
+    if (page == 0)
     {
-        const auto wb = oscRows[(size_t) o].wave->getBounds();
-        g.setColour (velvet::ui::accentA.withAlpha (0.8f));
-        g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
-        g.drawText (juce::String (o + 1), juce::Rectangle<int> (oscBounds.getX() + 8, wb.getY(), 22, wb.getHeight()), juce::Justification::centred);
+        drawPanel (oscBounds, T ("OSİLATÖRLER"));
+        for (int o = 0; o < 4; ++o)
+        {
+            const auto wb = oscRows[(size_t) o].wave->getBounds();
+            g.setColour (velvet::ui::accentA.withAlpha (0.8f));
+            g.setFont (juce::FontOptions (15.0f, juce::Font::bold));
+            g.drawText (juce::String (o + 1), juce::Rectangle<int> (oscBounds.getX() + 8, wb.getY(), 22, wb.getHeight()), juce::Justification::centred);
+        }
+    }
+    else
+    {
+        drawPanel (matrixBounds, T ("MOD MATRİSİ  ·  KAYNAK  >  HEDEF  ·  MİKTAR"));
     }
 
-    for (auto* grp : { &mixer, &filter, &fenv, &aenv, &lfo, &play, &character, &fx, &space, &arpGroup, &output })
+    for (auto* grp : allGroups())
     {
+        if (grp->page != page) continue;
         drawPanel (grp->bounds, grp->title);
         g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
         g.setColour (juce::Colours::white.withAlpha (0.35f));
@@ -355,7 +599,9 @@ void SynthPanel::layoutGroup (Group& grp)
     }
 
     if (grp.knobs.empty()) return;
-    const int kw = inner.getWidth() / (int) grp.knobs.size();
+    // knobs keep a sensible size in wide groups (and the row stays centred)
+    const int kw = juce::jmin (130, inner.getWidth() / (int) grp.knobs.size());
+    inner.removeFromLeft ((inner.getWidth() - kw * (int) grp.knobs.size()) / 2);
     for (auto* k : grp.knobs)
     {
         auto cell = inner.removeFromLeft (kw);
@@ -384,28 +630,68 @@ void SynthPanel::resized()
 {
     auto area = getLocalBounds().reduced (16, 0);
 
-    // ---- header
+    // ---- header: wordmark (painted) | page tabs | presets | voice mode
     auto header = area.removeFromTop (62);
-    modeControl.setBounds (header.removeFromRight (340).withSizeKeepingCentre (340, 30));
-    header.removeFromRight (24);
-    auto pb = header.removeFromRight (500).withSizeKeepingCentre (500, 30);
-    loadButton.setBounds (pb.removeFromRight (60));
+    modeControl.setBounds (header.removeFromRight (320).withSizeKeepingCentre (320, 30));
+    header.removeFromRight (18);
+    auto pb = header.removeFromRight (470).withSizeKeepingCentre (470, 30);
+    loadButton.setBounds (pb.removeFromRight (56));
     pb.removeFromRight (6);
-    saveButton.setBounds (pb.removeFromRight (84));
+    saveButton.setBounds (pb.removeFromRight (80));
     pb.removeFromRight (10);
     prevButton.setBounds (pb.removeFromLeft (32));
     nextButton.setBounds (pb.removeFromRight (32));
     presetButton.setBounds (pb.reduced (4, 0));
+    header.removeFromRight (14);
+    auto tabs = header.removeFromRight (236).withSizeKeepingCentre (236, 30);
+    pageMain.setBounds (tabs.removeFromLeft (86));
+    tabs.removeFromLeft (6);
+    pageMod.setBounds (tabs);
 
     // ---- bottom: scope + keyboard
     auto bottom = area.removeFromBottom (124).withTrimmedBottom (12);
     scope.setBounds (bottom.removeFromLeft (400));
     bottom.removeFromLeft (8);
-    leds.setBounds (bottom.removeFromLeft (110).withSizeKeepingCentre (110, 40));
+    leds.setBounds (bottom.removeFromLeft (170).withSizeKeepingCentre (170, 40));
     bottom.removeFromLeft (6);
     keyboard.setBounds (bottom);
     keyboard.setKeyWidth ((float) keyboard.getWidth() / 43.0f);
     area.removeFromBottom (10);
+
+    if (page == 1)
+    {
+        auto row1 = area.removeFromTop (196);
+        area.removeFromTop (10);
+        auto row2 = area.removeFromTop (186);
+        area.removeFromTop (10);
+        auto row3 = area;
+        layoutRow (row1, { &unison, &filterPlus, &syncFm });
+        layoutRow (row2, { &lfo2, &lfo1Plus, &modEnv });
+
+        matrixBounds = row3.removeFromLeft (juce::roundToInt ((float) row3.getWidth() * 0.62f));
+        row3.removeFromLeft (10);
+        auto right = row3;
+        macros.bounds = right.removeFromTop ((right.getHeight() - 10) / 2);
+        right.removeFromTop (10);
+        engineGroup.bounds = right;
+        layoutGroup (macros);
+        layoutGroup (engineGroup);
+
+        auto inner = matrixBounds.reduced (12, 6).withTrimmedTop (24);
+        const int rowH = inner.getHeight() / vsynth::kNumModSlots;
+        for (auto& r : modSlots)
+        {
+            auto line = inner.removeFromTop (rowH).reduced (0, 2);
+            r.number.setBounds (line.removeFromLeft (24));
+            line.removeFromLeft (4);
+            r.source.setBounds (line.removeFromLeft (200));
+            line.removeFromLeft (8);
+            r.dest.setBounds (line.removeFromLeft (220));
+            line.removeFromLeft (12);
+            r.amount.setBounds (line);
+        }
+        return;
+    }
 
     // ---- row A: oscillators | mixer | filter
     auto rowA = area.removeFromTop (262);
@@ -433,8 +719,6 @@ void SynthPanel::resized()
                 k->slider.setBounds (cell.reduced (0, 1));
                 if (o == 0)
                     k->label.setBounds (juce::Rectangle<int> (cell.getX(), captions.getY(), cell.getWidth(), 14));
-                else
-                    k->label.setVisible (false);
                 k->label.setJustificationType (juce::Justification::centredLeft);
             }
         }
@@ -494,7 +778,7 @@ VelvetSynthAudioProcessorEditor::VelvetSynthAudioProcessorEditor (VelvetSynthAud
 
     setResizable (true, true);
     setResizeLimits (juce::roundToInt (SynthPanel::kWidth * 0.55f), juce::roundToInt (SynthPanel::kHeight * 0.55f),
-                     juce::roundToInt (SynthPanel::kWidth * 1.4f),  juce::roundToInt (SynthPanel::kHeight * 1.4f));
+                     juce::roundToInt (SynthPanel::kWidth * 2.0f),  juce::roundToInt (SynthPanel::kHeight * 2.0f));
     if (auto* c = getConstrainer())
         c->setFixedAspectRatio ((double) SynthPanel::kWidth / (double) SynthPanel::kHeight);
     setSize (juce::roundToInt (SynthPanel::kWidth * scale), juce::roundToInt (SynthPanel::kHeight * scale));

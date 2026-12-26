@@ -1,6 +1,6 @@
 #pragma once
 
-// Velvet Synth – synth-specific animated views
+// Velvet Yakamoz (formerly Velvet Synth) – synth-specific animated views
 
 #include "PluginProcessor.h"
 #include "UI.h"
@@ -14,7 +14,7 @@ inline juce::String T (const char* utf8) { return juce::String::fromUTF8 (utf8);
 class PillToggle : public juce::ToggleButton, private juce::Timer
 {
 public:
-    explicit PillToggle (const juce::String& text) : juce::ToggleButton (text)
+    explicit PillToggle (const juce::String& buttonText) : juce::ToggleButton (buttonText)
     {
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
         startTimerHz (60);
@@ -63,7 +63,7 @@ private:
 
 //==============================================================================
 // Row of waveform icons bound to a choice parameter
-class WaveSelector : public juce::Component, private juce::Timer
+class WaveSelector : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     explicit WaveSelector (juce::RangedAudioParameter& param)
@@ -139,7 +139,7 @@ private:
 
 //==============================================================================
 // Oscilloscope (rising-edge triggered) + live filter response
-class ScopeView : public juce::Component, private juce::Timer
+class ScopeView : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     explicit ScopeView (VelvetSynthAudioProcessor& p) : proc (p) { startTimerHz (30); }
@@ -178,9 +178,13 @@ public:
         g.setGradientFill (juce::ColourGradient (velvet::ui::accentA, scopeArea.getX(), 0.0f, velvet::ui::accentB, scopeArea.getRight(), 0.0f, false));
         g.strokePath (trace, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        // filter response (4-pole ladder magnitude, current cutoff incl. envelope)
+        // filter response of the selected type (ladder taps / SEM), at the current cutoff incl. envelope
         juce::Path resp, fill;
-        const float k = 4.8f * std::pow (juce::jlimit (0.0f, 1.0f, proc.getParam ("reso") / 100.0f), 1.2f);
+        const float r01 = juce::jlimit (0.0f, 1.0f, proc.getParam ("reso") / 100.0f);
+        const float k = 4.8f * std::pow (r01, 1.2f);
+        const float svfK = 2.0f * (1.0f - 0.99f * std::pow (r01, 0.8f));
+        const int type = juce::roundToInt (proc.getParam ("filtertype"));
+        const float morph = proc.getParam ("filtermorph") / 100.0f;
         const float env = proc.getFilterEnvValue() * proc.getParam ("envamt") / 100.0f * 6.0f;
         const float fc = juce::jlimit (20.0f, 20000.0f, proc.getParam ("cutoff") * std::exp2 (juce::jlimit (-6.0f, 7.0f, env)));
         const int pts = 120;
@@ -188,9 +192,21 @@ public:
         {
             const float f = 20.0f * std::pow (1000.0f, (float) i / (float) (pts - 1));
             const std::complex<float> s (0.0f, f / fc);
-            const auto stage = 1.0f / (1.0f + s);
-            const auto h4 = stage * stage * stage * stage;
-            const auto h = (1.0f + 0.45f * k) * h4 / (1.0f + k * h4);
+            std::complex<float> h;
+            if (type >= 3)
+            {
+                const auto den = s * s + svfK * s + 1.0f;
+                const auto lp = 1.0f / den, hp = s * s / den, bp = s / den;
+                if (type == 4) h = bp * svfK;
+                else h = morph <= 0.5f ? lp + 2.0f * morph * hp : (2.0f - 2.0f * morph) * lp + hp;
+            }
+            else
+            {
+                const auto stage = 1.0f / (1.0f + s);
+                const auto h4 = stage * stage * stage * stage;
+                const auto tap = type == 2 ? stage * stage : (type == 1 ? stage * stage * stage : h4);
+                h = (1.0f + 0.45f * k) * tap / (1.0f + k * h4);
+            }
             const float db = juce::jlimit (-48.0f, 24.0f, 20.0f * std::log10 (std::abs (h) + 1.0e-6f));
             const float x = filtArea.getX() + filtArea.getWidth() * (float) i / (float) (pts - 1);
             const float y = juce::jmap (db, 24.0f, -48.0f, filtArea.getY(), filtArea.getBottom());
@@ -322,7 +338,7 @@ private:
 
 //==============================================================================
 // Small LED-style meter for LFO / envelopes
-class ModLeds : public juce::Component, private juce::Timer
+class ModLeds : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     explicit ModLeds (VelvetSynthAudioProcessor& p) : proc (p) { startTimerHz (30); }
@@ -331,10 +347,11 @@ public:
     void paint (juce::Graphics& g) override
     {
         const auto b = getLocalBounds().toFloat();
-        const float vals[3] = { 0.5f + 0.5f * proc.getLfoValue(), proc.getFilterEnvValue(), proc.getAmpEnvValue() };
-        const char* names[3] = { "LFO", "F.ENV", "A.ENV" };
-        const float w = b.getWidth() / 3.0f;
-        for (int i = 0; i < 3; ++i)
+        const float vals[5] = { 0.5f + 0.5f * proc.getLfoValue(), 0.5f + 0.5f * proc.getLfo2Value(),
+                                proc.getFilterEnvValue(), proc.getAmpEnvValue(), proc.getModEnvValue() };
+        const char* names[5] = { "LFO", "LFO2", "F.ENV", "A.ENV", "M.ENV" };
+        const float w = b.getWidth() / 5.0f;
+        for (int i = 0; i < 5; ++i)
         {
             auto cell = juce::Rectangle<float> (b.getX() + (float) i * w, b.getY(), w, b.getHeight());
             const auto led = juce::Rectangle<float> (9.0f, 9.0f).withCentre ({ cell.getCentreX(), cell.getY() + 8.0f });

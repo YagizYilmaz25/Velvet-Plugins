@@ -1,12 +1,13 @@
 #pragma once
 
-// Velvet Synth – arpeggiator. Works as a MIDI transformer in front of the synth engine:
+// Velvet Yakamoz (formerly Velvet Synth) – arpeggiator. Works as a MIDI transformer in front of the synth engine:
 // held keys go in, timed arpeggio notes come out. Follows the host tempo and, while the host
 // transport runs, locks its steps to the host's bar position.
 
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <vector>
 #include <algorithm>
+#include <array>
 
 namespace vsynth
 {
@@ -28,7 +29,14 @@ public:
 
     static constexpr double kStepsPerBeat[6] = { 1.0, 2.0, 3.0, 4.0, 6.0, 8.0 };   // 1/4 1/8 1/8T 1/16 1/16T 1/32
 
-    void prepare (double sr) { sampleRate = sr; reset(); }
+    void prepare (double sr)
+    {
+        sampleRate = sr;
+        held.reserve (128);
+        latched.reserve (128);
+        out.ensureSize (2048);
+        reset();
+    }
 
     void reset()
     {
@@ -51,7 +59,7 @@ public:
             if (wasEnabled)
             {
                 // switching off: stop our note, let the held keys sound normally again
-                juce::MidiBuffer out;
+                out.clear();
                 if (current >= 0) out.addEvent (juce::MidiMessage::noteOff (1, current), 0);
                 for (const auto& h : held) out.addEvent (juce::MidiMessage::noteOn (1, h.note, (juce::uint8) h.vel), 0);
                 for (const auto m : midi) out.addEvent (m.getMessage(), m.samplePosition);
@@ -67,7 +75,7 @@ public:
         if (! wasEnabled)
         {
             // switching on: silence the keys that were sounding directly
-            juce::MidiBuffer out;
+            out.clear();
             for (const auto& h : held) out.addEvent (juce::MidiMessage::noteOff (1, h.note), 0);
             for (const auto m : midi) out.addEvent (m.getMessage(), m.samplePosition);
             midi.swapWith (out);
@@ -90,7 +98,7 @@ public:
             hostStep = (long long) std::ceil (posSteps - 1.0e-6);
         }
 
-        juce::MidiBuffer out;
+        out.clear();
         auto it = midi.begin();
 
         for (int i = 0; i < numSamples; ++i)
@@ -145,8 +153,8 @@ public:
                 if (! set.empty())
                 {
                     if (current >= 0) out.addEvent (juce::MidiMessage::noteOff (1, current), i);
-                    const auto seq = buildSequence (set, s);
-                    const int idx = nextIndex ((int) seq.size(), s.mode, hostPlaying);
+                    const int seqSize = buildSequence (set, s);
+                    const int idx = nextIndex (seqSize, s.mode, hostPlaying);
                     current = seq[(size_t) idx].note;
                     out.addEvent (juce::MidiMessage::noteOn (1, current, (juce::uint8) seq[(size_t) idx].vel), i);
                     samplesToOff = juce::jlimit (0.05, 1.0, (double) s.gate) * stepLen - 1.0;
@@ -180,27 +188,30 @@ private:
 
     const std::vector<Key>& activeSet (const Settings& s) const { return (s.latch && held.empty()) ? latched : (s.latch ? latched : held); }
 
-    void addHeld (int n, int v)    { removeHeld (n); held.push_back ({ n, std::max (1, v) }); }
+    void addHeld (int n, int v)    { removeHeld (n); if (held.size() < 128) held.push_back ({ n, std::max (1, v) }); }
     void removeHeld (int n)        { held.erase (std::remove_if (held.begin(), held.end(), [n] (const Key& k) { return k.note == n; }), held.end()); }
     void addLatched (int n, int v)
     {
         latched.erase (std::remove_if (latched.begin(), latched.end(), [n] (const Key& k) { return k.note == n; }), latched.end());
-        latched.push_back ({ n, std::max (1, v) });
+        if (latched.size() < 128) latched.push_back ({ n, std::max (1, v) });
     }
 
-    std::vector<Key> buildSequence (const std::vector<Key>& set, const Settings& s) const
+    // fills 'seq' (fixed capacity, no allocation on the audio thread) and returns its length
+    int buildSequence (const std::vector<Key>& set, const Settings& s)
     {
-        std::vector<Key> base = set;
+        int nb = 0;
+        for (const auto& k : set) if (nb < (int) base.size()) base[(size_t) nb++] = k;
         if (s.mode != Played)
-            std::sort (base.begin(), base.end(), [] (const Key& a, const Key& b) { return a.note < b.note; });
+            std::sort (base.begin(), base.begin() + nb, [] (const Key& a, const Key& b) { return a.note < b.note; });
 
-        std::vector<Key> seq;
+        int count = 0;
         const int oct = juce::jlimit (1, 4, s.octaves);
         for (int o = 0; o < oct; ++o)
-            for (const auto& k : base)
-                if (k.note + 12 * o <= 127) seq.push_back ({ k.note + 12 * o, k.vel });
-        if (seq.empty()) seq.push_back (set.front());
-        return seq;
+            for (int i = 0; i < nb; ++i)
+                if (base[(size_t) i].note + 12 * o <= 127 && count < (int) seq.size())
+                    seq[(size_t) count++] = { base[(size_t) i].note + 12 * o, base[(size_t) i].vel };
+        if (count == 0) seq[(size_t) count++] = set.front();
+        return count;
     }
 
     int nextIndex (int size, int mode, bool hostPlaying)
@@ -246,6 +257,9 @@ private:
     double samplesToStep = 0.0, samplesToOff = -1.0;
     bool wasEnabled = false;
     juce::Random random;
+    juce::MidiBuffer out;                    // reused every block (keeps its capacity)
+    std::array<Key, 128> base {};
+    std::array<Key, 512> seq {};
 };
 
 } // namespace vsynth

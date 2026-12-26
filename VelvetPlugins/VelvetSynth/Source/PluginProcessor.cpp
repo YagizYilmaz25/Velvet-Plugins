@@ -1,26 +1,53 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <map>
 
 namespace
 {
     const juce::StringArray kModes      { "Poly", "Mono", "Unison", "Para" };
     const juce::StringArray kWaves      { "Triangle", "Shark", "Saw", "Square", "Wide Pulse", "Narrow Pulse" };
     const juce::StringArray kRanges     { "LO", "32'", "16'", "8'", "4'", "2'" };
-    const juce::StringArray kLfoWaves   { "Triangle", "Square", "Saw", "Ramp", "S&H", "Smooth" };
+    // choice lists: new items only ever go at the end (saved projects store the index)
+    const juce::StringArray kLfoWaves   { "Triangle", "Square", "Saw", "Ramp", "S&H", "Smooth", "Sine" };
     const juce::StringArray kLfoDivs    { "1/1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32" };
     const double kLfoDivBeats[9]        { 4.0, 2.0, 1.0, 2.0 / 3.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125 };
-    const juce::StringArray kChorus     { "Off", "I", "II", "I+II" };
+    const juce::StringArray kChorus     { "Off", "I", "II", "I+II", "Vintage I", "Vintage II", "Vintage I+II" };
     const juce::StringArray kArpModes   { "Up", "Down", "Up-Down", "Random", "Played" };
     const juce::StringArray kArpRates   { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" };
     const juce::StringArray kEchoDivs   { "1/16", "1/8T", "1/8", "1/8.", "1/4", "1/4.", "1/2" };
     const juce::StringArray kVerbTypes  { "Plate", "Room", "Hall", "Chamber" };
+    // 2.0
+    const juce::StringArray kOscPhase   { "Auto", "Free", "Random", "Reset" };
+    const juce::StringArray kFilterTypes { "Ladder 24 dB", "Ladder 18 dB", "Ladder 12 dB", "SEM 12 dB", "SEM Band-Pass" };
+    const juce::StringArray kFmModes    { "Linear", "Exponential" };
+    const juce::StringArray kQuality    { "Normal", "HQ" };
+    const juce::StringArray kModSources { "Off", "LFO 1", "LFO 2", "Filter Env", "Amp Env", "Mod Env", "Velocity", "Mod Wheel",
+                                          "Aftertouch", "Key", "Random", "Pitch Bend", "Unison Index",
+                                          "Macro 1", "Macro 2", "Macro 3", "Macro 4" };
+    const juce::StringArray kModDests   { "Off", "Pitch", "Osc 1 Pitch", "Osc 2 Pitch", "Osc 3 Pitch", "Osc 4 Pitch",
+                                          "Osc 1 Level", "Osc 2 Level", "Osc 3 Level", "Osc 4 Level", "Pulse Width",
+                                          "Cutoff", "Resonance", "Filter Morph", "Amp", "Pan", "LFO 1 Rate", "LFO 2 Rate",
+                                          "Drive", "Noise", "Unison Detune", "FM Amount", "Echo Mix", "Reverb Mix" };
+
+    double lfoRateFor (bool sync, int div, float freeRate, double bpm)
+    {
+        if (! sync) return freeRate;
+        const double beats = kLfoDivBeats[juce::jlimit (0, 8, div)];
+        return juce::jlimit (20.0, 400.0, bpm) / 60.0 / beats;
+    }
 }
+
+const juce::StringArray& velvetModSourceNames() { return kModSources; }
+const juce::StringArray& velvetModDestNames()   { return kModDests; }
 
 VelvetSynthAudioProcessor::VelvetSynthAudioProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMETERS", createLayout())
 {
     presetName = "Init";
+    for (auto* p : getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+            paramCache[rp->getParameterID().toStdString()] = apvts.getRawParameterValue (rp->getParameterID());
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout VelvetSynthAudioProcessor::createLayout()
@@ -34,17 +61,35 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetSynthAudioProcessor::c
         r.setSkewForCentre (centre);
         return r;
     };
-    auto addFloat = [&params] (const juce::String& id, const juce::String& name, Range r, float def)
+    // the parameter's unit is shown by the host after its value (e.g. "2200.0 Hz")
+    auto unitOf = [] (const juce::String& id) -> juce::String
     {
-        params.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, 1 }, name, r, def));
+        static const std::map<juce::String, juce::String> units {
+            { "glide", "s" }, { "bend", "st" }, { "tune", "ct" }, { "cutoff", "Hz" }, { "hpf", "Hz" }, { "prehpf", "Hz" },
+            { "lforate", "Hz" }, { "lfo2rate", "Hz" }, { "volume", "dB" }, { "verbdecay", "s" }, { "lfodelay", "s" },
+            { "o1tune", "st" }, { "o2tune", "st" }, { "o3tune", "st" }, { "o4tune", "st" },
+            { "fa", "s" }, { "fd", "s" }, { "fr", "s" }, { "aa", "s" }, { "ad", "s" }, { "ar", "s" },
+            { "ma", "s" }, { "md", "s" }, { "mr", "s" }, { "fs", "" }, { "as", "" }, { "ms", "" } };
+        const auto it = units.find (id);
+        return it != units.end() ? it->second : juce::String ("%");
     };
-    auto addChoice = [&params] (const juce::String& id, const juce::String& name, const juce::StringArray& items, int def)
+    int paramVersion = 1;   // 1 = parameters of 1.x, 2 = added in 2.0
+    auto addFloat = [&params, &unitOf, &paramVersion] (const juce::String& id, const juce::String& name, Range r, float def)
     {
-        params.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id, 1 }, name, items, def));
+        params.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, paramVersion }, name, r, def,
+                              juce::AudioParameterFloatAttributes().withLabel (unitOf (id))));
     };
-    auto addBool = [&params] (const juce::String& id, const juce::String& name, bool def)
+    auto addChoice = [&params, &paramVersion] (const juce::String& id, const juce::String& name, const juce::StringArray& items, int def)
     {
-        params.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, def));
+        params.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id, paramVersion }, name, items, def));
+    };
+    auto addBool = [&params, &paramVersion] (const juce::String& id, const juce::String& name, bool def)
+    {
+        params.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, paramVersion }, name, def));
+    };
+    auto addInt = [&params, &paramVersion] (const juce::String& id, const juce::String& name, int lo, int hi, int def)
+    {
+        params.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { id, paramVersion }, name, lo, hi, def));
     };
 
     // play
@@ -53,7 +98,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetSynthAudioProcessor::c
     addBool   ("legato", "Legato", false);
     addFloat  ("bend", "Bend Range", Range (1.0f, 12.0f, 1.0f), 2.0f);
     addFloat  ("tune", "Master Tune", Range (-100.0f, 100.0f, 0.1f), 0.0f);
-    params.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { "transpose", 1 }, "Transpose", -24, 24, 0));
+    addInt    ("transpose", "Transpose", -24, 24, 0);
 
     // oscillators
     const int   defWave[4]  = { 2, 2, 3, 0 };
@@ -118,7 +163,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetSynthAudioProcessor::c
     // arpeggiator
     addBool   ("arp", "Arp On", false);
     addChoice ("arpmode", "Arp Mode", kArpModes, 0);
-    params.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { "arpoct", 1 }, "Arp Octaves", 1, 4, 1));
+    addInt    ("arpoct", "Arp Octaves", 1, 4, 1);
     addChoice ("arprate", "Arp Rate", kArpRates, 3);
     addFloat  ("arpgate", "Arp Gate", Range (5.0f, 100.0f, 0.1f), 60.0f);
     addBool   ("arplatch", "Arp Latch", false);
@@ -135,14 +180,59 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetSynthAudioProcessor::c
     addFloat  ("verbdecay", "Reverb Decay", skewed (0.3f, 10.0f, 0.01f, 2.5f), 2.5f);
     addFloat  ("verbmix", "Reverb Mix", Range (0.0f, 100.0f, 0.1f), 0.0f);
 
+    // 2.0 (appended; every default reproduces the 1.x sound)
+    paramVersion = 2;
+    addInt    ("unicount", "Unison Voices", 1, vsynth::kMaxUnison, 1);
+    addFloat  ("uniblend", "Unison Blend", Range (0.0f, 100.0f, 0.1f), 70.0f);
+    addChoice ("oscphase", "Osc Phase", kOscPhase, 0);
+    addInt    ("polyphony", "Polyphony", 1, vsynth::Engine::kMaxVoices, 8);
+    addChoice ("filtertype", "Filter Type", kFilterTypes, 0);
+    addFloat  ("filtermorph", "Filter Morph", Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addFloat  ("prehpf", "Pre-Filter High-Pass", skewed (20.0f, 2000.0f, 0.1f, 200.0f), 20.0f);
+    addBool   ("sync", "Osc 2 Sync", false);
+    addFloat  ("fm", "FM Amount", Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addChoice ("fmmode", "FM Mode", kFmModes, 0);
+    addFloat  ("lfodelay", "LFO Delay", skewed (0.0f, 4.0f, 0.001f, 0.8f), 0.0f);
+    addBool   ("lforetrig", "LFO Key Retrigger", false);
+    addChoice ("lfo2wave", "LFO 2 Wave", kLfoWaves, 0);
+    addFloat  ("lfo2rate", "LFO 2 Rate", skewed (0.05f, 200.0f, 0.01f, 4.0f), 2.0f);
+    addBool   ("lfo2sync", "LFO 2 Sync", false);
+    addChoice ("lfo2div", "LFO 2 Division", kLfoDivs, 4);
+    addFloat  ("ma", "Mod Env Attack",  timeRange (10.0f, 0.5f), 0.01f);
+    addFloat  ("md", "Mod Env Decay",   timeRange (10.0f, 0.8f), 0.5f);
+    addFloat  ("ms", "Mod Env Sustain", Range (0.0f, 1.0f, 0.001f), 0.0f);
+    addFloat  ("mr", "Mod Env Release", timeRange (10.0f, 0.8f), 0.5f);
+    for (int i = 1; i <= vsynth::kNumModSlots; ++i)
+    {
+        const juce::String n (i);
+        addChoice ("m" + n + "src", "Mod " + n + " Source", kModSources, 0);
+        addChoice ("m" + n + "dst", "Mod " + n + " Destination", kModDests, 0);
+        addFloat  ("m" + n + "amt", "Mod " + n + " Amount", Range (-100.0f, 100.0f, 0.1f), 0.0f);
+    }
+    for (int i = 1; i <= 4; ++i)
+        addFloat ("macro" + juce::String (i), "Macro " + juce::String (i), Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addFloat  ("chorushiss", "Chorus Hiss", Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addChoice ("quality", "Quality", kQuality, 0);
+
     return { params.begin(), params.end() };
 }
 
+// cached raw parameter pointers: the lookup by a short std::string never allocates (small-string buffer),
+// unlike building a juce::String for every call on the audio thread
 float VelvetSynthAudioProcessor::getParam (const char* id) const
 {
-    if (auto* v = apvts.getRawParameterValue (id)) return v->load();
+    const auto it = paramCache.find (std::string (id));
+    if (it != paramCache.end()) return it->second->load (std::memory_order_relaxed);
     jassertfalse;
     return 0.0f;
+}
+
+namespace
+{
+    // "m1src", "m1dst", "m1amt", ... built once
+    const std::array<std::array<const char*, 3>, vsynth::kNumModSlots> modIds {{
+        {{ "m1src", "m1dst", "m1amt" }}, {{ "m2src", "m2dst", "m2amt" }}, {{ "m3src", "m3dst", "m3amt" }}, {{ "m4src", "m4dst", "m4amt" }},
+        {{ "m5src", "m5dst", "m5amt" }}, {{ "m6src", "m6dst", "m6amt" }}, {{ "m7src", "m7dst", "m7amt" }}, {{ "m8src", "m8dst", "m8amt" }} }};
 }
 
 vsynth::Params VelvetSynthAudioProcessor::readParams (double bpm) const
@@ -165,11 +255,9 @@ vsynth::Params VelvetSynthAudioProcessor::readParams (double bpm) const
         op.wave  = (int) getParam (waveIds[o]);
         op.range = (int) getParam (rangeIds[o]);
         op.tune  = getParam (tuneIds[o]);
-        const float l = getParam (levelIds[o]) / 100.0f;
-        op.level = l * l;                       // audio-taper mixer pots
+        op.level = getParam (levelIds[o]) / 100.0f;      // the engine squares it (audio-taper mixer pots)
     }
-    const float nz = getParam ("noise") / 100.0f;
-    p.noise     = nz * nz;
+    p.noise     = getParam ("noise") / 100.0f;          // squared in the engine too
     p.pinkNoise = (int) getParam ("noisecolor") == 1;
     p.mixDrive  = getParam ("mixdrive") / 100.0f;
 
@@ -184,13 +272,7 @@ vsynth::Params VelvetSynthAudioProcessor::readParams (double bpm) const
     p.velToAmp = getParam ("velamp") / 100.0f;
 
     p.lfoWave = (int) getParam ("lfowave");
-    if (getParam ("lfosync") > 0.5f)
-    {
-        const double beats = kLfoDivBeats[juce::jlimit (0, 8, (int) getParam ("lfodiv"))];
-        p.lfoRateHz = (float) (juce::jlimit (20.0, 400.0, bpm) / 60.0 / beats);
-    }
-    else
-        p.lfoRateHz = getParam ("lforate");
+    p.lfoRateHz = (float) lfoRateFor (getParam ("lfosync") > 0.5f, (int) getParam ("lfodiv"), getParam ("lforate"), bpm);
 
     const float lp = getParam ("lfopitch") / 100.0f;
     p.lfoPitch  = 12.0f * lp * lp;              // fine control of gentle vibrato, up to an octave
@@ -212,6 +294,33 @@ vsynth::Params VelvetSynthAudioProcessor::readParams (double bpm) const
     p.chorusMix  = getParam ("chorusmix") / 100.0f;
 
     p.volumeDb = getParam ("volume");
+
+    // 2.0
+    p.uniCount    = (int) getParam ("unicount");
+    p.uniBlend    = getParam ("uniblend") / 100.0f;
+    p.oscPhase    = (int) getParam ("oscphase");
+    p.polyphony   = (int) getParam ("polyphony");
+    p.filterType  = (int) getParam ("filtertype");
+    p.filterMorph = getParam ("filtermorph") / 100.0f;
+    p.preHpfHz    = getParam ("prehpf");
+    p.sync        = getParam ("sync") > 0.5f;
+    p.fmAmount    = getParam ("fm") / 100.0f;
+    p.fmMode      = (int) getParam ("fmmode");
+    p.lfoDelaySec = getParam ("lfodelay");
+    p.lfoRetrig   = getParam ("lforetrig") > 0.5f;
+    p.lfo2Wave    = (int) getParam ("lfo2wave");
+    p.lfo2RateHz  = (float) lfoRateFor (getParam ("lfo2sync") > 0.5f, (int) getParam ("lfo2div"), getParam ("lfo2rate"), bpm);
+    p.mA = getParam ("ma"); p.mD = getParam ("md"); p.mS = getParam ("ms"); p.mR = getParam ("mr");
+    for (int i = 0; i < vsynth::kNumModSlots; ++i)
+    {
+        auto& slot = p.mod[(size_t) i];
+        slot.src    = (int) getParam (modIds[(size_t) i][0]);
+        slot.dst    = (int) getParam (modIds[(size_t) i][1]);
+        slot.amount = getParam (modIds[(size_t) i][2]) / 100.0f;
+    }
+    static const char* macroIds[4] = { "macro1", "macro2", "macro3", "macro4" };
+    for (int m = 0; m < 4; ++m) p.macro[(size_t) m] = getParam (macroIds[m]) / 100.0f;
+    p.chorusHiss  = getParam ("chorushiss") / 100.0f;
     return p;
 }
 
@@ -247,29 +356,52 @@ bool VelvetSynthAudioProcessor::isBusesLayoutSupported (const BusesLayout& layou
     return out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo();
 }
 
-void VelvetSynthAudioProcessor::setupOversampling (double sampleRate, int blockSize)
+void VelvetSynthAudioProcessor::setupOversampling (double sampleRate, int maxBlock)
 {
-    // keep the internal rate around 176-192 kHz whatever the host runs at
+    // keep the internal rate around 176-192 kHz whatever the host runs at (HQ: twice that)
     int order = 0;
     if (sampleRate < 70000.0)       order = 2;   // 44.1 / 48 kHz  -> 4x
     else if (sampleRate < 140000.0) order = 1;   // 88.2 / 96 kHz  -> 2x
-    osFactor = 1 << order;
+    osFactorNormal = 1 << order;
+    osFactorHQ = 2 << order;
 
-    if (order > 0)
+    auto make = [maxBlock] (int ord) -> std::unique_ptr<juce::dsp::Oversampling<float>>
     {
-        oversampler = std::make_unique<juce::dsp::Oversampling<float>> (2, (size_t) order,
-                          juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
-        oversampler->initProcessing ((size_t) juce::jmax (1, blockSize));
-        oversampler->reset();
-    }
-    else
-        oversampler.reset();
+        if (ord <= 0) return {};
+        auto o = std::make_unique<juce::dsp::Oversampling<float>> (2, (size_t) ord,
+                     juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
+        o->initProcessing ((size_t) juce::jmax (1, maxBlock));
+        o->reset();
+        return o;
+    };
+    osNormal = make (order);
+    osHQ = make (order + 1);
 
-    directBuffer.setSize (2, juce::jmax (1, blockSize));
+    directBuffer.setSize (2, juce::jmax (1, maxBlock));
+    hqActive = getParam ("quality") > 0.5f;
+    hqPending = false;
+    oversampler = hqActive ? osHQ.get() : osNormal.get();
+    osFactor = hqActive ? osFactorHQ : osFactorNormal;
+    updateLatency();
+}
 
+void VelvetSynthAudioProcessor::updateLatency()
+{
     const float osLatency = oversampler != nullptr ? oversampler->getLatencyInSamples() : 0.0f;
     const float blepLatency = (float) vsynth::BlepTables::kZ / (float) osFactor;
     setLatencySamples (juce::roundToInt (osLatency + blepLatency));
+}
+
+// HQ on / off: the voices fade out (5 ms), then the engine switches its internal rate
+void VelvetSynthAudioProcessor::applyQuality (bool hq)
+{
+    hqActive = hq;
+    hqPending = false;
+    oversampler = hq ? osHQ.get() : osNormal.get();
+    osFactor = hq ? osFactorHQ : osFactorNormal;
+    if (oversampler != nullptr) oversampler->reset();
+    engine.setInternalRate (osFactor);
+    updateLatency();
 }
 
 void VelvetSynthAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
@@ -286,16 +418,17 @@ void VelvetSynthAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
 void VelvetSynthAudioProcessor::handleMidi (const juce::MidiMessage& m)
 {
     if (m.isNoteOn())                     engine.noteOn (m.getNoteNumber(), m.getFloatVelocity());
-    else if (m.isNoteOff())               engine.noteOff (m.getNoteNumber());
+    else if (m.isNoteOff())               engine.noteOff (m.getNoteNumber());    // includes note-on with velocity 0
     else if (m.isPitchWheel())            engine.pitchBend ((float) (m.getPitchWheelValue() - 8192) / 8192.0f);
     else if (m.isSustainPedalOn())        engine.setSustain (true);
     else if (m.isSustainPedalOff())       engine.setSustain (false);
+    else if (m.isAllSoundOff())           engine.allSoundOff();                  // CC 120: silence within 5 ms
+    else if (m.isAllNotesOff())           engine.allNotesOff();                  // CC 123: release every note
+    else if (m.isResetAllControllers())   engine.resetControllers();             // CC 121
     else if (m.isController() && m.getControllerNumber() == 1)
                                           engine.modWheel ((float) m.getControllerValue() / 127.0f);
     else if (m.isChannelPressure())       engine.setPressure ((float) m.getChannelPressureValue() / 127.0f);
     else if (m.isAftertouch())            engine.setPressure ((float) m.getAfterTouchValue() / 127.0f);
-    else if (m.isAllNotesOff() || m.isAllSoundOff())
-                                          engine.allNotesOff();
 }
 
 void VelvetSynthAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -318,8 +451,16 @@ void VelvetSynthAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         }
 
     engine.setParams (readParams (bpm));
-    space.setParams (readSpace());
     arp.process (midi, numSamples, readArp(), bpm, playing, ppq);
+
+    // quality (HQ) switch: fade the voices out first, then change the internal rate
+    const bool wantHq = getParam ("quality") > 0.5f;
+    if (wantHq != hqActive)
+    {
+        if (! hqPending) { engine.allSoundOff(); hqPending = true; }
+        else if (engine.isSilent()) applyQuality (wantHq);
+    }
+    else hqPending = false;
 
     // render at the internal rate
     float* osL = nullptr;
@@ -369,6 +510,12 @@ void VelvetSynthAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
     float* L = hostBlock.getChannelPointer (0);
     float* R = hostBlock.getChannelPointer (1);
     engine.postChorus (L, R, numSamples);
+    {
+        auto sp = readSpace();
+        sp.echoMix = juce::jlimit (0.0f, 1.0f, sp.echoMix + engine.getEchoMod());
+        sp.verbMix = juce::jlimit (0.0f, 1.0f, sp.verbMix + engine.getReverbMod());
+        space.setParams (sp);
+    }
     space.process (L, R, numSamples, bpm);
     engine.postOutput (L, R, numSamples);
 
@@ -391,6 +538,8 @@ void VelvetSynthAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         lfoValue.store (engine.getLfoValue());
         fenvValue.store (engine.getFilterEnv());
         aenvValue.store (engine.getAmpEnv());
+        menvValue.store (engine.getModEnv());
+        lfo2Value.store (engine.getLfo2Value());
         activeVoices.store (engine.activeVoiceCount());
     }
 
@@ -480,7 +629,7 @@ bool VelvetSynthAudioProcessor::loadUserPreset (const juce::File& file)
 {
     auto xml = juce::XmlDocument::parse (file);
     if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return false;
-    const auto name = xml->getStringAttribute ("presetName", file.getFileNameWithoutExtension());
+    const auto name = currentPresetName (xml->getStringAttribute ("presetName", file.getFileNameWithoutExtension()));
     auto tree = juce::ValueTree::fromXml (*xml);
     // set through the parameters so the host sees the change
     resetToDefaults();
@@ -505,22 +654,65 @@ void VelvetSynthAudioProcessor::getStateInformation (juce::MemoryBlock& destData
 {
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml (state.createXml());
+    xml->setAttribute ("version", JucePlugin_VersionString);
     xml->setAttribute ("presetName", getPresetName());
     xml->setAttribute ("program", currentProgram);
+    xml->setAttribute ("uiPage", editorPage);
     if (editorScale > 0.0f) xml->setAttribute ("uiScale", (double) editorScale);
     copyXmlToBinary (*xml, destData);
+}
+
+// Preset names used before 2.0, mapped to their current names (the presets themselves keep their place).
+juce::String VelvetSynthAudioProcessor::currentPresetName (const juce::String& storedName)
+{
+    static const std::map<juce::String, const char*> names {
+        { "Blinding Lead",          "Synthwave Lead Bright" },
+        { juce::String::fromUTF8 ("Blinding Lead Geni\xc5\x9f"), "Synthwave Lead Wide" },
+        { "Save Your Tears Pluck",  "Night Drive Pluck" },
+        { "After Hours Pad",        "Midnight Velvet Pad" },
+        { "Dawn FM Strings",        "Retro Pop Strings Wide" },
+        { "Blinding Bas",           "Retro Pop Bass" },
+        { "Starboy Bas",            "Dark Pop Bass" },
+        { "Take My Breath Arp",     "Disco Pulse Arp" },
+        { "Out of Time Keys",       "City Pop Keys" },
+        { "Nightcall Lead",         "Dark Synthwave Lead" },
+        { "Nightcall Bas",          "Dark Synthwave Bass" },
+        { "Nightcall Nakarat Bas",  "Synthwave Drive Bass" },
+        { "Nightcall Arp",          "Midnight Arp" },
+        { "Nightcall Strings",      "Dark Synthwave Strings" },
+        { "Roadgame Lead",          "Highway Lead" },
+        { "OutRun Lead",            "Sunset Chase Lead" },
+        { "Testarossa Brass",       "Retro Brass Stab" },
+        { "Odd Look Pad",           "Neon Haze Pad" },
+        { "ProtoVision Arp",        "Neon Grid Arp" } };
+    const auto it = names.find (storedName);
+    return it != names.end() ? juce::String::fromUTF8 (it->second) : storedName;
 }
 
 void VelvetSynthAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary (data, sizeInBytes));
-    if (xml != nullptr && xml->hasTagName (apvts.state.getType()))
-    {
-        setPresetName (xml->getStringAttribute ("presetName", "Init"));
-        currentProgram = xml->getIntAttribute ("program", 0);
-        editorScale = (float) xml->getDoubleAttribute ("uiScale", editorScale);
-        apvts.replaceState (juce::ValueTree::fromXml (*xml));
-    }
+    if (xml == nullptr || ! xml->hasTagName (apvts.state.getType()))
+        return;
+
+    setPresetName (currentPresetName (xml->getStringAttribute ("presetName", "Init")));
+    currentProgram = juce::jlimit (0, juce::jmax (0, getNumPrograms() - 1), xml->getIntAttribute ("program", 0));
+    editorScale = (float) xml->getDoubleAttribute ("uiScale", editorScale);
+    editorPage = juce::jlimit (0, 1, xml->getIntAttribute ("uiPage", 0));
+
+    auto tree = juce::ValueTree::fromXml (*xml);
+    // Parameters missing from the saved state (a 1.x project has none of the 2.0 ones) get their defaults,
+    // which reproduce the 1.x sound. (APVTS would otherwise keep whatever value they had before.)
+    for (auto* param : getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (param))
+            if (! tree.getChildWithProperty ("id", rp->getParameterID()).isValid())
+            {
+                juce::ValueTree child ("PARAM");
+                child.setProperty ("id", rp->getParameterID(), nullptr);
+                child.setProperty ("value", rp->convertFrom0to1 (rp->getDefaultValue()), nullptr);
+                tree.appendChild (child, nullptr);
+            }
+    apvts.replaceState (tree);
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
