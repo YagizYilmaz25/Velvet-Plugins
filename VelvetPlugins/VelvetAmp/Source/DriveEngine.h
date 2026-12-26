@@ -12,8 +12,9 @@
 //   -> NOISE GATE (keyed from the clean input, hysteresis + hold) -> CAB (convolution, done by the
 //      processor) -> MIX / OUTPUT
 //
-// All gains are smoothed per oversampled sample; tone-stack coefficients are recomputed per block
-// from smoothed knob positions, in double precision.
+// The engine works through every host block in slices of at most 32 samples: knob positions are
+// smoothed (~30 ms) and every gain, filter and tone-stack coefficient is recomputed per slice (in double
+// precision for the tone stack), so automation and fast knob turns never step audibly ("zipper").
 
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_dsp/juce_dsp.h>
@@ -166,6 +167,9 @@ namespace stacks
     inline const ToneStackParts custom   { 330e-12, 22e-9, 22e-9, 220e3, 1e6, 25e3, 22e3 };   // 70s British 100 W: small slope resistor, little mid scoop
     inline const ToneStackParts blue     { 500e-12, 22e-9, 22e-9, 250e3, 1e6, 25e3, 39e3 };   // US-built boutique lead channel: smooth, round lows
     inline const ToneStackParts german   { 470e-12, 33e-9, 22e-9, 220e3, 500e3, 25e3, 27e3 }; // German 4-channel lead: tight lows, thick mids
+    inline const ToneStackParts iron     { 500e-12, 47e-9, 22e-9, 250e3, 1e6, 25e3, 22e3 };   // dual-rectifier style: deep mid scoop, big loose lows
+    inline const ToneStackParts thrash   { 250e-12, 47e-9, 22e-9, 250e3, 250e3, 25e3, 47e3 }; // US high-gain red channel: firm lows, forward upper mids
+    inline const ToneStackParts steel    { 470e-12, 33e-9, 33e-9, 250e3, 250e3, 25e3, 56e3 }; // modern ultra-tight: shallow scoop, controlled lows
 }
 
 //==============================================================================
@@ -175,8 +179,10 @@ struct Params
     bool  gateOn = true; float gateDb = -60.0f, gateReleaseMs = 120.0f;
     int   pedal = 0;            // 0 off, 1 overdrive, 2 distortion, 3 fuzz
     float pDrive = 0.5f, pTone = 0.5f, pLevelDb = 0.0f, pBias = 0.0f;
-    bool  ampOn = true; int amp = 1;   // 0 clean, 1 crunch, 2 lead, 3 modern, 4 tweed 50 (EL84), 5 custom 100, 6 blue lead, 7 german lead
+    bool  ampOn = true; int amp = 1;   // 0 clean, 1 crunch, 2 lead, 3 modern, 4 tweed 50 (EL84), 5 custom 100, 6 blue lead, 7 german lead,
+                                       // 8 iron dual, 9 red thrash, 10 steel modern
     float gain = 5.0f, bass = 5.0f, mid = 5.0f, treble = 5.0f, presence = 5.0f, master = 5.0f, sag = 0.5f, bright = 0.0f;
+    float depth = 5.0f;                // power-amp low resonance (speaker impedance peak), 5 = the model's own amount
     float mix = 1.0f, outDb = 0.0f;
 };
 
@@ -185,7 +191,7 @@ struct AmpModel
 {
     int stages;
     float g1, gainRange, g3, g4;
-    float couple[4], miller[4];
+    float couple[5], miller[5];       // per stage: coupling high-pass and Miller low-pass (Hz); a 5th stage is optional
     float coldBias;         // stage-2 bias offset (cold clipper), 0 = none
     float brightHz, brightMaxDb;
     const ToneStackParts* stack;
@@ -196,11 +202,14 @@ struct AmpModel
     float paAsym = 0.0f;          // push-pull imbalance: adds even harmonics as the power tubes break up
     float presenceHz = 3200.0f;
     float resonanceDb = -100.0f;  // -100: 2.5 dB for 3+ stage amps, 1 dB otherwise
+    float g5 = 1.0f;              // gain of the optional 5th stage
+    float coldBias3 = 0.0f;       // stage-4 bias offset (second cold clipper in cascaded high-gain preamps)
+    float resonanceHz = 95.0f;    // speaker impedance peak the power amp "sees"
 };
 
 inline AmpModel* ampModels()
 {
-    static AmpModel m[8] = {
+    static AmpModel m[11] = {
         // CLEAN: two stages, lots of headroom, Fender stack, power amp does the breakup
         { 2, 2.24f, 1.89f, 1.0f, 1.0f, { 15, 20, 20, 20 }, { 14000, 11000, 9000, 9000 }, 0.0f, 1200.0f, 9.0f, &stacks::fender, 17.0f, 0.4f, 3.0f, 1.0f, 2.9f },
         // CRUNCH: Plexi-style, two stages into a cathode follower, Marshall stack
@@ -225,10 +234,22 @@ inline AmpModel* ampModels()
         // high gain that stays articulate.
         { 4, 3.6f, 3.8f, 9.0f, 5.5f, { 10, 100, 180, 140 }, { 9000, 7200, 6000, 5200 }, -0.35f, 2600.0f, 3.5f, &stacks::german, 14.5f, 0.5f, 2.4f, 1.0f, -9.6f,
           0.0f, 2800.0f, 3.0f },
+        // IRON DUAL: dual-rectifier style modern channel (6L6, silicon rectifier). Four hot stages, the bass is
+        // left loose and huge, a deep mid scoop in the tone stack, creamy saturation, a big speaker thump (Depth).
+        { 4, 3.3f, 4.2f, 8.5f, 6.0f, { 10, 40, 75, 60 }, { 9000, 7000, 5600, 5000 }, -0.3f, 2400.0f, 4.0f, &stacks::iron, 15.5f, 0.6f, 3.2f, 1.0f, -9.0f,
+          0.15f, 3400.0f, 3.5f, 1.0f, 0.0f, 85.0f },
+        // RED THRASH: US high-gain red channel (6L6). Five cascaded stages with two cold-biased clippers and very
+        // tight coupling: palm mutes stop dead, upper mids bite, the low end is firm rather than big.
+        { 5, 3.2f, 4.0f, 9.0f, 6.5f, { 10, 120, 200, 160, 120 }, { 9500, 7500, 6200, 5600, 5200 }, -0.6f, 2600.0f, 3.5f, &stacks::thrash, 14.0f, 0.5f, 2.6f, 1.0f, -10.0f,
+          0.1f, 3800.0f, 2.2f, 3.2f, -0.4f, 100.0f },
+        // STEEL MODERN: contemporary ultra-tight high gain (KT88-style power section) for low tunings: very tight
+        // coupling before the clipping stages, more top-end clarity, a shallow scoop and controlled lows.
+        { 4, 3.6f, 3.8f, 9.5f, 6.5f, { 10, 150, 220, 180 }, { 10500, 8500, 7000, 6200 }, -0.45f, 2800.0f, 3.0f, &stacks::steel, 14.0f, 0.45f, 2.2f, 1.0f, -9.5f,
+          0.05f, 4200.0f, 1.8f, 1.0f, 0.0f, 105.0f },
     };
     return m;
 }
-inline constexpr int kNumAmpModels = 8;
+inline constexpr int kNumAmpModels = 11;
 inline const AmpModel& ampModel (int i) { return ampModels()[juce::jlimit (0, kNumAmpModels - 1, i)]; }
 
 //==============================================================================
@@ -240,8 +261,8 @@ struct Channel
     SVF tsTone, tsLp;
     float fzEnv = 0.0f;
     // preamp
-    OnePole couple[4], miller[4];
-    float shift[4] {};
+    OnePole couple[5], miller[5];
+    float shift[5] {};
     SVF bright;
     ToneStack stack;
     // power amp
@@ -267,6 +288,7 @@ public:
     // ---- UI feedback ----
     std::array<std::atomic<float>, kScope> uiScopeIn {}, uiScopeOut {};
     std::atomic<float> uiInPeak { 0 }, uiOutPeak { 0 }, uiHeat { 0 }, uiGate { 1 };
+    std::atomic<int> uiScopePos { 0 };   // oldest sample of the scope ring (kScope is a power of two)
 
     void prepare (double sampleRate, int maxBlock, int oversampleLog2)
     {
@@ -278,9 +300,11 @@ public:
         dryDelayLen = juce::jmax (1, (int) std::round (os->getLatencyInSamples())) ;
         for (auto& d : dry) d.assign ((size_t) dryDelayLen + 1, 0.0f);
         scratch.setSize (2, maxBlock);
+        blockIn.assign ((size_t) juce::jmax (1, maxBlock), 0.0f);
+        gateBuf.assign ((size_t) kSlice, 0.0f);
         for (auto& t : tight) t.reset();
         reset();
-        lastAmp = -1; lastPedalKey = -1.0f;
+        lastAmp = -1; lastPedalKey = -1.0f; lastCoefKey.fill (-1.0e9f);
     }
 
     float latencySamples() const { return os != nullptr ? os->getLatencyInSamples() : 0.0f; }
@@ -294,11 +318,41 @@ public:
         dryPos = 0; gateEnv = 0.0f; gateGain = 0.0f; gateOpen = false; holdCount = 0;
         for (auto& t : tight) t.reset();
         firstBlock = true;
+        lastCoefKey.fill (-1.0e9f);
     }
 
     void setParams (const Params& p) { target = p; }
 
+    // processes the buffer in slices of kSlice samples (see the note at the top of the file)
     void process (juce::AudioBuffer<float>& buffer)
+    {
+        const int n = buffer.getNumSamples();
+        if (n == 0 || buffer.getNumChannels() == 0) return;
+        const int keep = juce::jmin (n, (int) blockIn.size());
+        std::copy (buffer.getReadPointer (0) + (n - keep), buffer.getReadPointer (0) + n, blockIn.begin());   // clean input for the scope
+        peakIn = peakOut = 0.0f;
+        for (int s = 0; s < n; s += kSlice)
+        {
+            juce::AudioBuffer<float> sub (buffer.getArrayOfWritePointers(), buffer.getNumChannels(), s, juce::jmin (kSlice, n - s));
+            processSlice (sub);
+        }
+        uiInPeak.store (peakIn); uiOutPeak.store (peakOut);
+        // scope: ring buffer of the last kScope samples of channel 0 (input / output); the UI reads it from uiScopePos on
+        const int sN = juce::jmin (keep, kScope);
+        int w = uiScopePos.load (std::memory_order_relaxed);
+        for (int i = 0; i < sN; ++i)
+        {
+            uiScopeIn[(size_t) w].store (blockIn[(size_t) (keep - sN + i)], std::memory_order_relaxed);
+            uiScopeOut[(size_t) w].store (buffer.getSample (0, n - sN + i), std::memory_order_relaxed);
+            w = (w + 1) & (kScope - 1);
+        }
+        uiScopePos.store (w, std::memory_order_release);
+    }
+
+private:
+    static constexpr int kSlice = 32;
+
+    void processSlice (juce::AudioBuffer<float>& buffer)
     {
         const int n = buffer.getNumSamples();
         const int nch = juce::jmin (2, buffer.getNumChannels());
@@ -312,21 +366,30 @@ public:
         if (ampChanged) { for (auto& c : ch) { c.stack.setParts (*M.stack); for (auto& s : c.shift) s = 0.0f; } lastAmp = p.amp; }
         // smoothing of knob positions per block (~30 ms)
         const float k = 1.0f - std::exp (-(float) n / (0.03f * (float) fs));
-        auto sm = [k] (float& c, float t) { c += (t - c) * k; };
+        // smooth towards the target and land on it exactly, so the coefficient work below can be skipped once a knob rests
+        auto sm = [k] (float& c, float t) { c += (t - c) * k; if (std::abs (t - c) <= 1.0e-5f * (1.0f + std::abs (t))) c = t; };
         sm (cur.inputDb, p.inputDb); sm (cur.pDrive, p.pDrive); sm (cur.pTone, p.pTone); sm (cur.pLevelDb, p.pLevelDb); sm (cur.pBias, p.pBias);
         sm (cur.gain, p.gain); sm (cur.bass, p.bass); sm (cur.mid, p.mid); sm (cur.treble, p.treble); sm (cur.presence, p.presence);
-        sm (cur.master, p.master); sm (cur.sag, p.sag); sm (cur.bright, p.bright); sm (cur.mix, p.mix); sm (cur.outDb, p.outDb);
+        sm (cur.master, p.master); sm (cur.sag, p.sag); sm (cur.bright, p.bright); sm (cur.mix, p.mix); sm (cur.outDb, p.outDb); sm (cur.depth, p.depth);
         if (ampChanged) { cur.gain = p.gain; cur.bass = p.bass; cur.mid = p.mid; cur.treble = p.treble; }
         const float fo = (float) fsO;
-        for (int c = 0; c < 2; ++c)
+        const std::array<float, 12> coefKey { cur.treble, cur.mid, cur.bass, cur.bright, cur.gain, cur.presence, cur.depth, cur.pDrive, cur.pTone,
+                                              (float) p.amp, p.tightHz, fo };
+        const bool coefsChanged = ampChanged || coefKey != lastCoefKey;
+        lastCoefKey = coefKey;
+        for (int c = 0; coefsChanged && c < 2; ++c)
         {
             auto& C = ch[c];
             C.stack.update (cur.treble / 10.0, cur.mid / 10.0, cur.bass / 10.0, fsO);
-            for (int s = 0; s < 4; ++s) { C.couple[s].set (M.couple[s], fo); C.miller[s].set (M.miller[s], fo); }
+            for (int s = 0; s < 5; ++s) { C.couple[s].set (juce::jmax (1.0f, M.couple[s]), fo); C.miller[s].set (M.miller[s] > 0.0f ? M.miller[s] : 20000.0f, fo); }
             // bright cap: strongest at low gain (it bypasses the volume pot)
             C.bright.set (SVF::HighShelf, M.brightHz, 0.6f, cur.bright * M.brightMaxDb * (1.0f - 0.8f * cur.gain / 10.0f), fo);
             C.presence.set (SVF::HighShelf, M.presenceHz, 0.7f, (cur.presence - 5.0f) * 1.6f, fo);
-            C.resonance.set (SVF::Bell, 95.0f, 1.2f, M.resonanceDb > -99.0f ? M.resonanceDb : (M.stages >= 3 ? 2.5f : 1.0f), fo);
+            {
+                // DEPTH: the speaker's impedance peak as seen by the power amp. 5 = the model's own amount, each step +-1 dB
+                const float baseRes = M.resonanceDb > -99.0f ? M.resonanceDb : (M.stages >= 3 ? 2.5f : 1.0f);
+                C.resonance.set (SVF::Bell, M.resonanceHz, 1.2f, juce::jmax (-4.0f, baseRes + (cur.depth - 5.0f) * 1.0f), fo);
+            }
             C.otHp.set (45.0f, fo); C.otLp.set (12500.0f, fo); C.dc.set (8.0f, fo);
             // pedals
             const float d = cur.pDrive;
@@ -343,7 +406,7 @@ public:
             C.ratFilt.set (32000.0f * std::pow (475.0f / 32000.0f, cur.pTone), fo);
             C.fzHp1.set (90.0f, fo); C.fzHp2.set (90.0f, fo); C.fzLp.set (420.0f, fo); C.fzHpT.set (1100.0f, fo);
         }
-        for (auto& t : tight) t.set (SVF::HP, juce::jmax (20.0f, p.tightHz), 0.7071f, 0.0f, (float) fs);
+        if (coefsChanged) for (auto& t : tight) t.set (SVF::HP, juce::jmax (20.0f, p.tightHz), 0.7071f, 0.0f, (float) fs);
 
         const float inGain = juce::Decibels::decibelsToGain (cur.inputDb) * 0.6f;   // 0 dBFS -> 0.6 "volts"
         const float preGain = std::pow (cur.gain / 10.0f, 2.2f) * M.gainRange + 0.02f;
@@ -447,12 +510,13 @@ public:
                     float y = v;
                     for (int s = 0; s < M.stages; ++s)
                     {
-                        float gs = s == 0 ? M.g1 : (s == 1 ? preGain : (s == 2 ? M.g3 : M.g4));
+                        float gs = s == 0 ? M.g1 : (s == 1 ? preGain : (s == 2 ? M.g3 : (s == 3 ? M.g4 : M.g5)));
                         float u = C.couple[s].hp (y) * gs;
                         if (s == 0) u = C.bright.process (u);
                         u -= C.shift[s];
                         float o;
                         if (s == 1 && M.coldBias != 0.0f) o = triode (u + M.coldBias) - triode (M.coldBias);
+                        else if (s == 3 && M.coldBias3 != 0.0f) o = triode (u + M.coldBias3) - triode (M.coldBias3);
                         else o = triode (u);
                         // grid conduction shifts the operating point (blocking distortion on hard hits)
                         const float ex = juce::jmax (0.0f, u - 0.6f) * 0.35f;
@@ -495,16 +559,10 @@ public:
             }
             if (c == nch - 1) dryPos = pos;
         }
-        uiInPeak.store (inPk); uiOutPeak.store (outPk);
-        // scope: last kScope samples of channel 0 (input / output)
-        const int sN = juce::jmin (n, kScope);
-        for (int i = 0; i < kScope; ++i)
-        {
-            if (i < kScope - sN) { uiScopeIn[(size_t) i].store (uiScopeIn[(size_t) (i + sN)].load()); uiScopeOut[(size_t) i].store (uiScopeOut[(size_t) (i + sN)].load()); }
-            else { const int j = n - kScope + i; uiScopeIn[(size_t) i].store (scratch.getSample (0, j)); uiScopeOut[(size_t) i].store (buffer.getSample (0, j)); }
-        }
+        peakIn = juce::jmax (peakIn, inPk); peakOut = juce::jmax (peakOut, outPk);
     }
 
+public:
     // tone-stack magnitude of the current settings (for tests)
     double stackMagnitude (double hz) const { return ch[0].stack.magnitudeAt (hz, fsO); }
 
@@ -528,7 +586,9 @@ private:
     std::vector<float> dry[2];
     int dryDelayLen = 1, dryPos = 0;
     juce::AudioBuffer<float> scratch;
-    std::vector<float> gateBuf;
+    std::vector<float> gateBuf, blockIn;
+    float peakIn = 0.0f, peakOut = 0.0f;
+    std::array<float, 12> lastCoefKey {};
     float gateEnv = 0.0f, gateGain = 1.0f;
     bool gateOpen = true, firstBlock = true;
     int holdCount = 0, lastAmp = -1;

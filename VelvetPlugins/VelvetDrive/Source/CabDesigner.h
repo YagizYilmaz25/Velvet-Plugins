@@ -27,16 +27,28 @@ struct CabSpec
 
 inline const CabSpec& cabSpec (int i)
 {
-    static const CabSpec c[4] = {
+    static const CabSpec c[9] = {
         { "1x12 Open",   108, 4.5f, 1.4f, 2, 5600, 4, { { 750, 1.0f, 0.8f }, { 1500, 1.5f, 1.0f }, { 2600, 2.5f, 1.6f }, { 4300, -7.0f, 3.0f }, { 350, -1.5f, 1.0f }, { 6800, -4.0f, 2.0f } }, 1.6f, 11 },
         { "2x12 Blue",    95, 5.0f, 1.6f, 3, 6400, 4, { { 900, 1.0f, 0.9f }, { 1800, 2.0f, 1.2f }, { 3200, 4.0f, 1.8f }, { 5300, -6.0f, 3.0f }, { 400, -0.5f, 1.0f }, { 2300, -1.5f, 3.0f } }, 1.8f, 23 },
         { "4x12 Green",   82, 6.0f, 1.8f, 4, 4800, 6, { { 1600, 2.5f, 0.8f }, { 3000, 1.5f, 1.8f }, { 4200, -8.0f, 3.0f }, { 600, 0.0f, 1.0f }, { 220, 2.0f, 1.2f }, { 2200, -1.0f, 4.0f } }, 1.5f, 37 },
         { "4x12 V-Type",  86, 6.5f, 2.0f, 4, 5600, 6, { { 2400, 4.0f, 1.6f }, { 4000, 2.5f, 2.2f }, { 5400, -7.0f, 3.0f }, { 520, -1.0f, 1.0f }, { 1300, 1.5f, 1.4f }, { 3200, -2.0f, 4.0f } }, 2.0f, 41 },
+        // bass cabinets: lower resonance, sealed box, no tweeter (tops roll off early)
+        { "8x10 Bass",    52, 4.0f, 1.3f, 4, 4200, 5, { { 110, 2.0f, 1.0f }, { 750, 1.5f, 0.9f }, { 1900, 3.0f, 1.4f }, { 3100, -6.0f, 2.5f }, { 380, -1.5f, 1.2f }, { 2500, 1.0f, 3.0f } }, 1.2f, 53 },
+        { "1x15 Bass",    44, 5.0f, 1.5f, 4, 2900, 5, { { 85, 2.5f, 1.0f }, { 600, -1.5f, 0.9f }, { 1300, 2.0f, 1.3f }, { 2200, -6.0f, 2.5f }, { 260, 1.0f, 1.0f }, { 1700, 1.0f, 3.0f } }, 1.0f, 61 },
+        // four 10-inch speakers in a tweed-covered box: quick, bright and springy, less low thump than a 4x12
+        { "4x10 Tweed",  100, 4.0f, 1.4f, 3, 6300, 4, { { 1200, 2.0f, 1.0f }, { 2600, 3.0f, 1.4f }, { 4400, 2.0f, 2.0f }, { 5900, -6.5f, 3.0f }, { 380, -1.0f, 1.0f }, { 7600, -3.0f, 2.0f } }, 1.7f, 71 },
+        // big 70s British 4x12 with high-power 12-inch speakers: deep and firm, very flat mids, smooth wide top
+        // without the 2-3 kHz bite of the 4x12 V-Type, so a fuzz in front stays round
+        { "4x12 Hi-Power", 78, 5.5f, 1.6f, 4, 5800, 5, { { 1100, 1.0f, 0.8f }, { 2500, 1.5f, 1.2f }, { 4600, -4.5f, 2.5f }, { 650, -0.5f, 1.0f }, { 160, 1.5f, 1.0f }, { 3400, 1.0f, 2.0f } }, 1.2f, 83 },
+        // oversized closed-back 4x12 with V-type speakers (the classic modern-metal cab): 75-80 Hz cone resonance
+        // in a big box, the speakers' 2-3 kHz presence peak, a slight dip around 1.3 kHz, steep fall above ~5.5 kHz,
+        // a 5-6 kHz breakup notch. Tight, deep low end without boom, clear chug.
+        { "4x12 Oversize V", 80, 6.0f, 1.9f, 4, 5500, 6, { { 2600, 4.5f, 1.4f }, { 1300, -2.0f, 1.6f }, { 5600, -7.5f, 3.2f }, { 420, -1.5f, 1.1f }, { 3800, 2.0f, 2.4f }, { 180, 1.0f, 1.2f } }, 1.6f, 97 },
     };
-    return c[juce::jlimit (0, 3, i)];
+    return c[juce::jlimit (0, 8, i)];
 }
 
-inline juce::StringArray cabNames() { return { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type" }; }
+inline juce::StringArray cabNames() { return { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass" }; }
 inline juce::StringArray micNames() { return { "Dynamic", "Ribbon", "Condenser" }; }
 
 // magnitude in dB of a 2nd-order peaking feature at frequency f
@@ -129,6 +141,24 @@ inline juce::AudioBuffer<float> designCab (int cab, int mic, float position, flo
     }
     ir.applyGain ((float) (1.0 / std::sqrt (e / juce::jmax (1, cnt))));
     return ir;
+}
+
+// Two microphones on the same speaker (e.g. a dynamic on the cap edge and a ribbon further off-centre), mixed like
+// in a studio: the second mic sits a little further out on the cone. Both IRs are minimum phase, so they sum
+// without comb filtering; the blend is level-matched (equal energy) so turning it doesn't change the volume.
+inline juce::AudioBuffer<float> designCabBlend (int cab, int mic, float position, float distance, int mic2, float blend, double sampleRate)
+{
+    auto a = designCab (cab, mic, position, distance, sampleRate);
+    blend = juce::jlimit (0.0f, 1.0f, blend);
+    if (blend <= 0.001f) return a;
+    auto b = designCab (cab, mic2, juce::jlimit (0.0f, 1.0f, position + 0.25f), distance, sampleRate);
+    const int n = juce::jmin (a.getNumSamples(), b.getNumSamples());
+    double ea = 0.0, eb = 0.0, em = 0.0;
+    for (int i = 0; i < n; ++i) { ea += (double) a.getSample (0, i) * a.getSample (0, i); eb += (double) b.getSample (0, i) * b.getSample (0, i); }
+    for (int i = 0; i < n; ++i) { const float v = (1.0f - blend) * a.getSample (0, i) + blend * b.getSample (0, i); a.setSample (0, i, v); em += (double) v * v; }
+    const double want = (1.0 - blend) * ea + blend * eb;
+    if (em > 1e-12) a.applyGain ((float) std::sqrt (want / em));
+    return a;
 }
 
 } // namespace dv

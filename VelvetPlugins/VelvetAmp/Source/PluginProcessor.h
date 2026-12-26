@@ -1,5 +1,9 @@
 #pragma once
 
+#include <string>
+#include <string_view>
+#include <unordered_map>
+
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
 #include "DriveEngine.h"
@@ -57,6 +61,7 @@ public:
     // added later, so they sit after the older choices (saved setups keep their indices)
     static constexpr int kTweed = 6, kTweedCab = 7;
     static constexpr int kCustom100 = 7, kBlueLead = 8, kGermanLead = 9, kHiPowerCab = 8;   // added in 1.5.0
+    static constexpr int kIronDual = 10, kRedThrash = 11, kSteelModern = 12, kOversizeCab = 9; // added in 2.0.0
     static bool isBassCab (int cab) { return cab == 4 || cab == 5; }
 
     juce::AudioProcessorValueTreeState apvts;
@@ -77,11 +82,15 @@ public:
     va::Tuner tuner;
     std::array<std::atomic<float>, dv::kScope> uiScopeIn {}, uiScopeOut {};
     std::atomic<float> uiInPeak { 0 }, uiOutPeak { 0 }, uiGate { 1 }, uiHeat { 0 }, uiCpu { 0 };
+    std::atomic<int> uiScopePos { 0 };   // oldest sample of the scope ring
 
 private:
     void timerCallback() override;    // cab IR rebuilds + latency updates (message thread)
     void updateCab (bool force);
     void updateLatency();
+    void applySwitch();
+    int appliedAmp = -1, appliedPedal = -1;
+    float switchGain = 1.0f; bool switching = false;
     int lastAmpSeen = -1;
 
     va::CaptureLibrary lib;
@@ -100,7 +109,7 @@ private:
     xp::Rotary rotary;
     std::array<dv::SVF, 7> geq;
     vrev::ReverbEngine reverb;
-    dv::SVF eqBass, eqMid, eqTreble, eqPresence, tightHp;
+    dv::SVF eqBass, eqMid, eqTreble, eqPresence, tightHp, lowCut1, lowCut2, highCut;
     juce::AudioBuffer<float> mono, stereo, wet;
     std::vector<float> gateGains, cleanCopy;
     float gateEnv = 0.0f, gateGain = 0.0f; bool gateOpen = false; int gateHold = 0;
@@ -113,6 +122,9 @@ private:
     juce::String userSetupName;   // name of the loaded user setup (empty: a factory preset)
     int currentPreset = 0, lastLatency = -1;
     float smoothedOut = 1.0f, smoothedIn = 1.0f, chorusFade = 0.0f;
+
+    std::vector<std::string> paramIds;                                     // owns the strings the cache keys point to
+    std::unordered_map<std::string_view, std::atomic<float>*> paramCache;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetAmpAudioProcessor)
 };

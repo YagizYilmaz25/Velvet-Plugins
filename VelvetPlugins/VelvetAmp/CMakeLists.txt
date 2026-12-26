@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetAmp VERSION 1.6.0)
+project(VelvetAmp VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -41,6 +41,7 @@ juce_add_plugin(VelvetAmp
     PLUGIN_CODE               Vam1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Amp"
+    PLUGIN_NAME               "Velvet Citadel"
     BUNDLE_ID                 com.velvetaudio.velvetamp
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

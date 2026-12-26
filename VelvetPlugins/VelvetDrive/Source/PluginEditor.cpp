@@ -8,11 +8,12 @@ VelvetDriveAudioProcessorEditor::VelvetDriveAudioProcessorEditor (P& p)
       pedalControl (*p.apvts.getParameter ("pedal"), P::pedalNames),
       ampControl (*p.apvts.getParameter ("amp"), P::ampNames),
       cabControl (*p.apvts.getParameter ("cab"), P::cabChoiceNames),
-      micControl (*p.apvts.getParameter ("mic"), P::micChoiceNames)
+      micControl (*p.apvts.getParameter ("mic"), P::micChoiceNames),
+      mic2Control (*p.apvts.getParameter ("mic2"), P::micChoiceNames)
 {
     setLookAndFeel (&lnf);
     for (auto* c : { (juce::Component*) &presetBar, (juce::Component*) &display, (juce::Component*) &qualityControl, (juce::Component*) &pedalControl,
-                     (juce::Component*) &ampControl, (juce::Component*) &cabControl, (juce::Component*) &micControl,
+                     (juce::Component*) &ampControl, (juce::Component*) &cabControl, (juce::Component*) &micControl, (juce::Component*) &mic2Control,
                      (juce::Component*) &ampPower, (juce::Component*) &gatePower, (juce::Component*) &cabPower,
                      (juce::Component*) &brightButton, (juce::Component*) &loadIrButton })
         addAndMakeVisible (c);
@@ -20,8 +21,11 @@ VelvetDriveAudioProcessorEditor::VelvetDriveAudioProcessorEditor (P& p)
     pDrive.init (*this, s, "pdrive", "DRIVE");   pTone.init (*this, s, "ptone", "TONE");     pLevel.init (*this, s, "plevel", "LEVEL");  pBias.init (*this, s, "pbias", "BIAS");
     gain.init (*this, s, "gain", "GAIN");        bass.init (*this, s, "bass", "BASS");       mid.init (*this, s, "mid", "MIDDLE");      treble.init (*this, s, "treble", "TREBLE");
     presence.init (*this, s, "presence", "PRESENCE"); master.init (*this, s, "master", "MASTER"); sag.init (*this, s, "sag", "SAG");
+    depth.init (*this, s, "depth", "DEPTH");
     input.init (*this, s, "input", "INPUT");     tight.init (*this, s, "tight", "TIGHT");    gate.init (*this, s, "gate", "GATE");      gateRel.init (*this, s, "gaterel", "RELEASE");
     micPos.init (*this, s, "micpos", "MIC POSITION"); micDist.init (*this, s, "micdist", "DISTANCE");
+    mic2Blend.init (*this, s, "mic2blend", "MIC 2"); lowCut.init (*this, s, "lowcut", "LOW CUT"); highCut.init (*this, s, "highcut", "HIGH CUT");
+    ampControl.setFontSize (10.0f); cabControl.setFontSize (10.0f);
     mix.init (*this, s, "mix", "MIX");           out.init (*this, s, "out", "OUTPUT");
     for (auto* k : { &pLevel, &input, &out }) k->slider.getProperties().set ("bipolar", true);
     ampAtt = std::make_unique<APVTS::ButtonAttachment> (s, "ampon", ampPower);
@@ -52,21 +56,22 @@ void VelvetDriveAudioProcessorEditor::timerCallback()
     const int pedal = (int) proc.getParam ("pedal");
     for (auto* k : { &pDrive, &pTone, &pLevel }) k->dim (pedal != 0);
     pBias.dim (pedal == 3);
-    for (auto* k : { &gain, &bass, &mid, &treble, &presence, &master, &sag }) k->dim (on ("ampon"));
+    for (auto* k : { &gain, &bass, &mid, &treble, &presence, &master, &sag, &depth }) k->dim (on ("ampon"));
     ampControl.setAlpha (on ("ampon") ? 1.0f : 0.35f);
     brightButton.setAlpha (on ("ampon") ? 1.0f : 0.35f);
     for (auto* k : { &gate, &gateRel }) k->dim (on ("gateon"));
     for (auto* k : { &input, &tight, &mix, &out }) k->dim (true);
     const bool cabOn = on ("cabon"), user = (int) proc.getParam ("cab") == 4;
-    for (auto* k : { &micPos, &micDist }) k->dim (cabOn && ! user);
+    for (auto* k : { &micPos, &micDist, &mic2Blend }) k->dim (cabOn && ! user);
     micControl.setAlpha (cabOn && ! user ? 1.0f : 0.35f);
+    mic2Control.setAlpha (cabOn && ! user && proc.getParam ("mic2blend") > 0.5f ? 1.0f : 0.35f);
     cabControl.setAlpha (cabOn ? 1.0f : 0.35f);
     loadIrButton.setButtonText (user && proc.getUserIRName().isNotEmpty() ? proc.getUserIRName() : juce::String ("LOAD IR"));
 }
 
 void VelvetDriveAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    velvet::paintBackground (g, getLocalBounds().toFloat(), "DRIVE");
+    velvet::paintBackground (g, getLocalBounds().toFloat(), "KILN");
     velvet::paintGroup (g, gPedal, "PEDAL");
     velvet::paintGroup (g, gAmp, "AMP");
     velvet::paintGroup (g, gInput, "INPUT & GATE");
@@ -96,7 +101,7 @@ void VelvetDriveAudioProcessorEditor::resized()
 
     auto a = velvet::splitGroups (rowA, { 4, 7 });
     gPedal = a[0]; gAmp = a[1];
-    auto b = velvet::splitGroups (rowB, { 4, 4, 2 });
+    auto b = velvet::splitGroups (rowB, { 4, 6, 2 });
     gInput = b[0]; gCab = b[1]; gOut = b[2];
 
     auto header26 = [] (juce::Rectangle<int> g) { return g.withHeight (26).reduced (8, 3); };
@@ -109,7 +114,7 @@ void VelvetDriveAudioProcessorEditor::resized()
         ampPower.setBounds (h.removeFromRight (22));
         h.removeFromRight (8);
         brightButton.setBounds (h.removeFromRight (74).reduced (0, 1));
-        velvet::placeRow (withSeg (body (gAmp), ampControl), { &gain, &bass, &mid, &treble, &presence, &master, &sag });
+        velvet::placeRow (withSeg (body (gAmp), ampControl), { &gain, &bass, &mid, &treble, &presence, &master, &sag, &depth });
     }
     {
         auto h = header26 (gInput);
@@ -124,10 +129,11 @@ void VelvetDriveAudioProcessorEditor::resized()
         cabControl.setBounds (r.removeFromTop (26).reduced (2, 0));
         r.removeFromTop (6);
         auto row = r.removeFromTop (26);
-        loadIrButton.setBounds (row.removeFromRight (row.getWidth() / 3).reduced (2, 0));
-        micControl.setBounds (row.reduced (2, 0));
+        loadIrButton.setBounds (row.removeFromRight (row.getWidth() / 4).reduced (2, 0));
+        micControl.setBounds (row.removeFromLeft (row.getWidth() / 2).reduced (2, 0));
+        mic2Control.setBounds (row.reduced (2, 0));
         r.removeFromTop (4);
-        velvet::placeRow (r, { &micPos, &micDist });
+        velvet::placeRow (r, { &micPos, &micDist, &mic2Blend, &lowCut, &highCut });
     }
     {
         auto r = body (gOut); r.removeFromTop (32);

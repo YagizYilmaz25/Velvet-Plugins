@@ -76,8 +76,8 @@ public:
     void mouseDown (const juce::MouseEvent& e) override
     {
         const int n = proc.getNumPrograms(), cur = proc.getCurrentProgram();
-        if (arrowArea (true).contains (e.position))       proc.setCurrentProgram ((cur - 1 + n) % n);
-        else if (arrowArea (false).contains (e.position)) proc.setCurrentProgram ((cur + 1) % n);
+        if (arrowArea (true).contains (e.position))       proc.selectFactoryPreset ((cur - 1 + n) % n);
+        else if (arrowArea (false).contains (e.position)) proc.selectFactoryPreset ((cur + 1) % n);
         else
         {
             juce::PopupMenu menu;
@@ -86,7 +86,7 @@ public:
             juce::Component::SafePointer<PresetBar> safe (this);
             menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int res)
             {
-                if (safe != nullptr && res > 0) safe->proc.setCurrentProgram (res - 1);
+                if (safe != nullptr && res > 0) safe->proc.selectFactoryPreset (res - 1);
             });
         }
         repaint();
