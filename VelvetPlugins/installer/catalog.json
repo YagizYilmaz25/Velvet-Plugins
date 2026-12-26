@@ -1,0 +1,26 @@
+{
+ "_doc": "Velvet Hub katalogu: Hub'da görünen ad, kategori, açıklama. Her grup YALNIZ kendi id'sinin satırını değiştirir. id ve vst3 DEĞİŞMEZ. formerName: yeniden adlandırılan ürünün eski adı (bir sürüm boyunca gösterilir). category: Efekt, Enstrüman, Gitar, Araç.",
+ "products": [
+  {"id": "amp", "name": "Velvet Amp", "category": "Gitar", "tagline": "Amfi programı: 231 gerçek amfi ve pedal kaydı (NAM), BassPick bas amfisi, pedalbord, kabin, ASIO ile canlı çalma.", "vst3": "Velvet Amp.vst3", "colour": "#f2b544", "approxMB": 110},
+  {"id": "mixdoc", "name": "Velvet Lens", "category": "Araç", "tagline": "Şarkını dinler, mix ve master eksiklerini bulur, nasıl düzelteceğini anlatır: LUFS, frekans, stereo, referans.", "vst3": "", "colour": "#6fd0ff", "approxMB": 8},
+  {"id": "drummer", "name": "Velvet Drummer", "category": "Araç", "tagline": "Şarkını dinler, seçtiğin türde bateri yazar (MIDI): jazz, pop, rock, trap, funk, roman...", "vst3": "", "colour": "#ff7a8a", "approxMB": 8},
+  {"id": "drive", "name": "Velvet Drive", "category": "Gitar", "tagline": "Overdrive / distortion / fuzz pedalı, tüplü amfi ve kabin. Tek eklentide gitar sesi.", "vst3": "Velvet Drive.vst3", "colour": "#d9822b", "approxMB": 6},
+  {"id": "piano", "name": "Velvet Piano", "category": "Enstrüman", "tagline": "Grand, duvar piyanosu, soft ve lo-fi piyano. Gerçek piyano örnekleri.", "vst3": "Velvet Piano.vst3", "colour": "#e8e1d0", "approxMB": 70},
+  {"id": "synth", "name": "Velvet Synth", "category": "Enstrüman", "tagline": "4 osilatörlü analog synth: 24 dB ladder filtre, poly / mono / unison / parafonik, drive, chorus, arpej.", "vst3": "Velvet Synth.vst3", "colour": "#c8ff4d", "approxMB": 6},
+  {"id": "bass808", "name": "Velvet 808", "category": "Enstrüman", "tagline": "Rap ve trap için 808 bas: glide (slide), punch, click, 5 tip distortion, sub koruma. 14 hazır ses.", "vst3": "Velvet 808.vst3", "colour": "#ff8a3d", "approxMB": 6},
+  {"id": "sampler", "name": "Velvet Sampler", "category": "Enstrüman", "tagline": "Sesi sürükle bırak, dilimle, klavyeyle çal. Klasik ve dilim modları.", "vst3": "Velvet Sampler.vst3", "colour": "#6fd0ff", "approxMB": 6},
+  {"id": "vox", "name": "Velvet Vox", "category": "Efekt", "tagline": "Otomatik vokal zinciri: vokalini dinler; autotune, gate, EQ, de-esser, kompresör, saturasyon, reverb ve delay'i sesine göre kurar. 50 sanatçı tonu.", "vst3": "Velvet Vox.vst3", "colour": "#ff6f9c", "approxMB": 6},
+  {"id": "tune", "name": "Velvet Tune", "category": "Efekt", "tagline": "Autotune: doğal düzeltmeden sert robot sesine. Tonu kendisi bulur, formantı korur, MIDI ile nota seçilir, canlı mod.", "vst3": "Velvet Tune.vst3", "colour": "#4ff0c8", "approxMB": 5},
+  {"id": "rewind", "name": "Velvet Rewind", "category": "Efekt", "tagline": "Ters reverb: yankı notanın önünde yükselip notaya bağlanır (pre-verb) ya da notadan sonra ters kuyruk olarak gelir. Tempoya kilitli.", "vst3": "Velvet Rewind.vst3", "colour": "#c59bff", "approxMB": 5},
+  {"id": "comp", "name": "Velvet Comp", "category": "Efekt", "tagline": "Kompresör: davul ve mix bus'ı toparlar. Bus (VCA), FET (All Buttons dahil), Opto ve Clean karakterleri, paralel mix, 20 hazır ayar.", "vst3": "Velvet Comp.vst3", "colour": "#ffb347", "approxMB": 5},
+  {"id": "limit", "name": "Velvet Limit", "category": "Efekt", "tagline": "Master limiter ve LUFS ölçer: şarkını Spotify, Apple Music, YouTube seviyesine getirir. True peak tavan, AUTO kazanç, clipper, 12 hazır ayar.", "vst3": "Velvet Limit.vst3", "colour": "#ff5a4e", "approxMB": 5},
+  {"id": "lofi", "name": "Velvet Lofi", "category": "Efekt", "tagline": "Lofi ve eski kayıt tınısı: kaset wow / flutter ve saturasyonu, plak cızırtısı, bit crusher, sample rate düşürme. 15 hazır ayar.", "vst3": "Velvet Lofi.vst3", "colour": "#ffb27a", "approxMB": 5},
+  {"id": "reverb", "name": "Velvet Reverb", "category": "Efekt", "tagline": "16 hatlı FDN ve plate reverb: oda, salon, plate, ducking.", "vst3": "Velvet Reverb.vst3", "colour": "#8f7cff", "approxMB": 5},
+  {"id": "eq", "name": "Velvet EQ", "category": "Efekt", "tagline": "8 bantlı profesyonel EQ, canlı analizör ve M/S.", "vst3": "Velvet EQ.vst3", "colour": "#4fd1a5", "approxMB": 5},
+  {"id": "delay", "name": "Velvet Delay", "category": "Efekt", "tagline": "Tape, BBD, dijital ve diffuse delay. Ping-pong, ducking, freeze.", "vst3": "Velvet Delay.vst3", "colour": "#2fb3b8", "approxMB": 5},
+  {"id": "chorus", "name": "Velvet Chorus", "category": "Efekt", "tagline": "Juno I / II, Dimension, Ensemble ve Wide chorus.", "vst3": "Velvet Chorus.vst3", "colour": "#4f9fd0", "approxMB": 5},
+  {"id": "sidechain", "name": "Velvet Sidechain", "category": "Efekt", "tagline": "Eğri çizerek sidechain pompası; tetikleyiciler ve çok bantlı mod.", "vst3": "Velvet Sidechain.vst3", "colour": "#ff6b8a", "approxMB": 5},
+  {"id": "halftime", "name": "Velvet HalfTime", "category": "Efekt", "tagline": "Tempoya kilitli yarı hız: tape ya da perdeyi koruyan mod.", "vst3": "Velvet HalfTime.vst3", "colour": "#ffa35c", "approxMB": 5},
+  {"id": "layer", "name": "Velvet Layer", "category": "Efekt", "tagline": "Sese uyumlu armonik katmanlar ekler: genişlik, doku, hareket.", "vst3": "Velvet Layer.vst3", "colour": "#b48cff", "approxMB": 5}
+ ]
+}

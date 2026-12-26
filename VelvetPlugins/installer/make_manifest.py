@@ -19,6 +19,11 @@ tag = sys.argv[1]
 dist = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), "..", "dist")
 here = os.path.dirname(os.path.abspath(__file__))
 versions = json.load(open(os.path.join(here, "versions.json"), encoding="utf-8"))
+# display data (name, category, description...) so Velvet Hub 1.5+ shows renames and new products
+# without a Hub update; notes = "what's new" per product
+catalog = {c["id"]: c for c in json.load(open(os.path.join(here, "catalog.json"), encoding="utf-8"))["products"]}
+notes = json.load(open(os.path.join(here, "changelog.json"), encoding="utf-8")).get("notes", {})
+META_KEYS = ("name", "category", "tagline", "vst3", "colour", "approxMB", "formerName")
 base = f"https://github.com/{REPO}/releases/download/{tag}/"
 
 
@@ -47,6 +52,11 @@ for pid in sorted(DIRS):
         continue                       # e.g. Velvet Ud has no Windows single-product installer yet
     size, sha = info(exe)
     entry = {"id": pid, "version": versions[pid], "url": base + d + "-Setup.exe", "size": size, "sha256": sha}
+    for k in META_KEYS:
+        if k in catalog.get(pid, {}):
+            entry[k] = catalog[pid][k]
+    if notes.get(pid):
+        entry["notes"] = notes[pid]
     pkg = os.path.join(dist, d + "-mac.pkg")
     if os.path.exists(pkg):
         msize, msha = info(pkg)
@@ -56,12 +66,29 @@ for pid in sorted(DIRS):
     products.append(entry)
 
 hub = {"version": versions["hub"], "url": base + "Velvet-Hub-Setup.exe"}
-if os.path.exists(os.path.join(dist, "Velvet-Hub-mac.pkg")):
+hub_exe = os.path.join(dist, "Velvet-Hub-Setup.exe")
+if os.path.exists(hub_exe):
+    hub["size"], hub["sha256"] = info(hub_exe)
+hub_pkg = os.path.join(dist, "Velvet-Hub-mac.pkg")
+if os.path.exists(hub_pkg):
     hub["macUrl"] = base + "Velvet-Hub-mac.pkg"
+    hub["macSize"], hub["macSha256"] = info(hub_pkg)
 elif prev_hub_mac:
     hub["macUrl"] = prev_hub_mac
+    prev_hub = previous.get("hub", {})
+    if prev_hub.get("macSha256"):
+        hub["macSize"], hub["macSha256"] = prev_hub.get("macSize"), prev_hub["macSha256"]
+if notes.get("hub"):
+    hub["notes"] = notes["hub"]
 
 manifest = {"release": tag, "hub": hub, "products": products}
+# the user guide (page + PDF); guide.json is written by the guide task, missing = no guide yet
+guide_file = os.path.join(here, "guide.json")
+if os.path.exists(guide_file):
+    manifest["guide"] = json.load(open(guide_file, encoding="utf-8"))
+missing_ver = [pid for pid in DIRS if pid not in versions]
+if missing_ver:
+    sys.exit("versions.json has no entry for: " + ", ".join(missing_ver))
 with open(os.path.join(dist, "manifest.json"), "w", encoding="utf-8") as f:
     json.dump(manifest, f, indent=2, ensure_ascii=False)
 print(json.dumps(manifest, indent=2, ensure_ascii=False))

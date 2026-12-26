@@ -28,6 +28,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check product lists agree (versions, catalog, installers, manifest, Hub)
+        run: python installer/check_consistency.py
+
       - name: Configure
         run: cmake -B build
 

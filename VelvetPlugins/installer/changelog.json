@@ -1,0 +1,6 @@
+{
+ "_doc": "Yenilikler: her ürün için güncel sürümün kısa notu (Türkçe, 1-3 cümle). Her grup YALNIZ kendi id satırını yazar. Velvet Hub kartın menüsünde gösterir.",
+ "notes": {
+  "hub": "Velvet Hub 1.5.0: indirmeler kopunca kaldığı yerden devam eder, DAW açıksa uyarır, ürün arama, yenilikler ve kullanım kılavuzu."
+ }
+}
