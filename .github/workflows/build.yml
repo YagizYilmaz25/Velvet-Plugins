@@ -142,10 +142,21 @@ jobs:
           $fail = @()
           Get-ChildItem vst3 -Recurse -Directory -Filter *.vst3 | ForEach-Object {
             Write-Host "=== $($_.Name)"
-            & pv\pluginval.exe --strictness-level 5 --validate-in-process --skip-gui-tests --timeout-ms 300000 --output-dir logs --validate "$($_.FullName)"
-            if ($LASTEXITCODE -ne 0) { $fail += $_.Name }
+            # pluginval.exe is a GUI-subsystem program: wait for it explicitly and read its exit code
+            $p = Start-Process -FilePath pv\pluginval.exe -Wait -PassThru -NoNewWindow -ArgumentList @(
+                   "--strictness-level", "5", "--validate-in-process", "--skip-gui-tests", "--timeout-ms", "300000",
+                   "--output-dir", "logs", "--validate", "`"$($_.FullName)`"")
+            if ($p.ExitCode -ne 0) { $fail += $_.Name; Write-Host "  -> FAILED (exit $($p.ExitCode))" } else { Write-Host "  -> passed" }
           }
-          if ($fail.Count -gt 0) { Write-Host "pluginval FAILED: $($fail -join ', ')"; exit 1 }
+          if ($fail.Count -gt 0) {
+            Write-Host "pluginval FAILED: $($fail -join ', ')"
+            # show why, right in the log (artifact downloads are not always possible)
+            Get-ChildItem logs -File | ForEach-Object {
+              $hits = Select-String -Path $_.FullName -Pattern "!!!|FAILED|Error|failed" | Select-Object -First 12
+              if ($hits) { Write-Host "--- $($_.Name)"; $hits | ForEach-Object { Write-Host "   $($_.Line)" } }
+            }
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
