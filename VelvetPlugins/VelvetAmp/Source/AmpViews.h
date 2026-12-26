@@ -163,11 +163,13 @@ private:
         auto match = [&] (const juce::String& s) { return q.isEmpty() || s.containsIgnoreCase (q); };
         if (cat == "Velvet" || q.isNotEmpty())
         {
-            const char* amps[9] = { "Velvet Clean", "Velvet Crunch", "Velvet Lead", "Velvet Modern", "Velvet Tweed 50", "Velvet Custom 100", "Velvet Blue Lead", "Velvet German Lead", "Velvet BassPick" };
-            const int ampIdx[9] = { 0, 1, 2, 3, VelvetAmpAudioProcessor::kTweed, VelvetAmpAudioProcessor::kCustom100, VelvetAmpAudioProcessor::kBlueLead, VelvetAmpAudioProcessor::kGermanLead, VelvetAmpAudioProcessor::kBassPick };
+            const char* amps[12] = { "Velvet Clean", "Velvet Crunch", "Velvet Lead", "Velvet Modern", "Velvet Tweed 50", "Velvet Custom 100", "Velvet Blue Lead", "Velvet German Lead",
+                                     "Velvet Iron Dual", "Velvet Red Thrash", "Velvet Steel Modern", "Velvet BassPick" };
+            const int ampIdx[12] = { 0, 1, 2, 3, VelvetAmpAudioProcessor::kTweed, VelvetAmpAudioProcessor::kCustom100, VelvetAmpAudioProcessor::kBlueLead, VelvetAmpAudioProcessor::kGermanLead,
+                                     VelvetAmpAudioProcessor::kIronDual, VelvetAmpAudioProcessor::kRedThrash, VelvetAmpAudioProcessor::kSteelModern, VelvetAmpAudioProcessor::kBassPick };
             const char* peds[3] = { "Velvet Overdrive", "Velvet Distortion", "Velvet Fuzz" };
             const char* stomps[6] = { "Velvet Comp", "Velvet Germanium OD", "Velvet Vibe", "Velvet Tremolo", "Velvet Wah", "Velvet Rotary" };
-            for (int i = 0; i < 9; ++i) if (match (amps[i])) shown.push_back ({ 0, ampIdx[i], {}, amps[i], "Velvet", ampIdx[i] == VelvetAmpAudioProcessor::kBassPick ? "Bass amp" : "Amp", false });
+            for (int i = 0; i < 12; ++i) if (match (amps[i])) shown.push_back ({ 0, ampIdx[i], {}, amps[i], "Velvet", ampIdx[i] == VelvetAmpAudioProcessor::kBassPick ? "Bass amp" : "Amp", false });
             for (int i = 0; i < 3; ++i) if (match (peds[i])) shown.push_back ({ 1, i, {}, peds[i], "Velvet", "Pedal", false });
             for (int i = 0; i < 6; ++i) if (match (stomps[i])) shown.push_back ({ 3, i, {}, stomps[i], "Velvet", "Pedal", false });
         }
