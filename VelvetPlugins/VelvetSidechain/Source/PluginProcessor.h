@@ -35,9 +35,11 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray modeNames, triggerNames, rateNames, sourceNames, bandNames;
+    static const juce::StringArray modeNames, triggerNames, rateNames, sourceNames, bandNames, noteNames;
 
+    juce::UndoManager undo;
     juce::AudioProcessorValueTreeState apvts;
+    std::atomic<float> editorScale { 0.0f };
     sc::Engine& getEngine() { return engine; }
     float getParam (const char* id) const;
 
@@ -55,7 +57,7 @@ private:
 
     sc::Engine engine;
     double currentSampleRate = 44100.0;
-    std::atomic<int> reportedMode { 0 };
+    std::atomic<int> reportedMode { 0 }, reportedTrigger { 1 };
     int currentPreset = 0;
 
     std::vector<sc::CurvePoint> curvePoints;
@@ -65,6 +67,7 @@ private:
     std::array<float, sc::kTableSize> sharedTable {};
     int engineCurveVersion = -1;
     std::vector<int> noteOns;
+    std::vector<float> noteVel;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VelvetSidechainAudioProcessor)
 };

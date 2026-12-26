@@ -3,7 +3,9 @@
 
 const juce::StringArray VelvetSidechainAudioProcessor::modeNames    { "Shape", "Spectral" };
 const juce::StringArray VelvetSidechainAudioProcessor::triggerNames { "Sync", "MIDI", "Audio" };
-const juce::StringArray VelvetSidechainAudioProcessor::rateNames    { "1 Bar", "1/2", "1/4", "1/8", "1/16", "1/4T", "1/8T", "1/4.", "1/8." };
+const juce::StringArray VelvetSidechainAudioProcessor::rateNames    { "1 Bar", "1/2", "1/4", "1/8", "1/16", "1/4T", "1/8T", "1/4.", "1/8.",
+                                                                       "2 Bars", "4 Bars", "1/32", "1/16T", "1/16." };
+const juce::StringArray VelvetSidechainAudioProcessor::noteNames    { "All Notes", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 const juce::StringArray VelvetSidechainAudioProcessor::sourceNames  { "Sidechain", "Input" };
 const juce::StringArray VelvetSidechainAudioProcessor::bandNames    { "Full", "3-Band" };
 
@@ -77,6 +79,25 @@ namespace
             { "House - Mix Bus Pump",         13, { { "mode", 0 }, { "trigger", 0 }, { "rate", 2 }, { "depth", 35 }, { "smooth", 1.5f } }, "House" },
             { "House - Kick In (Audio)",      13, { { "mode", 0 }, { "trigger", 2 }, { "source", 0 }, { "rate", 2 }, { "depth", 90 },
                                                     { "thresh", -24 }, { "hold", 120 }, { "sclow", 20 }, { "schigh", 300 } }, "House" },
+
+            // ---- 2.0 ----
+            { "Lo-fi Swing Duck",             2, { { "mode", 0 }, { "trigger", 0 }, { "rate", 3 }, { "depth", 55 }, { "smooth", 2.0f },
+                                                   { "swing", 58 } }, "Groove" },
+            { "Afro House Swing Pump",       13, { { "mode", 0 }, { "trigger", 0 }, { "rate", 3 }, { "depth", 70 }, { "smooth", 1.5f },
+                                                   { "swing", 40 }, { "bands", 1 }, { "lowx", 200 }, { "lowdepth", 100 }, { "middepth", 55 }, { "highdepth", 15 } }, "Groove" },
+            { "Drum & Bass Roll 1/8",        12, { { "mode", 0 }, { "trigger", 0 }, { "rate", 3 }, { "depth", 90 }, { "smooth", 1.0f },
+                                                   { "bands", 1 }, { "lowx", 150 }, { "lowdepth", 100 }, { "middepth", 40 }, { "highdepth", 0 } }, "Groove" },
+            { "Techno Rumble Duck (Kick In)", 12, { { "mode", 0 }, { "trigger", 2 }, { "source", 0 }, { "rate", 2 }, { "depth", 100 },
+                                                    { "attack", 1.0f }, { "thresh", -18 }, { "hold", 90 }, { "sclow", 20 }, { "schigh", 200 },
+                                                    { "bands", 1 }, { "lowx", 180 }, { "lowdepth", 100 }, { "middepth", 30 }, { "highdepth", 0 } }, "Groove" },
+            { "Synthwave Pad Pump",           5, { { "mode", 0 }, { "trigger", 0 }, { "rate", 2 }, { "depth", 75 }, { "smooth", 2.5f } }, "Groove" },
+            { "Velocity Duck (MIDI)",         0, { { "mode", 0 }, { "trigger", 1 }, { "rate", 3 }, { "depth", 100 }, { "velsens", 80 }, { "attack", 1.0f } }, "Groove" },
+            { "Slow Swell 2 Bars",           14, { { "mode", 0 }, { "trigger", 0 }, { "rate", 9 }, { "depth", 85 }, { "smooth", 3.0f } }, "FX" },
+            { "Stutter Gate 1/32",            7, { { "mode", 0 }, { "trigger", 0 }, { "rate", 11 }, { "depth", 100 }, { "smooth", 0.8f } }, "FX" },
+            { "Podcast Music Bed (Spectral)", 0, { { "mode", 1 }, { "amount", 80 }, { "range", 14 }, { "specatt", 15 }, { "specrel", 350 },
+                                                   { "sclow", 120 }, { "schigh", 7000 }, { "spsens", 6 } }, "Spectral" },
+            { "Mix Bus Kick Space (Spectral)", 0, { { "mode", 1 }, { "amount", 50 }, { "range", 6 }, { "specatt", 2 }, { "specrel", 80 },
+                                                   { "sclow", 20 }, { "schigh", 250 } }, "Spectral" },
         };
         return presets;
     }
@@ -87,7 +108,7 @@ VelvetSidechainAudioProcessor::VelvetSidechainAudioProcessor()
                           .withInput  ("Input",     juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output",    juce::AudioChannelSet::stereo(), true)
                           .withInput  ("Sidechain", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "PARAMETERS", createLayout())
+      apvts (*this, &undo, "PARAMETERS", createLayout())
 {
     curvePoints = sc::curvePresets()[0].points;
     publishCurve();
@@ -144,6 +165,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetSidechainAudioProcesso
     add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "output", 1 }, "Output", Range (-24.0f, 12.0f, 0.1f), 0.0f,
             Attr().withStringFromValueFunction ([] (float v, int) { return (v > 0 ? "+" : "") + juce::String (v, 1) + " dB"; })));
 
+    // ---- 2.0 (appended) ----
+    add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "swing", 2 }, "Swing", Range (0.0f, 100.0f, 0.1f), 0.0f, pct));
+    add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "nudge", 2 }, "Nudge", Range (-5.0f, 20.0f, 0.01f), 0.0f,
+            Attr().withStringFromValueFunction ([] (float v, int) { return (v > 0 ? "+" : "") + juce::String (v, 1) + " ms"; })));
+    add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "velsens", 2 }, "Velocity", Range (0.0f, 100.0f, 0.1f), 0.0f, pct));
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "midinote", 2 }, "MIDI Note", noteNames, 0));
+    add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "spsens", 2 }, "Sensitivity", Range (-24.0f, 24.0f, 0.1f), 0.0f,
+            Attr().withStringFromValueFunction ([] (float v, int) { return (v > 0 ? "+" : "") + juce::String (v, 1) + " dB"; })));
+    add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "sclisten", 2 }, "SC Listen", false));
+
     return { params.begin(), params.end() };
 }
 
@@ -181,6 +212,11 @@ sc::Params VelvetSidechainAudioProcessor::readParams() const
     p.specReleaseMs = getParam ("specrel");
     p.mix   = getParam ("mix") / 100.0f;
     p.outDb = getParam ("output");
+    p.swing       = getParam ("swing") / 200.0f;   // 100 % = the second cycle starts half a cycle late
+    p.nudgeMs     = getParam ("nudge");
+    p.velSens     = getParam ("velsens") / 100.0f;
+    p.specSensDb  = getParam ("spsens");
+    p.scListen    = getParam ("sclisten") > 0.5f;
     return p;
 }
 
@@ -249,6 +285,7 @@ void VelvetSidechainAudioProcessor::applyPreset (int index)
             rp->setValueNotifyingHost (rp->convertTo0to1 (value));
 
     loadCurvePreset (list[(size_t) index].curve);
+    undo.clearUndoHistory();
 }
 
 //==============================================================================
@@ -272,17 +309,19 @@ void VelvetSidechainAudioProcessor::prepareToPlay (double sampleRate, int sample
 {
     currentSampleRate = sampleRate;
     const auto p = readParams();
-    engine.prepare (sampleRate, p.mode);
+    engine.prepare (sampleRate, p.mode, p.trigger);
     engine.setParams (p);
     engineCurveVersion = -1;
     reportedMode.store (p.mode);
-    setLatencySamples (sc::Engine::latencyFor (p.mode, sampleRate));
+    reportedTrigger.store (p.trigger == 0 ? 0 : 1);
+    setLatencySamples (sc::Engine::latencyFor (p.mode, p.trigger, sampleRate));
     noteOns.reserve ((size_t) juce::jmax (256, samplesPerBlock));
+    noteVel.reserve ((size_t) juce::jmax (256, samplesPerBlock));
 }
 
 void VelvetSidechainAudioProcessor::handleAsyncUpdate()
 {
-    setLatencySamples (sc::Engine::latencyFor (reportedMode.load(), currentSampleRate));
+    setLatencySamples (sc::Engine::latencyFor (reportedMode.load(), reportedTrigger.load(), currentSampleRate));
 }
 
 void VelvetSidechainAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -313,11 +352,12 @@ void VelvetSidechainAudioProcessor::processBlock (juce::AudioBuffer<float>& buff
     }
 
     const auto p = readParams();
-    if (p.mode != engine.getMode())
+    const int trigPath = p.trigger == 0 ? 0 : 1;   // Sync runs without look-ahead
+    if (p.mode != engine.getMode() || (p.mode == 0 && trigPath != engine.getTrigger()))
     {
-        engine.prepare (currentSampleRate, p.mode);
-        engineCurveVersion = -1;
+        engine.setMode (p.mode, p.trigger);   // no allocation on the audio thread; fades back in
         reportedMode.store (p.mode);
+        reportedTrigger.store (trigPath);
         triggerAsyncUpdate();
     }
     engine.setParams (p);
@@ -334,12 +374,21 @@ void VelvetSidechainAudioProcessor::processBlock (juce::AudioBuffer<float>& buff
     }
 
     noteOns.clear();
+    noteVel.clear();
+    const int noteFilter = (int) getParam ("midinote");   // 0 = all, 1..12 = only that note name (C = 1)
     for (const auto meta : midi)
-        if (meta.getMessage().isNoteOn())
+    {
+        const auto m = meta.getMessage();
+        if (m.isNoteOn() && (noteFilter == 0 || m.getNoteNumber() % 12 == noteFilter - 1)
+            && noteOns.size() < noteOns.capacity())
+        {
             noteOns.push_back (juce::jlimit (0, numSamples - 1, meta.samplePosition));
+            noteVel.push_back (m.getFloatVelocity());
+        }
+    }
 
     float* mainPtr[2] { mainBus.getWritePointer (0), mainCh > 1 ? mainBus.getWritePointer (1) : nullptr };
-    engine.process (mainPtr, mainCh, side, sideCh, numSamples, info, noteOns.data(), (int) noteOns.size());
+    engine.process (mainPtr, mainCh, side, sideCh, numSamples, info, noteOns.data(), (int) noteOns.size(), noteVel.data());
 
     // clear any extra output channels
     for (int ch = mainCh; ch < getTotalNumOutputChannels(); ++ch)
@@ -354,6 +403,8 @@ juce::AudioProcessorEditor* VelvetSidechainAudioProcessor::createEditor()
 void VelvetSidechainAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
+    state.setProperty ("stateVersion", 2, nullptr);
+    state.setProperty ("uiScale", (double) editorScale.load(), nullptr);
     std::unique_ptr<juce::XmlElement> xml (state.createXml());
     auto* curve = xml->createNewChildElement ("Curve");
     curve->setAttribute ("preset", curvePreset);
@@ -380,7 +431,18 @@ void VelvetSidechainAudioProcessor::setStateInformation (const void* data, int s
         if (pts.size() >= 2) setCurvePoints (pts, curve->getIntAttribute ("preset", -1));
         xml->removeChildElement (curve, true);
     }
+    (void) apvts.copyState();   // flush pending parameter writes into the tree before replacing it
     apvts.replaceState (juce::ValueTree::fromXml (*xml));
+
+    // JUCE skips the host notification when a restored value equals the old one after snapping: set each one again
+    for (auto* param : getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (param))
+        {
+            const float v = rp->convertFrom0to1 (rp->getValue());
+            rp->setValueNotifyingHost (rp->convertTo0to1 (rp->getNormalisableRange().snapToLegalValue (v)));
+        }
+    editorScale.store ((float) (double) apvts.state.getProperty ("uiScale", 0.0));
+    undo.clearUndoHistory();
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
