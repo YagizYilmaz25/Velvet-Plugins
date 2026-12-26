@@ -37,6 +37,14 @@ namespace
             { "Bir oktav kalın",       { { "speed", 25.0f }, { "humanize", 30.0f }, { "transpose", -12.0f } } },
             { "Çizgi film sesi",       { { "speed", 10.0f }, { "transpose", 7.0f }, { "formant_keep", 0.0f } } },
             { "Kalın tını (formant)",  { { "speed", 30.0f }, { "humanize", 35.0f }, { "formant", -3.0f } } },
+            // added in 1.2 (appended so saved program numbers keep their preset)
+            { "Görünmez düzeltme",     { { "speed", 35.0f }, { "humanize", 50.0f }, { "flex", 45.0f } } },
+            { "Kaymalar serbest",      { { "speed", 15.0f }, { "humanize", 30.0f }, { "flex", 70.0f } } },
+            { "Sert tune, vibrato kalsın", { { "speed", 0.0f }, { "humanize", 0.0f }, { "vibrato", 80.0f } } },
+            { "Düz notalar (vibratosuz)",  { { "speed", 25.0f }, { "humanize", 20.0f }, { "vibrato", -100.0f } } },
+            { "Nefesli ses",           { { "speed", 25.0f }, { "humanize", 35.0f }, { "tracking", 80.0f } } },
+            { "Balad (yavaş, doğal)",  { { "speed", 80.0f }, { "humanize", 60.0f }, { "flex", 30.0f }, { "amount", 85.0f } } },
+            { "Trap melodi",           { { "speed", 2.0f },  { "humanize", 5.0f },  { "tracking", 60.0f } } },
         };
         return p;
     }
@@ -84,6 +92,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetTuneAudioProcessor::cr
     add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "mode", 1 }, "Mode", modeNames, 0));
     fl ("ref", "A4 Reference", Range (430.0f, 450.0f, 0.1f), 440.0f, Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " Hz"; }));
     add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "midi", 1 }, "MIDI Notes", true));
+    // added in 1.2 (appended, defaults keep the 1.1 sound)
+    fl ("flex", "Flex Tune", Range (0.0f, 100.0f, 0.1f), 0.0f, Attr().withStringFromValueFunction ([] (float v, int)
+        { return v < 0.5f ? juce::String::fromUTF8 ("kapalı (her nota)") : juce::String (juce::roundToInt (v)) + " %"; }));
+    fl ("vibrato", "Natural Vibrato", Range (-100.0f, 100.0f, 0.1f), 0.0f, Attr().withStringFromValueFunction ([] (float v, int)
+        { const int s = juce::roundToInt (v); return s == 0 ? juce::String::fromUTF8 ("doğal") : (s > 0 ? "+" : "") + juce::String (s) + " %"; }));
+    fl ("tracking", "Tracking", Range (0.0f, 100.0f, 0.1f), 50.0f, Attr().withStringFromValueFunction ([] (float v, int)
+        { const int s = juce::roundToInt (v); return juce::String (s) + (s < 35 ? juce::String::fromUTF8 (" (seçici)") : s > 65 ? juce::String::fromUTF8 (" (rahat)") : juce::String()); }));
     return { params.begin(), params.end() };
 }
 
@@ -111,6 +126,9 @@ vtune::Settings VelvetTuneAudioProcessor::readSettings() const
     s.refHz = getParam ("ref");
     s.useMidi = getParam ("midi") > 0.5f;
     s.midiMask = midiMask.load();
+    s.flex = getParam ("flex") / 100.0f;
+    s.vibrato = getParam ("vibrato") / 100.0f;
+    s.tracking = getParam ("tracking") / 100.0f;
     return s;
 }
 
@@ -230,6 +248,14 @@ void VelvetTuneAudioProcessor::setStateInformation (const void* data, int sizeIn
     auto tree = juce::ValueTree::fromXml (*xml);
     currentProgram = juce::jlimit (0, getNumPrograms() - 1, (int) tree.getProperty ("program", 0));
     apvts.replaceState (tree);
+    // a bool / choice parameter can hold an in-between normalised value (hosts send e.g. 0.86); the
+    // state load then leaves it as it is because the plain value did not change: snap it
+    for (auto* prm : getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm))
+        {
+            const float v = rp->getValue(), snapped = rp->convertTo0to1 (rp->convertFrom0to1 (v));
+            if (std::abs (snapped - v) > 1.0e-6f) rp->setValueNotifyingHost (snapped);
+        }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new VelvetTuneAudioProcessor(); }

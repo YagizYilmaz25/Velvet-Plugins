@@ -38,19 +38,36 @@ struct StyleRef
     int   verbType; float verbMix, verbDecay, verbPre;
     bool  dlyOn; int dlyDiv; float dlyMix, dlyFb;
     float gateExtra;
+    // added in 1.4: -1 = take the style's own value (see styleRef)
+    int   compStyle = -1;   // 0 Clean, 1 FET, 2 Opto
+    float compMix = -1.0f;  // 0..1 parallel
+    int   satType = -1;     // 0 Tube, 1 Tape, 2 Console
+    float harshDyn = -1.0f; // 0..1
+    float dbl = -1.0f;      // doubler mix 0..1 (0 = off)
+    float dblWidth = -1.0f;
 };
+
+// a copy of r with the 1.4 character fields set
+inline StyleRef withCharacter (StyleRef r, int compStyle, float compMix, int satType, float harshDyn, float dbl, float dblWidth = 0.8f)
+{
+    r.compStyle = compStyle; r.compMix = compMix; r.satType = satType; r.harshDyn = harshDyn; r.dbl = dbl; r.dblWidth = dblWidth;
+    return r;
+}
 
 inline const StyleRef& styleRef (int s)
 {
     // verbType: 0 Plate, 1 Room, 2 Chamber, 3 Hall. dlyDiv: 0 1/16, 1 1/8, 2 1/8., 3 1/4, 4 1/4., 5 1/2
+    // character (1.4): compressor style, parallel mix, saturation type, dynamic harshness, doubler.
+    // Pop / Rap / Rock: fast FET-style peak control in front of the slow leveler (the classic
+    // fast-then-slow serial chain); R&B / Acoustic: smooth opto; Podcast: clean.
     static const std::array<StyleRef, NumStyles> r {{
         //  pres   air   body  hpf   mud | ratio att  rel  GR   lev | ds   sat | verb            | delay                 | gate
-        { -10.0f, -9.0f, -1.5f, 1.00f, 1.0f, 4.0f, 5.0f,  80.0f, 5.0f, 0.40f, 6.0f, 0.25f, 0, 0.30f, 1.6f, 35.0f, true,  3, 0.24f, 0.22f, 0.0f },  // Pop
-        { -10.5f,-9.5f,  0.0f, 0.85f, 0.5f, 4.5f, 3.0f,  60.0f, 6.0f, 0.30f, 7.0f, 0.30f, 1, 0.20f, 0.9f, 10.0f, false, 1, 0.18f, 0.12f, 0.0f },  // Rap
-        {  -9.0f,-10.5f,-2.0f, 1.00f, 1.5f, 5.0f, 3.0f,  70.0f, 7.0f, 0.50f, 6.0f, 0.45f, 0, 0.26f, 1.3f, 20.0f, true,  1, 0.20f, 0.12f, 0.0f },  // Rock
-        { -10.5f,-9.0f, -0.5f, 0.90f, 0.5f, 3.0f, 10.0f, 120.0f, 4.5f, 0.50f, 6.0f, 0.20f, 3, 0.32f, 2.4f, 40.0f, true,  3, 0.24f, 0.30f, 0.0f },  // R&B
-        { -12.0f,-10.0f,-1.0f, 0.85f, 0.5f, 2.5f, 15.0f, 150.0f, 3.5f, 0.40f, 5.0f, 0.12f, 3, 0.30f, 2.0f, 25.0f, false, 3, 0.15f, 0.20f, 0.0f },  // Acoustic
-        { -11.0f,-11.0f, 0.0f, 1.10f, 1.0f, 3.0f, 5.0f, 100.0f, 5.0f, 0.60f, 5.0f, 0.10f, 1, 0.00f, 0.6f,  5.0f, false, 1, 0.00f, 0.10f, 6.0f },  // Podcast
+        withCharacter ({ -10.0f, -9.0f, -1.5f, 1.00f, 1.0f, 4.0f, 5.0f,  80.0f, 5.0f, 0.40f, 6.0f, 0.25f, 0, 0.30f, 1.6f, 35.0f, true,  3, 0.24f, 0.22f, 0.0f }, 1, 1.00f, 0, 0.6f, 0.0f),  // Pop
+        withCharacter ({ -10.5f,-9.5f,  0.0f, 0.85f, 0.5f, 4.5f, 3.0f,  60.0f, 6.0f, 0.30f, 7.0f, 0.30f, 1, 0.20f, 0.9f, 10.0f, false, 1, 0.18f, 0.12f, 0.0f }, 1, 1.00f, 2, 0.6f, 0.0f),  // Rap
+        withCharacter ({  -9.0f,-10.5f,-2.0f, 1.00f, 1.5f, 5.0f, 3.0f,  70.0f, 7.0f, 0.50f, 6.0f, 0.45f, 0, 0.26f, 1.3f, 20.0f, true,  1, 0.20f, 0.12f, 0.0f }, 1, 0.85f, 2, 0.5f, 0.0f),  // Rock
+        withCharacter ({ -10.5f,-9.0f, -0.5f, 0.90f, 0.5f, 3.0f, 10.0f, 120.0f, 4.5f, 0.50f, 6.0f, 0.20f, 3, 0.32f, 2.4f, 40.0f, true,  3, 0.24f, 0.30f, 0.0f }, 2, 1.00f, 1, 0.6f, 0.0f),  // R&B
+        withCharacter ({ -12.0f,-10.0f,-1.0f, 0.85f, 0.5f, 2.5f, 15.0f, 150.0f, 3.5f, 0.40f, 5.0f, 0.12f, 3, 0.30f, 2.0f, 25.0f, false, 3, 0.15f, 0.20f, 0.0f }, 2, 1.00f, 1, 0.5f, 0.0f),  // Acoustic
+        withCharacter ({ -11.0f,-11.0f, 0.0f, 1.10f, 1.0f, 3.0f, 5.0f, 100.0f, 5.0f, 0.60f, 5.0f, 0.10f, 1, 0.00f, 0.6f,  5.0f, false, 1, 0.00f, 0.10f, 6.0f }, 0, 1.00f, 0, 0.6f, 0.0f),  // Podcast
     }};
     return r[(size_t) std::clamp (s, 0, (int) NumStyles - 1)];
 }
@@ -466,6 +483,23 @@ inline BuildResult buildChain (const Profile& p, int style, float intensity, con
     s.verbDecay = r.verbDecay; s.verbPreMs = r.verbPre;
     s.dlyOn = r.dlyOn; s.dlyDiv = r.dlyDiv; s.dlyMix = std::clamp (r.dlyMix * fxI, 0.0f, 1.0f); s.dlyFb = r.dlyFb;
 
+    // ---- character (1.4) ----
+    auto pickI = [&] (int a, int b) { return a >= 0 ? a : b; };
+    auto pickF = [&] (float a, float b) { return a >= 0.0f ? a : b; };
+    s.compStyle = pickI (r.compStyle, sr.compStyle);
+    s.compMix = std::clamp (pickF (r.compMix, sr.compMix), 0.0f, 1.0f);
+    s.satType = pickI (r.satType, sr.satType);
+    s.harshDyn = std::clamp (pickF (r.harshDyn, sr.harshDyn), 0.0f, 1.0f);
+    if (s.harshDyn > 0.0f)
+    {
+        // dynamic: the cut only acts on harsh moments, so it may go deeper than a static cut
+        s.harshDb = std::clamp (std::min (s.harshDb * 1.5f, -2.5f * std::min (I, 1.0f)), -8.0f, 0.0f);
+    }
+    const float dblAmt = pickF (r.dbl, sr.dbl);
+    s.dblOn = dblAmt > 0.0f;
+    s.dblMix = dblAmt > 0.0f ? std::clamp (dblAmt * fxI, 0.0f, 1.0f) : 0.35f;
+    s.dblWidth = std::clamp (pickF (r.dblWidth, sr.dblWidth), 0.0f, 1.0f);
+
     s.outDb = std::clamp (-trim, -24.0f, 12.0f);
 
     // ---- notes ----
@@ -483,6 +517,13 @@ inline BuildResult buildChain (const Profile& p, int style, float intensity, con
         notes.push_back ("Sibilans " + fmtHz (s.dsHz) + " civarında, de-esser en fazla " + fmt (s.dsRangeDb) + " dB");
         std::string tone = "Ton: gövde " + fmtDb (s.bodyDb) + ", parlaklık " + fmtDb (s.presenceDb) + " (" + fmtHz (s.presenceHz) + "), hava " + fmtDb (s.airDb);
         notes.push_back (tone);
+        static const char* compNames[] = { "temiz (VCA)", "FET (hızlı tepe)", "opto (yumuşak)" };
+        static const char* satNames[]  = { "tüp", "bant", "konsol" };
+        std::string ch = std::string ("Karakter: kompresör ") + compNames[std::clamp (s.compStyle, 0, 2)];
+        if (s.compMix < 0.99f) ch += " %" + fmt (s.compMix * 100.0f) + " paralel";
+        ch += std::string (", saturasyon ") + satNames[std::clamp (s.satType, 0, 2)];
+        if (s.dblOn) ch += ", doubler %" + fmt (s.dblMix * 100.0f);
+        notes.push_back (ch);
     }
     return out;
 }

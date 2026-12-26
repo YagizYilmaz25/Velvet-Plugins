@@ -6,7 +6,9 @@
 //               voicing hysteresis, octave-jump guard against the previous frame
 //   correction: nearest note of the scale (or of the held MIDI notes) with hysteresis, retune time
 //               (0 ms = hard tune), humanize (sustained notes are corrected more slowly), amount,
-//               transpose, automatic key detection (Krumhansl profiles over the sung notes)
+//               transpose, automatic key detection (Krumhansl profiles over the sung notes),
+//               flex-tune (only notes near the target are corrected), natural vibrato scaling
+//               (vibrato = pitch minus its slow 2-pole centre), tracking (voicing selectivity)
 //   shifting  : pitch-synchronous overlap-add (TD-PSOLA). Grains are two source periods long and cut
 //               at pitch marks that follow the waveform (cross-correlation), so the formants of the
 //               voice stay where they are. Formant shift = resampled grains. Unvoiced sound (s, t, f,
@@ -78,6 +80,10 @@ struct Settings
     bool  lowLatency = false;
     bool  useMidi = true;
     uint16_t midiMask = 0;        // pitch classes held on the MIDI input
+    // added in 1.2 (defaults = the 1.1 behaviour)
+    float flex = 0.0f;            // 0..1: 0 corrects every note, higher only corrects notes already close to the target
+    float vibrato = 0.0f;         // -1..1: scales the singer's own vibrato (-1 removes it, +1 doubles it, also over hard tune)
+    float tracking = 0.5f;        // 0..1: 0 choosy (only clear notes), 1 relaxed (breathy / noisy voices)
 };
 
 // one detection frame, for the display
@@ -427,6 +433,7 @@ public:
         markHead = 0; markTail = 0; markNear = 0;
         nextSyn = 0.0; pending.valid = false;
         voiced = false; lastHz = 0.0f; offset = 0.0f; target = -1; heldSec = 0.0f; candidate = -1; candidateSec = 0.0f;
+        centre1 = centre2 = 0.0f;
         fadeIn = 0.0f; envIn = envOut = 0.0f; levelGain = 1.0f;
     }
 
@@ -545,8 +552,11 @@ private:
         const float rmsDb = (float) (10.0 * std::log10 (e / win + 1e-20));
         auto r = detector->analyse (window.data(), minLag, maxLag, voiced ? lastHz : 0.0f);
 
-        const bool loud = rmsDb > -55.0f;
-        const bool nowVoiced = loud && r.hz > 0.0f && r.clarity >= (voiced ? 0.62f : 0.78f);
+        // tracking: how clear a note has to be to count as sung (0.5 = the 1.1 thresholds 0.78 / 0.62)
+        const float trk = std::clamp (set.tracking, 0.0f, 1.0f) - 0.5f;
+        const float enterThr = 0.78f - 0.18f * trk, stayThr = 0.62f - 0.20f * trk;
+        const bool loud = rmsDb > -55.0f - 8.0f * std::max (0.0f, trk);
+        const bool nowVoiced = loud && r.hz > 0.0f && r.clarity >= (voiced ? stayThr : enterThr);
         const float hopSec = (float) (hop / sr);
 
         Frame f;
@@ -563,6 +573,12 @@ private:
             else spikeCount = 0;
 
             const float semi = 69.0f + 12.0f * std::log2 (hz / set.refHz);
+            // slow centre of the pitch (2-pole, ~2.2 Hz): what is left is vibrato / fast movement
+            if (! voiced) centre1 = centre2 = semi;
+            const float cA = 1.0f - std::exp (-2.0f * (float) kPi * 2.2f * hopSec);
+            centre1 += cA * (semi - centre1);
+            centre2 += cA * (centre1 - centre2);
+            const float vib = semi - centre2;
             keys.add (semi, std::max (0.0f, r.clarity - 0.5f) * 2.0f, hopSec);
             const uint16_t allowed = allowedMask();
             int tgt = chooseTarget (semi, allowed);
@@ -576,14 +592,28 @@ private:
             }
             if (tgt != target) { target = tgt; heldSec = 0.0f; candidate = -1; } else heldSec += hopSec;
 
-            const float desired = (float) target - semi;
+            float desired = (float) target - semi;
+            // flex-tune: notes that are far from the target (slides, blue notes) are left alone
+            if (set.flex > 0.001f)
+            {
+                const float zone = 1.0f - 0.94f * std::clamp (set.flex, 0.0f, 1.0f);    // semitones
+                const float dist = std::abs (centre2 - (float) target);
+                desired *= std::clamp (1.0f - (dist - 0.6f * zone) / (0.4f * zone), 0.0f, 1.0f);
+            }
             const float ramp = std::clamp ((heldSec - 0.15f) / 0.35f, 0.0f, 1.0f);
             const float tau = set.speedMs * 0.001f + set.humanize * 0.30f * ramp;
             const float a = tau <= 1.0e-4f ? 0.0f : std::exp (-hopSec / tau);
             if (! voiced) offset = 0.0f;
             offset = a * offset + (1.0f - a) * desired;
 
-            const float outSemi = semi + set.amount * offset + set.transposeSt + set.fineCents * 0.01f;
+            // natural vibrato: how much of the singer's vibrato (~5.5 Hz) the correction follows away
+            // (a = 1 hard tune, ~0 slow), then reduce what is left (minus) or bring back / deepen it (plus)
+            const float wv = 2.0f * (float) kPi * 5.5f * tau;
+            const float follow = std::clamp (set.amount, 0.0f, 1.0f) / std::sqrt (1.0f + wv * wv);
+            const float vk = std::clamp (set.vibrato, -1.0f, 1.0f);
+            const float vibAdj = vk < 0.0f ? vk * (1.0f - follow) * vib
+                                           : vk * (follow + 0.6f * (1.0f - follow)) * vib;
+            const float outSemi = semi + set.amount * offset + vibAdj + set.transposeSt + set.fineCents * 0.01f;
             f.hz = hz;
             f.outHz = set.refHz * std::pow (2.0f, (outSemi - 69.0f) / 12.0f);
             vf.inSemi = semi; vf.outSemi = outSemi; vf.target = target;
@@ -834,6 +864,7 @@ private:
     double nextSyn = 0.0; Grain pending;
     float fadeIn = 0.0f, envIn = 0.0f, envOut = 0.0f, levelGain = 1.0f, levelCoef = 0.0f, gainCoef = 0.0f;
 
+    float centre1 = 0.0f, centre2 = 0.0f;
     bool voiced = false; float lastHz = 0.0f, offset = 0.0f, heldSec = 0.0f; int target = -1, spikeCount = 0, candidate = -1; float candidateSec = 0.0f;
 
     std::array<ViewFrame, kView> view {};

@@ -49,6 +49,23 @@ VelvetTuneAudioProcessorEditor::VelvetTuneAudioProcessorEditor (P& p)
     fine.init (*this, s, "fine", "INCE AYAR");
     formant.init (*this, s, "formant", "FORMANT");
     ref.init (*this, s, "ref", "A4");
+    flex.init (*this, s, "flex", "FLEX");
+    vibrato.init (*this, s, "vibrato", "VIBRATO");
+    tracking.init (*this, s, "tracking", "TAKIP");
+    vibrato.slider.getProperties().set ("bipolar", true);
+    tracking.label.setText (u8 ("TAKİP"), juce::dontSendNotification);
+    vibrato.label.setText (u8 ("VİBRATO"), juce::dontSendNotification);
+    auto tip = [] (K& k, const char* t) { k.slider.setTooltip (juce::String::fromUTF8 (t)); };
+    tip (speed, "Notaya ne kadar hızlı çekilsin. 0 ms = sert robot sesi, 10-50 ms = doğal düzeltme, 100 ms+ = çok hafif.");
+    tip (humanize, "Uzun tutulan notalarda düzeltmeyi yavaşlatır: kısa notalar düzelir, uzun notalar doğal kalır.");
+    tip (amount, "Düzeltmenin ne kadarı uygulansın. %100 tam, %50 yarı yolda bırakır.");
+    tip (flex, "Sadece doğru notaya zaten yakın olan kısımları düzeltir; kaymalar, süslemeler, bilerek kayan notalar serbest kalır. 0 = her nota.");
+    tip (vibrato, "Şarkıcının kendi vibratosu: eksi azaltır (-%100 tamamen düz), artı çoğaltır. Sert tune'da bile vibratoyu geri getirir.");
+    tip (tracking, "Algılama seçiciliği. Düşük = sadece net notalar (tık/pop azalır), yüksek = nefesli, fısıltılı ya da gürültülü seste de takip eder.");
+    tip (transpose, "Sesi yarım ton adımlarıyla kaydırır (-12/+12 = bir oktav).");
+    tip (fine, "Cent cinsinden ince kaydırma (100 cent = yarım ton).");
+    tip (formant, "Sesin tınısını (gırtlak boyu) perdeden bağımsız değiştirir: eksi kalın/büyük, artı ince/küçük.");
+    tip (ref, "A4 notasının frekansı. Çoğu şarkı 440 Hz; eski kayıtlar ya da enstrümanlar farklı olabilir.");
     for (auto* k : { &transpose, &fine, &formant }) k->slider.getProperties().set ("bipolar", true);
     speed.slider.setAccent (velvet::ui::accentB, velvet::ui::accentA);
     // captions with Turkish letters (init() takes plain ASCII)
@@ -56,7 +73,7 @@ VelvetTuneAudioProcessorEditor::VelvetTuneAudioProcessorEditor (P& p)
     amount.label.setText (u8 ("MİKTAR"), juce::dontSendNotification);
     fine.label.setText (u8 ("İNCE AYAR"), juce::dontSendNotification);
 
-    setSize (1100, 680);
+    setSize (1180, 680);
     startTimerHz (10);
     timerCallback();
 }
@@ -94,7 +111,7 @@ void VelvetTuneAudioProcessorEditor::paint (juce::Graphics& g)
     velvet::paintGroup (g, correctArea, u8 ("DÜZELTME"));
     velvet::paintGroup (g, pitchArea, "PERDE");
     velvet::paintGroup (g, formantArea, "FORMANT");
-    velvet::paintGroup (g, refArea, "REFERANS");
+    velvet::paintGroup (g, refArea, juce::String::fromUTF8 ("ALGILAMA"));
 
     g.setFont (juce::FontOptions (11.5f));
     auto info = keyArea.reduced (16, 0).withTrimmedTop (keyArea.getHeight() - 52).withHeight (18);
@@ -146,13 +163,13 @@ void VelvetTuneAudioProcessorEditor::resized()
     area.removeFromTop (12);
 
     auto bottom = area.withTrimmedBottom (26);
-    auto groups = velvet::splitGroups (bottom, { 3, 2, 2, 1 }, 12);
+    auto groups = velvet::splitGroups (bottom, { 5, 2, 3, 2 }, 12);
     correctArea = groups[0]; pitchArea = groups[1]; formantArea = groups[2]; refArea = groups[3];
     auto inner = [] (juce::Rectangle<int> g) { return g.reduced (8, 6).withTrimmedTop (22); };
-    velvet::placeRow (inner (correctArea), { &speed, &humanize, &amount });
+    velvet::placeRow (inner (correctArea), { &speed, &humanize, &flex, &vibrato, &amount });
     velvet::placeRow (inner (pitchArea), { &transpose, &fine });
     auto fa = inner (formantArea);
     formantKeep.setBounds (fa.removeFromRight (130).withSizeKeepingCentre (126, 30));
     velvet::placeRow (fa, { &formant });
-    velvet::placeRow (inner (refArea), { &ref });
+    velvet::placeRow (inner (refArea), { &tracking, &ref });
 }

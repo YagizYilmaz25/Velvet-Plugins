@@ -35,7 +35,7 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    static const juce::StringArray styleNames, verbNames, delayNames;
+    static const juce::StringArray styleNames, verbNames, delayNames, compStyleNames, satTypeNames, dsModeNames;
     static juce::StringArray artistNames();
 
     juce::AudioProcessorValueTreeState apvts;

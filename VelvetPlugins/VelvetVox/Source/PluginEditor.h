@@ -19,7 +19,7 @@ private:
 
     velvet::ui::VelvetLookAndFeel lnf;
     VelvetVoxAudioProcessor& proc;
-    velvet::ui::SegmentedControl styleControl, verbType, delayTime;
+    velvet::ui::SegmentedControl styleControl, verbType, delayTime, compStyle, satType, dsMode, dsListen;
     voxui::LearnButton learn;
     voxui::ArtistButton artistButton;
     voxui::CurveView curve;
@@ -37,12 +37,15 @@ private:
     K body, presF, presG, air;
     K verbMix, verbDecay, verbPre;
     K dlyMix, dlyFb;
-    K tuneSpeed, tuneHumanize, tuneAmount;
+    K tuneSpeed, tuneHumanize, tuneAmount, tuneFlex, tuneVibrato;
+    K compMix, harshDyn, dblMix, dblWidth;
+    juce::TooltipWindow tooltips { this, 700 };
     juce::ComboBox tuneKey, tuneScale;
     std::unique_ptr<juce::ComboBoxParameterAttachment> tuneKeyAttach, tuneScaleAttach;
     std::vector<std::vector<K*>> moduleKnobs;
 
     int selected = 4;
+    static constexpr int kModules = 10;
     juce::Rectangle<int> detailArea, outputArea, notesArea;
     juce::StringArray shownNotes;
     juce::String shownStatus;

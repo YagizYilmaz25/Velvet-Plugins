@@ -349,7 +349,7 @@ private:
 };
 
 //==============================================================================
-// Pill that shows the chosen artist preset; a click lists the 10 artists of the current style.
+// Pill that shows the chosen tone preset; a click lists the presets of the current style.
 class ArtistButton : public juce::Component
 {
 public:
@@ -371,7 +371,7 @@ public:
         const auto* a = vox::artistFor (value, (int) proc.getParam ("style"));
         g.setFont (velvet::design::captionFont (10.5f));
         g.setColour (velvet::design::ink::muted());
-        g.drawText (u8 ("SANATÇI"), b.withWidth (78.0f), juce::Justification::centred);
+        g.drawText (u8 ("TON"), b.withWidth (78.0f), juce::Justification::centred);
         g.setFont (juce::FontOptions (13.5f, juce::Font::bold));
         g.setColour (a != nullptr ? accentA : juce::Colours::white.withAlpha (0.75f));
         g.drawText (a != nullptr ? u8 (a->name) : u8 ("Stil ayarı"), b.withTrimmedLeft (78.0f).withTrimmedRight (24.0f), juce::Justification::centredLeft);
@@ -386,23 +386,23 @@ public:
         if (! getLocalBounds().contains (e.getPosition())) return;
         const int style = (int) proc.getParam ("style");
         juce::PopupMenu m;
-        m.addSectionHeader (VelvetVoxAudioProcessor::styleNames[style].toUpperCase() + u8 (" · EN ÇOK DİNLENEN 10"));
-        m.addItem (1, u8 ("Stil ayarı (sanatçısız)"), true, value == 0);
+        m.addSectionHeader (VelvetVoxAudioProcessor::styleNames[style].toUpperCase() + u8 (" · TONLAR"));
+        m.addItem (1, u8 ("Stil ayarı (temel)"), true, value == 0);
         int count = 0;
         bool extraHeader = false;
         const auto& list = vox::artists();
         for (int i = 0; i < (int) list.size(); ++i)
             if (list[(size_t) i].style == style)
             {
-                if (i >= vox::kTopListSize && ! extraHeader)   // artists added on request, after the top 10
+                if (i >= vox::kTopListSize && ! extraHeader)   // presets appended after the first ten
                 {
-                    m.addSectionHeader (u8 ("İSTEK ÜZERİNE EKLENENLER"));
+                    m.addSectionHeader (u8 ("EK TONLAR"));
                     extraHeader = true;
                 }
-                m.addItem (i + 2, u8 (list[(size_t) i].name) + (list[(size_t) i].documented ? u8 ("   · kaynaklı") : juce::String()), true, value == i + 1);
+                m.addItem (i + 2, u8 (list[(size_t) i].name) + (list[(size_t) i].tune.on ? u8 ("   · tune") : juce::String()), true, value == i + 1);
                 ++count;
             }
-        if (count == 0) m.addItem (-1, u8 ("Bu stilde sanatçı ayarı yok"), false, false);
+        if (count == 0) m.addItem (-1, u8 ("Bu stilde ek ton yok"), false, false);
         juce::Component::SafePointer<ArtistButton> safe (this);
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [safe] (int res)
         {

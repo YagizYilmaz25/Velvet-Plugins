@@ -5,6 +5,9 @@
 const juce::StringArray VelvetVoxAudioProcessor::styleNames { "Pop", "Rap", "Rock", "R&B", "Akustik", "Podcast" };
 const juce::StringArray VelvetVoxAudioProcessor::verbNames  { "Plate", "Room", "Chamber", "Hall" };
 const juce::StringArray VelvetVoxAudioProcessor::delayNames { "1/16", "1/8", "1/8.", "1/4", "1/4.", "1/2" };
+const juce::StringArray VelvetVoxAudioProcessor::compStyleNames { "Temiz", "FET", "Opto" };
+const juce::StringArray VelvetVoxAudioProcessor::satTypeNames { juce::String::fromUTF8 ("Tüp"), "Bant", "Konsol" };
+const juce::StringArray VelvetVoxAudioProcessor::dsModeNames { "Tiz bant", juce::String::fromUTF8 ("Tüm ses") };
 
 juce::StringArray VelvetVoxAudioProcessor::tuneKeyNames()
 {
@@ -58,6 +61,8 @@ namespace
             { "body", &S::bodyDb, 1 }, { "pres_f", &S::presenceHz, 1 }, { "pres_g", &S::presenceDb, 1 }, { "air", &S::airDb, 1 },
             { "verb_mix", &S::verbMix, 100 }, { "verb_decay", &S::verbDecay, 1 }, { "verb_pre", &S::verbPreMs, 1 },
             { "dly_mix", &S::dlyMix, 100 }, { "dly_fb", &S::dlyFb, 100 },
+            { "comp_mix", &S::compMix, 100 }, { "harsh_dyn", &S::harshDyn, 100 },
+            { "dbl_mix", &S::dblMix, 100 }, { "dbl_width", &S::dblWidth, 100 },
         };
         return m;
     }
@@ -68,6 +73,7 @@ namespace
         static const std::vector<BoolMap> m {
             { "gate_on", &S::gateOn }, { "clean_on", &S::cleanOn }, { "ds_on", &S::dsOn }, { "comp_on", &S::compOn },
             { "sat_on", &S::satOn }, { "tone_on", &S::toneOn }, { "verb_on", &S::verbOn }, { "dly_on", &S::dlyOn }, { "limit_on", &S::limitOn },
+            { "dbl_on", &S::dblOn }, { "ds_listen", &S::dsListen },
         };
         return m;
     }
@@ -110,7 +116,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetVoxAudioProcessor::cre
     auto bl  = [&] (const char* id, const char* name, bool def) { add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, def)); };
 
     add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "style", 1 }, "Style", styleNames, 0));
-    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "artist", 1 }, "Artist", artistNames(), 0));
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "artist", 1 }, "Tone Preset", artistNames(), 0));
     fl ("intensity", "Intensity", Range (0.0f, 150.0f, 0.1f), 100.0f, pct);
     fl ("input",  "Input",  Range (-24.0f, 24.0f, 0.1f), d.inputDb, db);
     fl ("output", "Output", Range (-24.0f, 12.0f, 0.1f), d.outDb, db);
@@ -175,6 +181,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetVoxAudioProcessor::cre
         { return v < 0.5f ? juce::String::fromUTF8 ("0 ms (sert)") : (v < 10.0f ? juce::String (v, 1) : juce::String (juce::roundToInt (v))) + " ms"; }));
     fl ("tune_humanize", "Tune Humanize", Range (0.0f, 100.0f, 0.1f), 20.0f, pct);
     fl ("tune_amount", "Tune Amount", Range (0.0f, 100.0f, 0.1f), 100.0f, pct);
+
+    // ---- added in 1.4 (appended; projects saved before get the neutral values, see setStateInformation) ----
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "comp_style", 1 }, "Comp Style", compStyleNames, d.compStyle));
+    fl ("comp_mix", "Comp Mix", Range (0.0f, 100.0f, 0.1f), d.compMix * 100.0f, pct);
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "sat_type", 1 }, "Saturation Type", satTypeNames, d.satType));
+    fl ("harsh_dyn", "Harsh Dynamic", Range (0.0f, 100.0f, 0.1f), d.harshDyn * 100.0f, pct);
+    add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "ds_mode", 1 }, "De-Ess Mode", dsModeNames, d.dsMode));
+    bl ("ds_listen", "De-Ess Listen", false);
+    bl ("dbl_on", "Doubler On", d.dblOn);
+    fl ("dbl_mix", "Doubler Mix", Range (0.0f, 100.0f, 0.1f), d.dblMix * 100.0f, pct);
+    fl ("dbl_width", "Doubler Width", Range (0.0f, 100.0f, 0.1f), d.dblWidth * 100.0f, pct);
+    fl ("tune_flex", "Tune Flex", Range (0.0f, 100.0f, 0.1f), 0.0f, pct);
+    fl ("tune_vibrato", "Tune Vibrato", Range (-100.0f, 100.0f, 0.1f), 0.0f, Attr().withStringFromValueFunction ([] (float v, int)
+        { const int x = juce::roundToInt (v); return x == 0 ? juce::String::fromUTF8 ("doğal") : (x > 0 ? "+" : "") + juce::String (x) + " %"; }));
     return { params.begin(), params.end() };
 }
 
@@ -192,6 +212,9 @@ vox::Settings VelvetVoxAudioProcessor::readSettings() const
     for (const auto& m : boolMap())  s.*(m.field) = getParam (m.id) > 0.5f;
     s.verbType = (int) getParam ("verb_type");
     s.dlyDiv = (int) getParam ("dly_div");
+    s.compStyle = (int) getParam ("comp_style");
+    s.satType = (int) getParam ("sat_type");
+    s.dsMode = (int) getParam ("ds_mode");
     return s;
 }
 
@@ -221,10 +244,14 @@ void VelvetVoxAudioProcessor::applyToParameters (const vox::BuildResult& br, boo
     for (const auto& m : floatMap()) set (m.id, br.s.*(m.field) * m.scale);
     set ("verb_type", (float) br.s.verbType);
     set ("dly_div", (float) br.s.dlyDiv);
+    set ("comp_style", (float) br.s.compStyle);
+    set ("sat_type", (float) br.s.satType);
+    set ("ds_mode", (float) br.s.dsMode);
     if (includeSwitches)
     {
         set ("verb_on", br.s.verbOn ? 1.0f : 0.0f);
         set ("dly_on", br.s.dlyOn ? 1.0f : 0.0f);
+        set ("dbl_on", br.s.dblOn ? 1.0f : 0.0f);
     }
 }
 
@@ -309,6 +336,8 @@ void VelvetVoxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         ts.speedMs = getParam ("tune_speed");
         ts.humanize = getParam ("tune_humanize") / 100.0f;
         ts.amount = getParam ("tune_amount") / 100.0f;
+        ts.flex = getParam ("tune_flex") / 100.0f;
+        ts.vibrato = getParam ("tune_vibrato") / 100.0f;
         tune.setSettings (ts);
         const bool monoIn = getTotalNumInputChannels() == 1 || ! stereo;
         float* tch[2] = { buffer.getWritePointer (0), stereo ? buffer.getWritePointer (1) : nullptr };
@@ -362,6 +391,12 @@ void VelvetVoxAudioProcessor::requestRebuild()
     const float intensity = getParam ("intensity") / 100.0f;
     const int artist = (int) getParam ("artist");
     const bool styleChanged = style != appliedStyle.load() || artist != appliedArtist.load();
+    if (artist != appliedArtist.load() && artist == 0)
+    {
+        // back to the style's own settings: a pitch correction the previous preset switched on goes off again
+        if (const auto* prev = vox::artistFor (appliedArtist.load(), style))
+            if (prev->tune.on) setParamGesture ("tune_on", 0.0f);
+    }
     if (artist != appliedArtist.load())
         if (const auto* a = vox::artistFor (artist, style))
         {
@@ -570,7 +605,35 @@ void VelvetVoxAudioProcessor::setStateInformation (const void* data, int sizeInB
         pendingNotes = savedNotes;
         pendingProfileLoad = true;
     }
+    // projects saved before 1.4 don't have the new parameters: give them the values that sound
+    // exactly like 1.3 (Clean compressor, no parallel, tube saturation, static EQ, no doubler)
+    {
+        static const std::vector<std::pair<const char*, float>> neutral {
+            { "comp_style", 0.0f }, { "comp_mix", 100.0f }, { "sat_type", 0.0f }, { "harsh_dyn", 0.0f },
+            { "ds_mode", 0.0f }, { "ds_listen", 0.0f }, { "dbl_on", 0.0f }, { "dbl_mix", 35.0f }, { "dbl_width", 80.0f },
+            { "tune_flex", 0.0f }, { "tune_vibrato", 0.0f } };
+        for (const auto& [id, v] : neutral)
+        {
+            bool found = false;
+            for (auto* c : xml->getChildIterator())
+                if (c->getStringAttribute ("id") == id) { found = true; break; }
+            if (! found)
+            {
+                auto* c = xml->createNewChildElement ("PARAM");
+                c->setAttribute ("id", id);
+                c->setAttribute ("value", v);
+            }
+        }
+    }
     apvts.replaceState (juce::ValueTree::fromXml (*xml));
+    // a bool / choice parameter can hold an in-between normalised value (hosts send e.g. 0.86); the
+    // state load then leaves it as it is because the plain value did not change: snap it
+    for (auto* prm : getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm))
+        {
+            const float v = rp->getValue(), snapped = rp->convertTo0to1 (rp->convertFrom0to1 (v));
+            if (std::abs (snapped - v) > 1.0e-6f) rp->setValueNotifyingHost (snapped);
+        }
     // the loaded values are the chain: don't rebuild it because style / intensity "changed"
     appliedStyle.store ((int) getParam ("style"));
     appliedIntensity.store (getParam ("intensity") / 100.0f);

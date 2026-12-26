@@ -27,8 +27,9 @@ private:
     std::unique_ptr<juce::ComboBoxParameterAttachment> keyAttach, scaleAttach;
     juce::TextButton lockButton;
 
-    K speed, humanize, amount, transpose, fine, formant, ref;
+    K speed, humanize, amount, transpose, fine, formant, ref, flex, vibrato, tracking;
 
+    juce::TooltipWindow tooltips { this, 700 };
     juce::Rectangle<int> keyArea, voiceArea, correctArea, pitchArea, formantArea, refArea;
     juce::String heardText, usedText, latencyText;
 
