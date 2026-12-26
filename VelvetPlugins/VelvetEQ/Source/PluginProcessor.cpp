@@ -1,8 +1,9 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-const juce::StringArray VelvetEQAudioProcessor::typeNames      { "Bell", "Low Shelf", "High Shelf", "Low Cut", "High Cut", "Notch", "Band Pass" };
-const juce::StringArray VelvetEQAudioProcessor::slopeNames     { "12 dB/oct", "24 dB/oct", "36 dB/oct", "48 dB/oct" };
+// Choice lists only grow at the end (saved projects store the index)
+const juce::StringArray VelvetEQAudioProcessor::typeNames      { "Bell", "Low Shelf", "High Shelf", "Low Cut", "High Cut", "Notch", "Band Pass", "Tilt Shelf" };
+const juce::StringArray VelvetEQAudioProcessor::slopeNames     { "12 dB/oct", "24 dB/oct", "36 dB/oct", "48 dB/oct", "72 dB/oct", "96 dB/oct", "6 dB/oct" };
 const juce::StringArray VelvetEQAudioProcessor::placementNames { "Stereo", "Mid", "Side" };
 const juce::StringArray VelvetEQAudioProcessor::analyzerNames  { "Off", "Pre", "Post", "Pre+Post" };
 const juce::StringArray VelvetEQAudioProcessor::rangeNames     { "6 dB", "12 dB", "24 dB", "30 dB" };
@@ -33,7 +34,7 @@ VelvetEQAudioProcessor::VelvetEQAudioProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "PARAMETERS", createLayout())
+      apvts (*this, &undo, "PARAMETERS", createLayout())
 {
     for (int b = 0; b < veq::kNumBands; ++b)
     {
@@ -45,7 +46,15 @@ VelvetEQAudioProcessor::VelvetEQAudioProcessor()
         r.q     = apvts.getRawParameterValue (bandId (b, "q"));
         r.slope = apvts.getRawParameterValue (bandId (b, "slope"));
         r.place = apvts.getRawParameterValue (bandId (b, "place"));
+        r.dyn   = apvts.getRawParameterValue (bandId (b, "dyn"));
+        r.thr   = apvts.getRawParameterValue (bandId (b, "thr"));
+        r.range = apvts.getRawParameterValue (bandId (b, "range"));
+        r.atk   = apvts.getRawParameterValue (bandId (b, "atk"));
+        r.rel   = apvts.getRawParameterValue (bandId (b, "rel"));
     }
+    naturalRaw  = apvts.getRawParameterValue ("natural");
+    autoGainRaw = apvts.getRawParameterValue ("autogain");
+    for (auto& d : dynamicDb) d.store (0.0f);
     outputRaw   = apvts.getRawParameterValue ("output");
     scaleRaw    = apvts.getRawParameterValue ("scale");
     analyzerRaw = apvts.getRawParameterValue ("analyzer");
@@ -96,6 +105,27 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetEQAudioProcessor::crea
     params.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "analyzer", 1 }, "Analyzer", analyzerNames, 2));
     params.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "range", 1 }, "Display Range", rangeNames, 1));
 
+    // ---- 2.0 (appended; IDs above never change) ----
+    const auto msAttr = juce::AudioParameterFloatAttributes()
+                            .withStringFromValueFunction ([] (float v, int) { return v < 10.0f ? juce::String (v, 1) + " ms" : juce::String (juce::roundToInt (v)) + " ms"; })
+                            .withLabel ("ms");
+    for (int b = 0; b < veq::kNumBands; ++b)
+    {
+        const juce::String n = "Band " + juce::String (b + 1) + " ";
+        params.push_back (std::make_unique<juce::AudioParameterBool>  (juce::ParameterID { bandId (b, "dyn"), 2 },   n + "Dynamic", false));
+        params.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { bandId (b, "thr"), 2 },   n + "Dyn Threshold",
+                                                                       juce::NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -24.0f, gainAttr));
+        params.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { bandId (b, "range"), 2 }, n + "Dyn Range",
+                                                                       juce::NormalisableRange<float> (-24.0f, 24.0f, 0.1f), -6.0f, gainAttr));
+        params.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { bandId (b, "atk"), 2 },   n + "Dyn Attack",
+                                                                       logRange (0.1f, 200.0f), 5.0f, msAttr));
+        params.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { bandId (b, "rel"), 2 },   n + "Dyn Release",
+                                                                       logRange (5.0f, 2000.0f), 120.0f, msAttr));
+    }
+    // Natural (matched) response: on for new instances; projects saved before 2.0 load with it off (same sound as before)
+    params.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "natural", 2 },  "Natural Response", true));
+    params.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "autogain", 2 }, "Auto Gain", false));
+
     return { params.begin(), params.end() };
 }
 
@@ -118,6 +148,12 @@ veq::BandParams VelvetEQAudioProcessor::getBand (int band) const
     p.q         = r.q->load();
     p.slope     = (int) r.slope->load();
     p.placement = (int) r.place->load();
+    p.matched    = naturalRaw->load() > 0.5f;
+    p.dynOn      = r.dyn->load() > 0.5f;
+    p.dynThresh  = r.thr->load();
+    p.dynRange   = r.range->load();
+    p.dynAttack  = r.atk->load();
+    p.dynRelease = r.rel->load();
     return p;
 }
 
@@ -135,10 +171,13 @@ void VelvetEQAudioProcessor::prepareToPlay (double sampleRate, int)
 {
     currentSampleRate.store (sampleRate);
     engine.prepare (sampleRate);
+    lastAutoScale = -1.0f;
+    lastSolo = -2;
 
     std::array<veq::BandParams, veq::kNumBands> bands;
     for (int b = 0; b < veq::kNumBands; ++b) bands[(size_t) b] = getBand (b);
-    engine.setParams (bands, scaleRaw->load() / 100.0f, outputRaw->load());
+    const float scale = scaleRaw->load() / 100.0f;
+    engine.setParams (bands, scale, outputRaw->load() + currentAutoGain (bands, scale));
 
     preFifo.reset();
     postFifo.reset();
@@ -173,6 +212,33 @@ int VelvetEQAudioProcessor::pullAnalyzerSamples (bool post, float* dest, int max
     return z1 + z2;
 }
 
+bool VelvetEQAudioProcessor::sameShape (const veq::BandParams& a, const veq::BandParams& b)
+{
+    return a.on == b.on && a.type == b.type && a.freq == b.freq && a.gain == b.gain && a.q == b.q
+        && a.slope == b.slope && a.matched == b.matched;
+}
+
+// Auto gain is recomputed only when the curve changes (it costs a few hundred filter evaluations)
+float VelvetEQAudioProcessor::currentAutoGain (const std::array<veq::BandParams, veq::kNumBands>& bands, float scale)
+{
+    if (autoGainRaw->load() < 0.5f)
+    {
+        autoGainApplied.store (0.0f);
+        return 0.0f;
+    }
+    bool changed = scale != lastAutoScale;
+    for (int b = 0; b < veq::kNumBands && ! changed; ++b)
+        changed = ! sameShape (bands[(size_t) b], lastAutoBands[(size_t) b]);
+    if (changed)
+    {
+        lastAutoBands = bands;
+        lastAutoScale = scale;
+        autoGainDb = veq::autoGainDb (bands, scale, currentSampleRate.load());
+    }
+    autoGainApplied.store (autoGainDb);
+    return autoGainDb;
+}
+
 void VelvetEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
@@ -187,7 +253,17 @@ void VelvetEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
 
     std::array<veq::BandParams, veq::kNumBands> bands;
     for (int b = 0; b < veq::kNumBands; ++b) bands[(size_t) b] = getBand (b);
-    engine.setParams (bands, scaleRaw->load() / 100.0f, outputRaw->load());
+    const float scale = scaleRaw->load() / 100.0f;
+    engine.setParams (bands, scale, outputRaw->load() + currentAutoGain (bands, scale));
+
+    // band solo (listen)
+    const int solo = soloBand.load();
+    if (solo != lastSolo || (solo >= 0 && ! sameShape (bands[(size_t) solo], lastSoloBand)))
+    {
+        lastSolo = solo;
+        if (solo >= 0) lastSoloBand = bands[(size_t) solo];
+        engine.setSolo (solo >= 0 && bands[(size_t) solo].on ? solo : -1, solo >= 0 ? bands[(size_t) solo] : veq::BandParams());
+    }
 
     float* L = buffer.getWritePointer (0);
     float* R = numChannels > 1 ? buffer.getWritePointer (1) : nullptr;
@@ -196,6 +272,9 @@ void VelvetEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     if (analyzer == 1 || analyzer == 3) pushAnalyzer (false, L, R, numSamples);
 
     engine.process (L, R, numSamples);
+
+    for (int b = 0; b < veq::kNumBands; ++b)
+        dynamicDb[(size_t) b].store (engine.band (b).dynamicDb());
 
     if (analyzer >= 2) pushAnalyzer (true, L, R, numSamples);
 }
@@ -208,6 +287,8 @@ juce::AudioProcessorEditor* VelvetEQAudioProcessor::createEditor()
 void VelvetEQAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
+    state.setProperty ("stateVersion", 2, nullptr);
+    state.setProperty ("uiScale", editorScale, nullptr);
     std::unique_ptr<juce::XmlElement> xml (state.createXml());
     copyXmlToBinary (*xml, destData);
 }
@@ -216,7 +297,29 @@ void VelvetEQAudioProcessor::setStateInformation (const void* data, int sizeInBy
 {
     std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary (data, sizeInBytes));
     if (xml != nullptr && xml->hasTagName (apvts.state.getType()))
-        apvts.replaceState (juce::ValueTree::fromXml (*xml));
+    {
+        auto tree = juce::ValueTree::fromXml (*xml);
+        // Saved before 2.0 (no Natural parameter in the state): keep the classic response, so old songs sound the same
+        bool hasNatural = false;
+        for (auto child : tree)
+            if (child.getProperty ("id").toString() == "natural") hasNatural = true;
+        (void) apvts.copyState();   // flush the live values into the tree first, so every saved value is applied
+        apvts.replaceState (tree);
+        // A host can leave a switch or menu at an in-between value (e.g. 0.4 for "off"); restoring "off"
+        // then changes nothing inside JUCE. Snap every parameter to its legal value so getValue() matches.
+        for (auto* prm : getParameters())
+            if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm))
+            {
+                const float snapped = rp->convertTo0to1 (rp->convertFrom0to1 (rp->getValue()));
+                if (std::abs (snapped - rp->getValue()) > 1.0e-6f)
+                    rp->setValueNotifyingHost (snapped);
+            }
+        editorScale = (float) tree.getProperty ("uiScale", 0.0f);
+        if (! hasNatural)
+            if (auto* p = apvts.getParameter ("natural"))
+                p->setValueNotifyingHost (0.0f);
+        undo.clearUndoHistory();
+    }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

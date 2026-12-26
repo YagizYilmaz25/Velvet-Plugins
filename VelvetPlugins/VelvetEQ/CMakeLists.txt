@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetEQ VERSION 1.1.0)
+project(VelvetEQ VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -28,6 +28,8 @@ juce_add_plugin(VelvetEQ
     PLUGIN_CODE               Veq1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet EQ"
+    PLUGIN_NAME               "Velvet Contour"
+    VST3_CATEGORIES           Fx EQ
     BUNDLE_ID                 com.velvetaudio.velveteq
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

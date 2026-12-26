@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetComp VERSION 1.1.0)
+project(VelvetComp VERSION 2.0.0)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
@@ -28,6 +28,7 @@ juce_add_plugin(VelvetComp
     PLUGIN_CODE               Vcmp
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Comp"
+    PLUGIN_NAME               "Velvet Clasp"
     BUNDLE_ID                 com.velvetaudio.velvetcomp
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (vokal, gitar, mikrofon) işlemek için kullanır."

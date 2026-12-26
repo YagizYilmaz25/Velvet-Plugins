@@ -93,9 +93,11 @@ public:
             const float zeroY = gainToY (0.0f);
             curve.startNewSubPath (xs[0], zeroY);
 
+            mags.resize ((size_t) cols);
+            veq::bandMagnitudes (bp, fs.data(), cols, sr, mags.data());
             for (int i = 0; i < cols; ++i)
             {
-                const float db = (float) juce::Decibels::gainToDecibels (veq::bandMagnitude (bp, fs[(size_t) i], sr), -120.0) * a.enable;
+                const float db = (float) juce::Decibels::gainToDecibels (mags[(size_t) i], -120.0) * a.enable;
                 total[(size_t) i] += db;
                 curve.lineTo (xs[(size_t) i], gainToY (db));
             }
@@ -238,7 +240,7 @@ private:
     struct Anim { float freq = 1000, gain = 0, q = 0.7f, enable = 0, hover = 0; };
     struct Stream { std::vector<float> ring, db; int write = 0; int fresh = 0; };
 
-    static constexpr int fftOrder = 12;
+    static constexpr int fftOrder = 13;
     static constexpr int fftSize  = 1 << fftOrder;
 
     double sampleRate() const { const auto s = proc.getCurrentSampleRate(); return s > 0 ? s : 44100.0; }
@@ -346,7 +348,7 @@ private:
         for (int t = 0; t < veq::NumTypes; ++t)
             menu.addItem (100 + t, VelvetEQAudioProcessor::typeNames[t], true, bp.type == t);
 
-        for (int s = 0; s < 4; ++s)
+        for (int s : VelvetEQAudioProcessor::slopeDisplayOrder)
             slopeMenu.addItem (200 + s, VelvetEQAudioProcessor::slopeNames[s], true, bp.slope == s);
         for (int s = 0; s < 3; ++s)
             placeMenu.addItem (300 + s, VelvetEQAudioProcessor::placementNames[s], true, bp.placement == s);
@@ -355,6 +357,7 @@ private:
         menu.addSubMenu ("Slope", slopeMenu, veq::isCut (bp.type));
         menu.addSubMenu ("Stereo Placement", placeMenu);
         menu.addSeparator();
+        menu.addItem (402, "Dynamic", veq::canBeDynamic (bp.type), bp.dynOn);
         menu.addItem (400, "Reset Gain");
         menu.addItem (401, bp.on ? "Remove Band" : "Enable Band");
 
@@ -367,6 +370,7 @@ private:
             else if (r >= 300 && r < 400) safe->setGesture (b, "place", (float) (r - 300));
             else if (r == 400) safe->setGesture (b, "gain", 0.0f);
             else if (r == 401) safe->setGesture (b, "on", safe->proc.getBand (b).on ? 0.0f : 1.0f);
+            else if (r == 402) safe->setGesture (b, "dyn", safe->proc.getBand (b).dynOn ? 0.0f : 1.0f);
         });
     }
 
@@ -577,6 +581,22 @@ private:
                 g.fillEllipse (juce::Rectangle<float> (r * 6.4f, r * 6.4f).withCentre (pos));
             }
 
+            // Dynamic band: faint track to gain + range, bright bar for the live gain change
+            const auto bpNow = proc.getBand (b);
+            if (bpNow.dynOn && veq::canBeDynamic (bpNow.type) && a.enable > 0.05f)
+            {
+                const float scaleK = proc.getParam ("scale") / 100.0f;
+                const float baseDb = bpNow.gain * scaleK;
+                const float yRange = gainToY (baseDb + bpNow.dynRange * scaleK);
+                const float yLive  = gainToY (baseDb + proc.dynamicDb[(size_t) b].load());
+                g.setColour (col.withAlpha (0.25f * vis));
+                g.drawLine (pos.x, pos.y, pos.x, yRange, 3.0f);
+                g.fillEllipse (juce::Rectangle<float> (6.0f, 6.0f).withCentre ({ pos.x, yRange }));
+                g.setColour (col.withAlpha (0.95f * vis));
+                g.drawLine (pos.x, pos.y, pos.x, yLive, 3.0f);
+                g.drawEllipse (juce::Rectangle<float> (r * 2.0f + 6.0f, r * 2.0f + 6.0f).withCentre (pos), 1.0f);
+            }
+
             const auto circle = juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (pos);
             if (a.enable > 0.5f)
             {
@@ -629,9 +649,11 @@ private:
 
         juce::String line2 = proc.apvts.getParameter (VelvetEQAudioProcessor::bandId (b, "freq"))->getCurrentValueAsText();
         if (veq::hasGain (bp.type)) line2 += "   " + proc.apvts.getParameter (VelvetEQAudioProcessor::bandId (b, "gain"))->getCurrentValueAsText();
-        line2 += "   Q " + juce::String (bp.q, 2);
+        if (! veq::isFirstOrder (bp.type, bp.slope)) line2 += "   Q " + juce::String (bp.q, 2);
+        if (veq::isCut (bp.type)) line2 += "   " + juce::String (veq::slopeDbPerOct (bp.slope)) + " dB/oct";
+        if (bp.dynOn && veq::canBeDynamic (bp.type)) line1 += "  DYN";
 
-        const float w = 190.0f, h = 42.0f;
+        const float w = 240.0f, h = 42.0f;
         auto box = juce::Rectangle<float> (w, h).withCentre (pos).translated (0.0f, pos.y > plot.getCentreY() ? -44.0f : 44.0f);
         box = box.constrainedWithin (plot.reduced (4.0f));
 
@@ -659,6 +681,7 @@ private:
 
     juce::dsp::FFT fft { fftOrder };
     std::vector<float> window, fftData, pullBuffer;
+    std::vector<double> mags;
     Stream pre, post;
     float analyzerFade = 1.0f, preFade = 0.0f, postFade = 1.0f;
     static constexpr float specMin = -84.0f, specMax = 6.0f;
