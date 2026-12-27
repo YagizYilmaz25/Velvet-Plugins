@@ -6,17 +6,23 @@
 
 #include <utility>
 #include <vector>
+#include "PresetSearch.h"
 
 namespace vsynth
 {
 
 using PresetValues = std::vector<std::pair<const char*, float>>;
 
+// category: the sound's role (an id from presetCategories() in PresetSearch.h), tags: space-separated genre and
+// character ids, desc: one Turkish sentence (the browser's tooltip). 2.0 entries get their metadata from
+// detail::legacyMeta() below, so their text stays exactly as it was.
 struct FactoryPreset
 {
     const char* category;
     const char* name;
     PresetValues values;
+    const char* tags = "";
+    const char* desc = "";
 };
 
 // Choice indexes used below
@@ -27,9 +33,12 @@ struct FactoryPreset
 //  chorus: 0 Off, 1 I, 2 II, 3 I+II
 //  arpmode: 0 Up, 1 Down, 2 Up-Down, 3 Random, 4 Played;  arprate: 0 1/4, 1 1/8, 2 1/8T, 3 1/16, 4 1/16T, 5 1/32
 
-inline const std::vector<FactoryPreset>& factoryPresets()
+namespace detail
 {
-    static const std::vector<FactoryPreset> presets =
+// the 128 presets of 2.0 (program numbers 0-127), values unchanged
+inline std::vector<FactoryPreset> legacyPresets()
+{
+    return
     {
         { "Init", "Init", {} },
 
@@ -1249,6 +1258,174 @@ inline const std::vector<FactoryPreset>& factoryPresets()
             { "chorus", 5 }, { "chorusmix", 40 },
             { "verbtype", 2 }, { "verbdecay", 5.0f }, { "verbmix", 38 }, { "volume", -10.4f } } },
     };
+}
+} // namespace detail
+
+namespace detail
+{
+struct LegacyMeta { const char* category; const char* tags; const char* desc; };
+
+// metadata of the 2.0 presets, by program number
+inline const LegacyMeta* legacyMeta()
+{
+    static const LegacyMeta m[] = {
+        { "Init", "clean modern", "Sade, iki testereli başlangıç sesi; sıfırdan ses tasarlamak için." },
+        { "Bass", "synthwave rnb warm mono glide", "Yumuşak, yuvarlak ve kaymalı mono bas." },
+        { "Bass", "techno synthwave punchy mono aggressive", "Rezonanslı, vurucu kare-testere bas." },
+        { "Bass", "trap hiphop clean mono soft", "Neredeyse saf, temiz sub bas." },
+        { "Bass", "funk house punchy mono glide", "Zıplayan, elastik filtre zarflı bas." },
+        { "Lead", "synthwave rock warm mono glide vintage", "Sıcak, brass renkli mono lead." },
+        { "Lead", "ambient rnb soft mono glide", "Islık gibi ince ve yumuşak lead." },
+        { "Lead", "rock edm aggressive fat wide", "Sert, distortion'lı ve kalın lead." },
+        { "Lead", "synthpop synthwave bright vintage mono", "Pulse genişliği oynayan klasik sync lead." },
+        { "Pad", "ambient synthwave bright wide evolving", "Parlak, camsı ve geniş pad." },
+        { "Pad", "lofi rnb warm soft", "Sıcak, yumuşak bir zemin pad'i." },
+        { "Pad", "ambient cinematic evolving wide airy", "Yavaş hareket eden, ışıltılı pad." },
+        { "Pad", "cinematic ambient warm evolving vintage", "Yavaş açılan, nefesli parafonik pad." },
+        { "Brass & Strings", "synthpop funk bright punchy vintage", "Kısa ve parlak brass vuruşlu klavye sesi." },
+        { "Pluck", "pop lofi warm soft clean", "Ahşap, kuru ve kısa pluck." },
+        { "Chords", "synthpop house warm fat", "Akor çalmaya uygun, dolgun poly ses." },
+        { "Organ", "funk rock warm vintage", "Eski bir kombo org rengi." },
+        { "Arp", "synthwave synthpop bright", "Tırmanan, neon renkli arpej." },
+        { "Arp", "ambient pop soft clean", "Damla gibi kısa notalı arpej." },
+        { "Arp", "synthwave synthpop punchy dark", "Bas oktavında koşan arpej." },
+        { "FX", "cinematic ambient airy evolving", "Gürültüyle yapılmış rüzgâr sesi." },
+        { "FX", "chiptune techno metallic", "S&H ile robotik damlalar." },
+        { "Atmosphere", "cinematic ambient dark evolving wide", "Uzay istasyonu atmosferi." },
+        { "Lead", "synthwave synthpop bright vintage", "Parlak, öne çıkan 80'ler lead'i." },
+        { "Lead", "synthwave synthpop wide warm vintage", "Aynı lead'in geniş, chorus'lu hâli." },
+        { "Lead", "synthwave warm wide", "Yankılı bir gece sürüşü lead'i." },
+        { "Lead", "synthwave synthpop bright vintage", "Kare dalgalı, neon renkli lead." },
+        { "Pluck", "synthwave synthpop bright wide", "Kısa ve yankılı pluck." },
+        { "Pluck", "synthpop pop bright clean", "Kristal gibi parlak bir hook sesi." },
+        { "Brass & Strings", "synthpop synthwave bright vintage fat", "80'ler tarzı poly brass." },
+        { "Pad", "synthwave rnb dark warm wide", "Koyu, kadifemsi bir gece pad'i." },
+        { "Brass & Strings", "synthpop synthwave wide warm vintage", "Geniş retro yaylılar." },
+        { "Bass", "synthpop synthwave punchy mono", "Vurucu retro pop bas." },
+        { "Bass", "pop synthpop dark mono", "Koyu ve sıkı pop bas." },
+        { "Arp", "funk synthpop bright punchy", "Disko ritimli arpej." },
+        { "Keys", "synthpop funk bright soft vintage", "Parlak, yumuşak city pop klavyesi." },
+        { "Lead", "synthwave dark aggressive", "Koyu, gergin synthwave lead'i." },
+        { "Bass", "synthwave dark fat mono", "Koyu ve kalın bas." },
+        { "Bass", "synthwave rock aggressive fat", "Nakaratta öne çıkan, drive'lı bas." },
+        { "Arp", "synthwave soft dark", "Gece havasında yumuşak arpej." },
+        { "Brass & Strings", "synthwave cinematic dark wide", "Koyu synth yaylıları." },
+        { "Lead", "synthwave wide bright", "Geniş, yankılı otoyol lead'i." },
+        { "Lead", "synthwave bright glide", "Kovalamaca havasında parlak lead." },
+        { "Lead", "synthwave warm vintage", "Sıcak, kızıl tonlu lead." },
+        { "Brass & Strings", "synthwave synthpop punchy bright vintage", "Kısa retro brass vuruşu." },
+        { "Pad", "synthwave ambient warm wide vintage", "Puslu, neon renkli pad." },
+        { "Arp", "synthwave bright clean", "Izgara gibi düzenli arpej." },
+        { "Bass", "synthwave rock punchy aggressive", "Hızlı ve vurucu sekizlik bas." },
+        { "Lead", "synthwave soft warm", "Yumuşak synthwave lead'i." },
+        { "Bass", "synthwave punchy dark", "Nabız gibi atan retro bas." },
+        { "Pad", "synthwave warm wide", "Gün batımı pad'i; geniş ve sıcak." },
+        { "Arp", "synthwave bright metallic", "Krom parlaklığında on altılık arpej." },
+        { "Brass & Strings", "synthwave warm fat", "Gece sürüşü brass'ı." },
+        { "Lead", "synthwave aggressive bright", "Sync'li synthwave lead'i." },
+        { "Brass & Strings", "synthwave cinematic warm evolving", "Yavaş açılan gün doğumu yaylıları." },
+        { "Bass", "synthwave dark punchy", "Gece otoyolu bası." },
+        { "Bells", "synthpop bright clean", "Zilli synth-pop klavyesi." },
+        { "Chords", "synthpop punchy bright vintage", "Kısa poly stab." },
+        { "Bass", "synthpop punchy mono", "Oktav atlayan synth-pop bası." },
+        { "Lead", "synthpop rock bright vintage", "İnce, kare dalgalı new wave lead'i." },
+        { "Brass & Strings", "synthpop warm wide vintage", "Ensemble chorus'lu string machine sesi." },
+        { "Pad", "synthpop synthwave evolving bright", "Tempoya göre kesilen (gate) pad." },
+        { "Pluck", "pop clean bright modern", "Temiz ve kısa pop pluck." },
+        { "Chords", "pop edm wide bright modern", "Geniş supersaw akorlar." },
+        { "Bass", "pop clean modern mono", "Temiz pop sub bası." },
+        { "Lead", "pop bright modern", "Parlak pop lead'i." },
+        { "Pad", "pop airy soft modern", "Havalı, ince pop pad'i." },
+        { "Arp", "pop bright clean modern", "Camsı pop arpeji." },
+        { "Keys", "rnb warm soft", "Yumuşak, velocity'ye duyarlı neo-soul klavyesi." },
+        { "Pad", "rnb dark soft wide", "Koyu, ipeksi pad." },
+        { "Bass", "rnb warm mono soft", "Yuvarlak R&B bası." },
+        { "Lead", "rnb soft glide", "Islık gibi yumuşak lead." },
+        { "Keys", "rnb lofi soft warm", "Elektrik piyanoya benzeyen yumuşak klavye." },
+        { "Pluck", "rnb lofi soft dark", "Gece havasında yumuşak pluck." },
+        { "Bells", "trap drill bright metallic", "FM zilli trap melodisi." },
+        { "Pluck", "trap drill dark", "Koyu, reverb'lü pluck." },
+        { "Lead", "drill trap glide dark", "Kaymalı, unison drill lead'i." },
+        { "Lead", "trap bright wide", "Oktavlı testere lead." },
+        { "Pad", "trap drill dark airy", "Hayalet koro pad'i." },
+        { "Keys", "drill trap dark", "Koyu drill klavyesi." },
+        { "Bass", "trap drill glide mono clean", "Kaymalı sub bas." },
+        { "Keys", "hiphop lofi warm vintage", "Tozlu boom bap klavyesi." },
+        { "Lead", "hiphop glide vintage", "İnleyen, kaymalı lead." },
+        { "Brass & Strings", "hiphop lofi warm vintage", "Tozlu, lo-fi yaylılar." },
+        { "Organ", "hiphop funk warm vintage", "Sıcak bir hip-hop orgu." },
+        { "Chords", "hiphop funk warm punchy vintage", "Soul örneği gibi kısa stab." },
+        { "Lead", "edm trance wide bright fat", "Dev supersaw lead." },
+        { "Chords", "edm pop wide evolving modern", "LFO 2 ile nefes alan future bass akorları." },
+        { "Chords", "house warm punchy", "Deep house akor stab'ı." },
+        { "Pluck", "edm bright punchy", "Büyük salon pluck'ı." },
+        { "Pad", "trance edm wide bright", "Süper unison trance pad'i." },
+        { "Arp", "trance house bright", "Progressive house arpeji." },
+        { "Bass", "house punchy mono", "House bas pluck'ı." },
+        { "Lead", "edm trance fat wide aggressive", "En kalın ses: 3 osilatör x 8 unison ve drive." },
+        { "Bass", "techno house mono glide aggressive", "Rezonanslı, kayan acid hattı." },
+        { "Bass", "techno mono aggressive", "Kare dalgalı, ısıran acid." },
+        { "Chords", "techno dark punchy", "Koyu techno stab." },
+        { "Pluck", "techno dark", "Yankılı, hipnotik pluck." },
+        { "Bass", "techno dark fat", "Reverb'lü, gürleyen techno bası." },
+        { "Lead", "techno aggressive metallic", "S&H ile oynayan sert, endüstriyel sync." },
+        { "Brass & Strings", "cinematic dark fat aggressive", "Büyük ve kalın sinematik \"braam\"." },
+        { "Brass & Strings", "cinematic wide warm", "Geniş epik yaylılar." },
+        { "FX", "cinematic dark evolving", "Yükselen gerilim efekti." },
+        { "Atmosphere", "cinematic ambient dark", "Alçak, koyu drone." },
+        { "Atmosphere", "cinematic dark evolving", "Gergin, nabız gibi atan doku." },
+        { "Pad", "cinematic dark airy", "Koyu koro pad'i." },
+        { "FX", "cinematic dark punchy", "Düşen vuruş efekti." },
+        { "Atmosphere", "ambient bright airy", "Camsı atmosfer." },
+        { "Pad", "ambient soft evolving", "Ağır çekim pad'i." },
+        { "Bells", "ambient soft evolving", "Süzülen ziller." },
+        { "Atmosphere", "ambient airy evolving", "Dalga gibi gürültülü pad." },
+        { "Atmosphere", "ambient evolving soft", "Yavaşça kabaran bir nabız." },
+        { "Keys", "lofi warm vintage soft", "Sıcak lo-fi klavye." },
+        { "Pad", "lofi warm vintage", "Bant dalgalanmalı pad." },
+        { "Lead", "lofi soft warm", "Yumuşak lo-fi lead." },
+        { "Bass", "lofi warm soft mono", "Yumuşak lo-fi bas." },
+        { "Bass", "dnb dubstep fat dark", "Akordu açık iki testereyle dalgalanan, yuvarlanan bas." },
+        { "Bass", "dubstep edm aggressive", "Tempoya kilitli LFO'lu wobble bas." },
+        { "Bass", "trap hiphop clean mono", "Saf, tek osilatörlü sub." },
+        { "Bass", "edm house punchy aggressive", "Sync'li, öne çıkan vurucu bas." },
+        { "Bass", "dubstep dnb aggressive metallic", "Üstel FM ile hırlayan bas." },
+        { "Lead", "edm rock aggressive bright", "Mod zarflı sync ile çığlık atan lead." },
+        { "Lead", "synthwave rock vintage glide mono", "Klasik, kaymalı mono testere lead'i." },
+        { "Lead", "chiptune synthpop soft", "Oyuk, kare dalgalı lead." },
+        { "Brass & Strings", "synthpop funk warm vintage", "Klasik poly brass." },
+        { "Brass & Strings", "cinematic synthpop warm wide", "Dolgun analog yaylılar." },
+        { "Keys", "funk rnb bright punchy", "Dar pulse ile clav benzeri, funk'a uygun klavye." },
+        { "Pad", "ambient cinematic bright", "FM zilli, parlak pad." },
+    };
+    return m;
+}
+constexpr int kLegacyCount = 128;
+} // namespace detail
+
+} // namespace vsynth
+
+// 2.1 library (generated by Tools/presetgen: split into parts so every function stays small for MSVC)
+#include "PresetsLibrary.h"
+
+namespace vsynth
+{
+
+inline const std::vector<FactoryPreset>& factoryPresets()
+{
+    static const std::vector<FactoryPreset> presets = []
+    {
+        auto v = detail::legacyPresets();
+        const auto* meta = detail::legacyMeta();
+        for (size_t i = 0; i < v.size() && i < (size_t) detail::kLegacyCount; ++i)
+        {
+            v[i].category = meta[i].category;
+            v[i].tags = meta[i].tags;
+            v[i].desc = meta[i].desc;
+        }
+        addLibraryPresets (v);
+        return v;
+    }();
     return presets;
 }
 

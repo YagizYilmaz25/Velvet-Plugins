@@ -4,20 +4,12 @@ namespace
 {
     constexpr int kKnobUnit = 78;
 
-    // preset categories in menu order, with their display names
-    struct CategoryName { const char* key; const char* display; };
-    const CategoryName kCategories[] = {
-        { "Init", "Başlangıç" }, { "Synthwave", "Synthwave" }, { "80s Synth-Pop", "80'ler Synth-Pop" },
-        { "Modern Pop", "Modern Pop" }, { "R&B", "R&B / Neo-Soul" }, { "Trap", "Trap / Drill" }, { "Hip-Hop", "Hip-Hop" },
-        { "EDM", "EDM / House" }, { "Techno", "Techno / Acid" }, { "Cinematic", "Sinematik" }, { "Ambient", "Ambient" },
-        { "Lo-Fi", "Lo-Fi" }, { "Bass", "Bas" }, { "Lead", "Lead" }, { "Pad", "Pad" }, { "Keys", "Klavye" },
-        { "Brass & Strings", "Brass & Yaylılar" }, { "Arp", "Arpej" }, { "FX", "Efekt" } };
-
     const juce::StringArray& modSourceLabels()
     {
         static const juce::StringArray s { T ("—"), "LFO 1", "LFO 2", T ("Filtre zarfı"), T ("Ses zarfı"), T ("Mod zarfı"),
                                            "Velocity", T ("Mod tekeri"), "Aftertouch", T ("Klavye (nota)"), T ("Rastgele (nota)"),
-                                           "Pitch bend", T ("Unison sırası"), "Makro 1", "Makro 2", "Makro 3", "Makro 4" };
+                                           "Pitch bend", T ("Unison sırası"), "Makro 1", "Makro 2", "Makro 3", "Makro 4",
+                                           T ("Gürültü (yumuşak)") };
         return s;
     }
     const juce::StringArray& modDestLabels()
@@ -26,7 +18,9 @@ namespace
                                            "Osc 1 seviye", "Osc 2 seviye", "Osc 3 seviye", "Osc 4 seviye", T ("Pulse genişliği"),
                                            T ("Filtre kesimi"), "Rezonans", "Filtre morph", T ("Ses seviyesi"), "Pan",
                                            T ("LFO 1 hızı"), T ("LFO 2 hızı"), T ("Drive (sıcaklık)"), T ("Gürültü"), T ("Unison açısı"),
-                                           T ("FM miktarı"), T ("Yankı karışımı"), T ("Reverb karışımı") };
+                                           T ("FM 1>2 miktarı"), T ("Yankı karışımı"), T ("Reverb karışımı"),
+                                           T ("Dalga tablosu konumu"), T ("FM 3>4 miktarı"), "Ring mod", T ("Gürültü tonu"),
+                                           T ("LFO 1 derinliği"), T ("LFO 2 derinliği") };
         return d;
     }
 }
@@ -36,7 +30,9 @@ SynthPanel::SynthPanel (VelvetSynthAudioProcessor& p)
       modeControl (*p.apvts.getParameter ("mode"), juce::StringArray { "POLY", "MONO", "UNISON", "PARA" }),
       scope (p),
       leds (p),
-      keyboard (p)
+      keyboard (p),
+      wtView (p),
+      browser (p, library)
 {
     setLookAndFeel (&lnf);
     lnf.setColour (juce::ComboBox::backgroundColourId, velvet::ui::panelDark);
@@ -208,12 +204,54 @@ SynthPanel::SynthPanel (VelvetSynthAudioProcessor& p)
     filterPlus.knobs = { &addKnob ("filtermorph", "MORPH", " %", "SEM filtresinde tipi kaydırır: 0 alçak geçiren, %50 notch (oyuk), %100 yüksek geçiren."),
                          &prehpf };
 
-    syncFm.title = "SYNC & FM";
-    syncFm.page = 1;
-    syncFm.extras = { { &addToggle ("sync", "SYNC 2>1", "Osilatör 2'yi osilatör 1'e kilitler (hard sync). Osc 2'nin akordunu oynattıkça çığlık atan, metalik bir lead sesi çıkar."), 150, 26, {} },
-                      { &addSegment ("fmmode", { T ("LİNEER"), T ("ÜSTEL") }, "FM tipi: LİNEER sıfırdan geçen FM (zil ve elektrik piyano tınıları), ÜSTEL analog tarzı, daha sert ve kaba."), 150, 26, T ("FM TİPİ") } };
+    // ================================================================ page 2 (DALGA & FM)
+    wtGroup.title = T ("DALGA TABLOSU");
+    wtGroup.page = 2;
+    wtView.setTooltip (T ("Dalga tablosu: bir osilatörde WT dalgası seçince tablonun kareleri burada görünür. Parlayan çizgi "
+                          "şu anki konumdur; KONUM düğmesi ve mod matrisi (Dalga tablosu konumu hedefi) onu tarar."));
+    addChildComponent (wtView);
+    wtGroup.extras = { { &wtView, 470, 150, {} } };
+    wtGroup.extraWidth = 480;
+    wtGroup.knobs = { &addKnob ("wtpos", "KONUM", " %", "Dalga tablosu konumu: bütün WT dalgalarında tablonun hangi karesinin çalacağı. "
+                                                       "Analog'da sinüsten testereye, Vokal'de a'dan u'ya, Org'da yumuşaktan tam registere geçer. "
+                                                       "LFO ya da zarfla oynatınca ses canlanır.") };
+
+    noiseRing.title = T ("GÜRÜLTÜ & RING");
+    noiseRing.page = 2;
+    noiseRing.knobs = { &addKnob ("noisetone", T ("GÜRÜLTÜ TONU"), " %", "Gürültü katmanının rengi: eksi yönde koyulaşır (rüzgâr, uğultu), artı yönde incelir (nefes, tıslama, riser). "
+                                                                          "Mod matrisindeki Gürültü tonu hedefiyle süpürünce riser ve rüzgâr efektleri yapılır.", true),
+                        &addKnob ("ring", "RING 1x2", " %", "Ring modülasyon: osilatör 2, osilatör 1 ile çarpılır. Metalik, çan gibi, akortsuz tınılar; "
+                                                            "robot sesleri ve bilim kurgu efektleri için. Osilatör 1 kapalıyken de çalışır.") };
+
+    syncFm.title = T ("FM 1>2  ·  SYNC");
+    syncFm.page = 2;
+    {
+        auto& ratio = addCombo ("fmratio", { T ("OSC 1"), "1:0.5", "1:1", "1:1.5", "1:2", "1:3", "1:3.5", "1:4", "1:5", "1:7", "1:9", "1:14",
+                                             "1:1.41", "1:2.76", "1:5.4", "1:11" },
+                                "FM oranı. OSC 1: osilatör 1 (kendi dalga ve akordu) osilatör 2'yi modüle eder. Oranlar: osilatör 2'nin frekansının o katında "
+                                "gizli bir sinüs modülatör çalar; osilatör 1 serbest kalır. Tam sayılar (1:1, 1:2) armonik, elektrik piyano ve bas; "
+                                "1:3.5, 1:2.76, 1:1.41 akortsuz, zil ve metal; 1:14 elektrik piyanonun 'tine' vuruşu.");
+        syncFm.extras = { { &addToggle ("sync", "SYNC 2>1", "Osilatör 2'yi osilatör 1'e kilitler (hard sync). Osc 2'nin akordunu oynattıkça çığlık atan, metalik bir lead sesi çıkar."), 150, 26, {} },
+                          { &ratio, 150, 26, T ("ORAN") },
+                          { &addSegment ("fmmode", { T ("LİNEER"), T ("ÜSTEL") }, "FM tipi (OSC 1 oranında): LİNEER sıfırdan geçen FM (zil ve elektrik piyano tınıları), ÜSTEL analog tarzı, daha sert ve kaba."), 150, 26, T ("FM TİPİ") } };
+    }
     syncFm.extraWidth = 160;
-    syncFm.knobs = { &addKnob ("fm", "FM 1>2", " %", "Osilatör 1'in osilatör 2'nin frekansını modüle etmesi. Artırınca metalik ve zil gibi tınılar oluşur.") };
+    syncFm.knobs = { &addKnob ("fm", T ("MİKTAR"), " %", "FM 1>2 miktarı (oranlı modda modülasyon indeksi 0-6). Artırınca parlaklık, zil ve metal tınısı artar."),
+                     &addKnob ("fmfb", T ("GERİ BESLEME"), " %", "Oranlı modda modülatörün kendini modüle etmesi: sinüsten testereye doğru kirlenir. Hırlayan bas ve sert lead'ler için."),
+                     &addKnob ("fmenv", "ZARF", " %", "FM zarfı: her notanın başında FM miktarına eklenen, sonra sönen kısım. Elektrik piyano ve zilin parlak vuruşu buradan gelir."),
+                     &addKnob ("fmdecay", T ("ZARF SÜRESİ"), " s", "FM zarfının sönme süresi. Kısa: vuruşlu, perküsif; uzun: zamanla yumuşayan zil."),
+                     &addKnob ("fmvel", T ("HIZ > FM"), " %", "Velocity'nin iki FM çiftine etkisi: sert basınca daha parlak, yumuşak basınca daha yuvarlak (gerçek elektrik piyano gibi).") };
+
+    fmB.title = T ("FM 3>4");
+    fmB.page = 2;
+    fmB.extras = { { &addCombo ("fm2ratio", { T ("OSC 3"), "1:0.5", "1:1", "1:1.5", "1:2", "1:3", "1:3.5", "1:4", "1:5", "1:7", "1:9", "1:14",
+                                               "1:1.41", "1:2.76", "1:5.4", "1:11" },
+                                "FM 3>4 oranı. OSC 3: osilatör 3 osilatör 4'ü modüle eder. Oranlar: osilatör 4'ün frekansının o katında gizli bir sinüs modülatör çalar."),
+                     150, 26, T ("ORAN") } };
+    fmB.extraWidth = 160;
+    fmB.knobs = { &addKnob ("fm2", T ("MİKTAR"), " %", "FM 3>4 miktarı: ikinci FM çifti. Elektrik piyanoda 'tine' vuruşu ya da zilde ikinci bir parıltı katmanı için."),
+                  &addKnob ("fm2env", "ZARF", " %", "FM 3>4 zarfı: notanın başında eklenen, sonra sönen FM miktarı."),
+                  &addKnob ("fm2decay", T ("ZARF SÜRESİ"), " s", "FM 3>4 zarfının sönme süresi.") };
 
     lfo2.title = T ("LFO 2  ·  HER NOTADA AYRI");
     lfo2.page = 1;
@@ -290,9 +328,11 @@ SynthPanel::SynthPanel (VelvetSynthAudioProcessor& p)
 
     pageMain.setButtonText ("ANA");
     pageMod.setButtonText ("MOD & UNISON");
+    pageWave.setButtonText ("DALGA & FM");
     pageMain.setTooltip (T ("Ana sayfa: osilatörler, filtre, zarflar, LFO, efektler ve arpej."));
-    pageMod.setTooltip (T ("İkinci sayfa: süper unison, filtre tipleri, sync ve FM, LFO 2, mod zarfı, mod matrisi ve makrolar."));
-    for (auto* b : { &pageMain, &pageMod })
+    pageMod.setTooltip (T ("İkinci sayfa: süper unison, filtre tipleri, LFO 2, mod zarfı, mod matrisi ve makrolar."));
+    pageWave.setTooltip (T ("Üçüncü sayfa: dalga tabloları, iki FM çifti (elektrik piyano, zil, FM bas), ring mod ve gürültü tonu."));
+    for (auto* b : { &pageMain, &pageMod, &pageWave })
     {
         b->setClickingTogglesState (true);
         b->setRadioGroupId (4711);
@@ -300,17 +340,19 @@ SynthPanel::SynthPanel (VelvetSynthAudioProcessor& p)
     }
     pageMain.onClick = [this] { if (pageMain.getToggleState()) showPage (0); };
     pageMod.onClick  = [this] { if (pageMod.getToggleState())  showPage (1); };
+    pageWave.onClick = [this] { if (pageWave.getToggleState()) showPage (2); };
 
     for (auto* b : { &prevButton, &nextButton, &presetButton, &saveButton, &loadButton })
         addAndMakeVisible (*b);
     saveButton.setButtonText (T ("KAYDET"));
     loadButton.setButtonText (T ("AÇ"));
-    presetButton.setTooltip (T ("Hazır ayarlar: oklarla gez, isme tıklayınca türlere göre ayrılmış liste açılır."));
+    presetButton.setTooltip (T ("Hazır sesler: isme tıklayınca tarayıcı açılır (arama, kategori, tür ve karakter etiketleri, favoriler). "
+                                "Oklar tarayıcıdaki süzülmüş listede bir önceki / sonraki sese geçer."));
     saveButton.setTooltip (T ("Şu anki sesi kendi preset'in olarak kaydeder (Belgeler/Velvet Synth/Presets)."));
     loadButton.setTooltip (T ("Kaydettiğin bir preset dosyasını açar."));
     prevButton.onClick   = [this] { stepPreset (-1); };
     nextButton.onClick   = [this] { stepPreset (+1); };
-    presetButton.onClick = [this] { showPresetMenu(); };
+    presetButton.onClick = [this] { showBrowser (! browser.isVisible()); };
     saveButton.onClick   = [this] { savePreset(); };
     loadButton.onClick   = [this] { loadPreset(); };
 
@@ -319,6 +361,14 @@ SynthPanel::SynthPanel (VelvetSynthAudioProcessor& p)
     addAndMakeVisible (scope);
     addAndMakeVisible (leds);
     addAndMakeVisible (keyboard);
+
+    browser.onLoad = [this] (const PresetLibrary::Entry& e)
+    {
+        if (e.program >= 0) processorRef.setCurrentProgram (e.program);
+        else processorRef.loadUserPreset (e.file);
+    };
+    browser.onClose = [this] { showBrowser (false); };
+    addChildComponent (browser);
 
     timerCallback();
     startTimerHz (10);
@@ -392,15 +442,16 @@ juce::ComboBox& SynthPanel::addCombo (const juce::String& id, const juce::String
 std::vector<SynthPanel::Group*> SynthPanel::allGroups()
 {
     return { &mixer, &filter, &fenv, &aenv, &lfo, &play, &character, &fx, &space, &arpGroup, &output,
-             &unison, &filterPlus, &syncFm, &lfo2, &lfo1Plus, &modEnv, &macros, &engineGroup };
+             &unison, &filterPlus, &lfo2, &lfo1Plus, &modEnv, &macros, &engineGroup,
+             &wtGroup, &noiseRing, &syncFm, &fmB };
 }
 
 //==============================================================================
 void SynthPanel::showPage (int newPage)
 {
-    page = juce::jlimit (0, 1, newPage);
+    page = juce::jlimit (0, 2, newPage);
     processorRef.editorPage = page;
-    (page == 0 ? pageMain : pageMod).setToggleState (true, juce::dontSendNotification);
+    (page == 0 ? pageMain : (page == 1 ? pageMod : pageWave)).setToggleState (true, juce::dontSendNotification);
 
     // components shared by several groups (e.g. the unison detune knob is only on one) are handled per group
     for (auto* g : allGroups())
@@ -426,8 +477,18 @@ void SynthPanel::showPage (int newPage)
     repaint();
 }
 
+void SynthPanel::showBrowser (bool show)
+{
+    if (show == browser.isVisible()) return;
+    if (show) { browser.setVisible (true); browser.toFront (true); browser.open(); }
+    else browser.setVisible (false);
+    repaint();
+}
+
 void SynthPanel::timerCallback()
 {
+    const float wtPos = processorRef.getParam ("wtpos") / 100.0f;
+    for (auto& row : oscRows) row.wave->setTablePosition (wtPos);
     const auto name = processorRef.getPresetName();
     if (name != shownPresetName)
     {
@@ -449,54 +510,10 @@ void SynthPanel::timerCallback()
     }
 }
 
+// previous / next: through the browser's current (filtered) list, user presets included
 void SynthPanel::stepPreset (int delta)
 {
-    const int count = processorRef.getNumPrograms();
-    const int next = ((processorRef.getCurrentProgram() + delta) % count + count) % count;
-    processorRef.setCurrentProgram (next);
-}
-
-void SynthPanel::showPresetMenu()
-{
-    juce::PopupMenu menu;
-    const auto& list = vsynth::factoryPresets();
-    // every category gathers its presets, wherever they are in the program list
-    for (const auto& cat : kCategories)
-    {
-        juce::PopupMenu sub;
-        int count = 0;
-        for (int i = 0; i < (int) list.size(); ++i)
-            if (juce::String (list[(size_t) i].category) == cat.key)
-            {
-                sub.addItem (i + 1, T (list[(size_t) i].name), true, i == processorRef.getCurrentProgram());
-                ++count;
-            }
-        if (count == 0) continue;
-        if (juce::String (cat.key) == "Init") { menu.addItem (1, T ("Init (başlangıç sesi)"), true, processorRef.getCurrentProgram() == 0); continue; }
-        menu.addSubMenu (T (cat.display) + "  (" + juce::String (count) + ")", sub);
-    }
-
-    // user presets
-    const auto folder = VelvetSynthAudioProcessor::userPresetFolder();
-    auto files = folder.findChildFiles (juce::File::findFiles, false, "*.vsynth");
-    files.sort();
-    if (! files.isEmpty())
-    {
-        juce::PopupMenu user;
-        for (int i = 0; i < files.size(); ++i)
-            user.addItem (1000 + i, files[i].getFileNameWithoutExtension());
-        menu.addSeparator();
-        menu.addSubMenu (T ("Benim presetlerim"), user);
-    }
-
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (presetButton),
-                        [this, files] (int result)
-                        {
-                            if (result >= 1000 && result - 1000 < files.size())
-                                processorRef.loadUserPreset (files[result - 1000]);
-                            else if (result > 0)
-                                processorRef.setCurrentProgram (result - 1);
-                        });
+    browser.step (delta);
 }
 
 void SynthPanel::savePreset()
@@ -512,6 +529,7 @@ void SynthPanel::savePreset()
                               if (f == juce::File()) return;
                               f = f.withFileExtension ("vsynth");
                               processorRef.saveUserPreset (f, f.getFileNameWithoutExtension());
+                              library.rebuild();
                           });
 }
 
@@ -538,7 +556,11 @@ void SynthPanel::paint (juce::Graphics& g)
 
     g.setFont (juce::FontOptions (11.5f));
     g.setColour (juce::Colours::white.withAlpha (0.38f));
-    g.drawText (T ("4 osilatörlü analog synth"), juce::Rectangle<int> (24 + juce::roundToInt (wm) + 14, 10, 170, 44), juce::Justification::centredLeft);
+    {
+        const int x = 24 + juce::roundToInt (wm) + 14;
+        const int w = pageMain.getX() - 10 - x;
+        if (w > 60) g.drawFittedText (T ("4 osilatör · dalga tablosu · FM"), juce::Rectangle<int> (x, 10, w, 44), juce::Justification::centredLeft, 2);
+    }
 
     auto drawPanel = [&g, this] (juce::Rectangle<int> r, const juce::String& t)
     {
@@ -561,9 +583,23 @@ void SynthPanel::paint (juce::Graphics& g)
             g.drawText (juce::String (o + 1), juce::Rectangle<int> (oscBounds.getX() + 8, wb.getY(), 22, wb.getHeight()), juce::Justification::centred);
         }
     }
-    else
+    else if (page == 1)
     {
         drawPanel (matrixBounds, T ("MOD MATRİSİ  ·  KAYNAK  >  HEDEF  ·  MİKTAR"));
+    }
+    else
+    {
+        drawPanel (tipsBounds, T ("TARİFLER"));
+        static const char* tips =
+            "Elektrik piyano (tine): Osc 2 ve Osc 4 sinüs. FM 1>2 oranı 1:1, miktar %8, zarf %30, süre 1.2 s. "
+            "FM 3>4 oranı 1:14, zarf %20, süre 0.25 s. Hız > FM %70.\n"
+            "Zil: Osc 2 sinüs, oran 1:3.5 ya da 1:2.76, zarf %40, süre 2 s; ses zarfında S 0, uzun D.\n"
+            "FM bas: Osc 2 sinüs, oran 1:1, miktar %20, geri besleme %40; Osc 1 alt oktav sub.\n"
+            "Hareketli pad: Osc 1 WT Analog ya da Vokal; mod matrisinde LFO 2 > Dalga tablosu konumu.\n"
+            "Riser: gürültü %60, mod zarfı (A 6 s) > Gürültü tonu ve Filtre kesimi.";
+        g.setFont (juce::FontOptions (12.5f));
+        g.setColour (juce::Colours::white.withAlpha (0.62f));
+        g.drawFittedText (T (tips), tipsBounds.reduced (18, 10).withTrimmedTop (26), juce::Justification::topLeft, 14, 1.0f);
     }
 
     for (auto* grp : allGroups())
@@ -632,9 +668,9 @@ void SynthPanel::resized()
 
     // ---- header: wordmark (painted) | page tabs | presets | voice mode
     auto header = area.removeFromTop (62);
-    modeControl.setBounds (header.removeFromRight (320).withSizeKeepingCentre (320, 30));
-    header.removeFromRight (18);
-    auto pb = header.removeFromRight (470).withSizeKeepingCentre (470, 30);
+    modeControl.setBounds (header.removeFromRight (300).withSizeKeepingCentre (300, 30));
+    header.removeFromRight (16);
+    auto pb = header.removeFromRight (440).withSizeKeepingCentre (440, 30);
     loadButton.setBounds (pb.removeFromRight (56));
     pb.removeFromRight (6);
     saveButton.setBounds (pb.removeFromRight (80));
@@ -643,10 +679,12 @@ void SynthPanel::resized()
     nextButton.setBounds (pb.removeFromRight (32));
     presetButton.setBounds (pb.reduced (4, 0));
     header.removeFromRight (14);
-    auto tabs = header.removeFromRight (236).withSizeKeepingCentre (236, 30);
-    pageMain.setBounds (tabs.removeFromLeft (86));
+    auto tabs = header.removeFromRight (330).withSizeKeepingCentre (330, 30);
+    pageMain.setBounds (tabs.removeFromLeft (70));
     tabs.removeFromLeft (6);
-    pageMod.setBounds (tabs);
+    pageMod.setBounds (tabs.removeFromLeft (124));
+    tabs.removeFromLeft (6);
+    pageWave.setBounds (tabs);
 
     // ---- bottom: scope + keyboard
     auto bottom = area.removeFromBottom (124).withTrimmedBottom (12);
@@ -658,6 +696,26 @@ void SynthPanel::resized()
     keyboard.setKeyWidth ((float) keyboard.getWidth() / 43.0f);
     area.removeFromBottom (10);
 
+    // the preset browser covers the pages (the keyboard stays free to audition)
+    browser.setBounds (area.expanded (4, 4).withTrimmedTop (4));
+
+    if (page == 2)
+    {
+        const int rowH = (area.getHeight() - 20) / 3;
+        auto row1 = area.removeFromTop (rowH + 20);
+        area.removeFromTop (10);
+        auto row2 = area.removeFromTop (rowH - 10);
+        area.removeFromTop (10);
+        auto row3 = area;
+        layoutRow (row1, { &wtGroup, &noiseRing });
+        layoutRow (row2, { &syncFm });
+        fmB.bounds = row3.removeFromLeft (juce::roundToInt ((float) row3.getWidth() * 0.46f));
+        layoutGroup (fmB);
+        row3.removeFromLeft (10);
+        tipsBounds = row3;
+        return;
+    }
+
     if (page == 1)
     {
         auto row1 = area.removeFromTop (196);
@@ -665,7 +723,7 @@ void SynthPanel::resized()
         auto row2 = area.removeFromTop (186);
         area.removeFromTop (10);
         auto row3 = area;
-        layoutRow (row1, { &unison, &filterPlus, &syncFm });
+        layoutRow (row1, { &unison, &filterPlus });
         layoutRow (row2, { &lfo2, &lfo1Plus, &modEnv });
 
         matrixBounds = row3.removeFromLeft (juce::roundToInt ((float) row3.getWidth() * 0.62f));

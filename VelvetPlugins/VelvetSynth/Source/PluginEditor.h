@@ -3,10 +3,12 @@
 #include "PluginProcessor.h"
 #include "UI.h"
 #include "SynthViews.h"
+#include "PresetBrowser.h"
 
 // The whole synth panel, laid out at a fixed design size; the editor scales it.
-// Page 0 (ANA): the classic panel. Page 1 (MOD & UNISON): super unison, filter types, sync / FM, LFO 2,
-// mod envelope, the 8-slot mod matrix, macros and quality. Header, scope and keyboard are on both pages.
+// Page 0 (ANA): the classic panel. Page 1 (MOD & UNISON): super unison, filter types, LFO 2, mod envelope,
+// the 8-slot mod matrix, macros and quality. Page 2 (DALGA & FM, 2.1): wavetables, the two FM operator pairs,
+// ring mod and noise tone. Header, scope and keyboard are on every page; the preset browser opens over the pages.
 class SynthPanel : public juce::Component, private juce::Timer
 {
 public:
@@ -19,6 +21,9 @@ public:
     void resized() override;
     void showPage (int page);
     int  getPage() const { return page; }
+    void showBrowser (bool show);
+    bool isBrowserVisible() const { return browser.isVisible(); }
+    PresetBrowser& getBrowser() { return browser; }
 
 private:
     using APVTS = juce::AudioProcessorValueTreeState;
@@ -74,7 +79,6 @@ private:
     std::vector<Group*> allGroups();
 
     void timerCallback() override;
-    void showPresetMenu();
     void stepPreset (int delta);
     void savePreset();
     void loadPreset();
@@ -98,12 +102,15 @@ private:
     // page 0
     Group mixer, filter, fenv, aenv, lfo, play, character, fx, space, arpGroup, output;
     // page 1
-    Group unison, filterPlus, syncFm, lfo2, lfo1Plus, modEnv, macros, engineGroup;
+    Group unison, filterPlus, lfo2, lfo1Plus, modEnv, macros, engineGroup;
+    // page 2
+    Group wtGroup, noiseRing, syncFm, fmB;
+    juce::Rectangle<int> tipsBounds;
     std::array<ModSlotRow, vsynth::kNumModSlots> modSlots;
     juce::Rectangle<int> matrixBounds;
 
     velvet::ui::SegmentedControl modeControl;
-    juce::TextButton pageMain, pageMod;
+    juce::TextButton pageMain, pageMod, pageWave;
 
     juce::TextButton prevButton { "<" }, nextButton { ">" }, presetButton, saveButton, loadButton;
     std::unique_ptr<juce::FileChooser> chooser;
@@ -111,6 +118,10 @@ private:
     ScopeView scope;
     ModLeds leds;
     SynthKeyboard keyboard;
+    WavetableView wtView;
+
+    PresetLibrary library;
+    PresetBrowser browser;
 
     juce::String shownPresetName;
     int shownFilterType = -1;
@@ -128,6 +139,7 @@ public:
     void paint (juce::Graphics&) override {}
     void resized() override;
     void showPage (int p) { panel.showPage (p); }
+    SynthPanel& getPanel() { return panel; }
 
 private:
     VelvetSynthAudioProcessor& processorRef;

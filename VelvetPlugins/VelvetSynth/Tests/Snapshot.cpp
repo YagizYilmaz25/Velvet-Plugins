@@ -1,5 +1,5 @@
 // Velvet Yakamoz (Velvet Synth): processor-level developer tool (not shipped).
-//   velvetsynth_tool snapshot <out.png> [program] [page 0|1] [scale]   editor picture without a host window
+//   velvetsynth_tool snapshot <out.png> [program] [page 0|1|2, 3 = browser] [scale] [search]   editor picture without a host window
 //   velvetsynth_tool levels                                             loudness table of every factory preset
 //   velvetsynth_tool state <state.bin>                                  load a saved plugin state, print what came back
 //   velvetsynth_tool midi                                               MIDI and arpeggiator checks
@@ -37,6 +37,8 @@ namespace
         else if (name == "bass")   { const int ks[] = { 36, 36, 39, 43, 36, 31 }; for (int i = 0; i < 6; ++i) n.push_back ({ 0.05 + i * 0.35, 0.3, ks[i], 0.9f }); }
         else if (name == "keys")   { const int ks[4][3] = { { 57, 60, 64 }, { 53, 57, 60 }, { 55, 59, 62 }, { 52, 55, 60 } };
                                      for (int c = 0; c < 4; ++c) for (int k : ks[c]) n.push_back ({ 0.05 + c * 0.5, 0.45, k, 0.7f }); }
+        else if (name == "fx")     { n.push_back ({ 0.05, 2.6, 57, 0.8f }); }                       // one long note (risers, drones)
+        else if (name == "hits")   { for (int i = 0; i < 7; ++i) n.push_back ({ 0.05 + i * 0.4, 0.1, i % 2 == 0 ? 45 : 52, 0.9f }); }
         return n;
     }
 
@@ -104,10 +106,21 @@ namespace
         return 20.0 * std::log10 (m + 1e-30);
     }
 
-    // which test pattern suits a preset
-    juce::String patternFor (const vsynth::FactoryPreset& fp)
+    // which test pattern suits a preset (the 2.0 presets keep the choice they were level-matched with)
+    juce::String patternFor (const vsynth::FactoryPreset& fp, int index = 0)
     {
-        const juce::String cat (fp.category), name (juce::String::fromUTF8 (fp.name));
+        // 2.0 presets: their 2.0 menu category decides, as when they were level-matched
+        static const auto legacy = vsynth::detail::legacyPresets();
+        const juce::String cat (index < (int) legacy.size() ? legacy[(size_t) index].category : fp.category), name (juce::String::fromUTF8 (fp.name));
+        if (index >= vsynth::detail::kLegacyCount)
+        {
+            if (cat == "Bass") return "bass";
+            if (cat == "Lead") return "melody";
+            if (cat == "Keys" || cat == "Bells" || cat == "Pluck" || cat == "Chords") return "keys";
+            if (cat == "FX" || cat == "Atmosphere") return "fx";
+            if (cat == "Percussion") return "hits";
+            return "chord";   // pads, organs, brass & strings, arps
+        }
         bool arp = false, mono = false;
         float sustain = 0.8f;
         for (const auto& kv : fp.values)
@@ -141,7 +154,16 @@ static int cmdSnapshot (int argc, char** argv)
 
     juce::AudioBuffer<float> buf (2, 512);
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc->createEditorIfNeeded());
-    if (auto* e = dynamic_cast<VelvetSynthAudioProcessorEditor*> (ed.get())) e->showPage (page);
+    // page 3 = the preset browser over page 1 (optional search text as the 6th argument)
+    if (auto* e = dynamic_cast<VelvetSynthAudioProcessorEditor*> (ed.get()))
+    {
+        e->showPage (page >= 3 ? 0 : page);
+        if (page >= 3)
+        {
+            e->getPanel().showBrowser (true);
+            if (argc > 6) e->getPanel().getBrowser().setSearchText (juce::String::fromUTF8 (argv[6]));
+        }
+    }
     ed->setSize (SynthPanel::kWidth, SynthPanel::kHeight);
     for (int i = 0; i < 70; ++i)
     {
@@ -173,7 +195,7 @@ static int cmdLevels()
         auto p = makeProc();
         p->setCurrentProgram (i);
         p->prepareToPlay (48000.0, 512);
-        const auto pat = patternFor (list[(size_t) i]);
+        const auto pat = patternFor (list[(size_t) i], i);
         auto out = render (*p, 3.0, pattern (pat));
         const double l = lufs (out), pk = peakDb (out);
         byCat[juce::String (list[(size_t) i].category)].push_back (l);
@@ -320,8 +342,10 @@ static int cmdMidi()
 static int cmdCpu (int argc, char** argv)
 {
     const int program = argc > 2 ? juce::String (argv[2]).getIntValue() : 0;
+    const double seconds = argc > 3 ? juce::String (argv[3]).getDoubleValue() : 5.0;
+    const int reps = argc > 4 ? juce::String (argv[4]).getIntValue() : 3;
     double best = 1e9;
-    for (int rep = 0; rep < 3; ++rep)
+    for (int rep = 0; rep < reps; ++rep)
     {
         auto p = makeProc();
         p->setCurrentProgram (program);
@@ -331,7 +355,6 @@ static int cmdCpu (int argc, char** argv)
         render (*p, 0.5, chord);   // warm up
         const auto t0 = std::chrono::steady_clock::now();
         // the notes keep sounding (note-offs at 100 s)
-        const double seconds = 5.0;
         {
             const int total = (int) (seconds * 48000.0), block = 512;
             juce::AudioBuffer<float> buf (2, block);
@@ -343,7 +366,7 @@ static int cmdCpu (int argc, char** argv)
     }
     std::cout << "CPU, whole processor, 48 kHz / 512, 8-note chord held, program " << program << " ("
               << vsynth::factoryPresets()[(size_t) juce::jlimit (0, vsynth::factoryPresetCount() - 1, program)].name << "): "
-              << juce::String (best, 2) << " % of one core (best of 3)\n";
+              << juce::String (best, 2) << " % of one core (best of " << reps << ")\n";
     return 0;
 }
 

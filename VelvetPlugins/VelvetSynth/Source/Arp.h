@@ -48,6 +48,8 @@ public:
         samplesToOff = -1.0;
         wasEnabled = false;
         direction = 1;
+        random.setSeed (0x5eed2101);   // the random mode plays the same sequence on every render / bounce
+        lastRandom = -1;
     }
 
     // Replaces the note events in 'midi' with arpeggio notes when enabled.
@@ -256,7 +258,7 @@ private:
     long long hostStep = 0;
     double samplesToStep = 0.0, samplesToOff = -1.0;
     bool wasEnabled = false;
-    juce::Random random;
+    juce::Random random { 0x5eed2101 };
     juce::MidiBuffer out;                    // reused every block (keeps its capacity)
     std::array<Key, 128> base {};
     std::array<Key, 512> seq {};

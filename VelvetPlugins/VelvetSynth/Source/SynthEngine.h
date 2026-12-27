@@ -31,12 +31,19 @@
 #include <cstring>
 #include <algorithm>
 #include <vector>
+#include "Wavetables.h"
 
 namespace vsynth
 {
 
 constexpr float kPi    = 3.14159265358979323846f;
 constexpr float kTwoPi = 6.28318530717958647692f;
+
+#if defined (_MSC_VER)
+ #define VSYNTH_NOINLINE __declspec(noinline)
+#else
+ #define VSYNTH_NOINLINE __attribute__((noinline))
+#endif
 
 inline float clampf (float x, float lo, float hi) { return x < lo ? lo : (x > hi ? hi : x); }
 // exact float change test without -Wfloat-equal noise
@@ -91,7 +98,10 @@ struct Smooth
 };
 
 //==============================================================================
-enum class Wave { Triangle, Shark, Saw, Square, WidePulse, NarrowPulse, count };
+// 2.1 appends a sine and eight built-in wavetables (choice lists are append-only)
+enum class Wave { Triangle, Shark, Saw, Square, WidePulse, NarrowPulse,
+                  Sine, WtAnalog, WtVocal, WtDigital, WtOrgan, WtGlass, WtPwm, WtReed, WtChip, count };
+inline bool isTableWave (int w) { return w >= (int) Wave::Sine && w < (int) Wave::count; }
 enum class Mode { Poly, Mono, Unison, Para };
 enum class LfoWave { Triangle, Square, Saw, Ramp, SampleHold, Smooth, Sine };
 enum class FilterType { Ladder24, Ladder18, Ladder12, Sem, SemBand };
@@ -101,13 +111,17 @@ enum class OscPhase { Auto, Free, Random, Reset };
 enum ModSrc
 {
     SrcNone, SrcLfo1, SrcLfo2, SrcFiltEnv, SrcAmpEnv, SrcModEnv, SrcVelocity, SrcWheel, SrcAftertouch,
-    SrcKey, SrcRandom, SrcBend, SrcUniIndex, SrcMacro1, SrcMacro2, SrcMacro3, SrcMacro4, kNumSrc
+    SrcKey, SrcRandom, SrcBend, SrcUniIndex, SrcMacro1, SrcMacro2, SrcMacro3, SrcMacro4,
+    SrcNoise,                                        // 2.1: smooth per-note random ("breath")
+    kNumSrc
 };
 enum ModDst
 {
     DstNone, DstPitch, DstOsc1Pitch, DstOsc2Pitch, DstOsc3Pitch, DstOsc4Pitch,
     DstOsc1Level, DstOsc2Level, DstOsc3Level, DstOsc4Level, DstPw, DstCutoff, DstReso, DstMorph,
     DstAmp, DstPan, DstLfo1Rate, DstLfo2Rate, DstDrive, DstNoise, DstUniDetune, DstFm, DstEcho, DstReverb,
+    // 2.1
+    DstWtPos, DstFm2, DstRing, DstNoiseTone, DstLfo1Depth, DstLfo2Depth,
     kNumDst
 };
 inline bool isUnipolarSource (int s)
@@ -193,7 +207,30 @@ struct Params
     std::array<ModSlot, kNumModSlots> mod {};
     std::array<float, 4> macro {};
     float chorusHiss = 0.0f;   // vintage chorus modes only
+
+    // ---- 2.1 (every default keeps the 2.0 sound)
+    float wtPos = 0.0f;        // wavetable position 0..1 (all wavetable oscillators)
+    float noiseTone = 0.0f;    // -1 dark (low-pass) .. 0 flat .. +1 thin (high-pass)
+    float ring = 0.0f;         // osc 2 ring-modulated by osc 1, 0..1
+    int   fmRatio = 0;         // 0 = osc 1 is the modulator (2.0); else a built-in sine at a fixed ratio of osc 2
+    float fmFeedback = 0.0f;   // ratio mode: modulator self-feedback 0..1
+    float fmEnvAmt = 0.0f;     // FM envelope -> FM 1>2 amount
+    float fmDecay = 0.6f;      // FM envelope decay (s)
+    float fmVel = 0.0f;        // velocity -> FM amounts (both pairs)
+    float fm2Amount = 0.0f;    // FM 3>4
+    int   fm2Ratio = 0;        // 0 = osc 3 is the modulator
+    float fm2EnvAmt = 0.0f;
+    float fm2Decay = 0.3f;
 };
+
+// FM ratio choices (modulator : carrier frequency). Index 0 = the oscillator itself is the modulator.
+constexpr int kNumFmRatios = 16;
+inline float fmRatioValue (int i)
+{
+    static const float r[kNumFmRatios] = { 0.0f, 0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 3.5f, 4.0f, 5.0f, 7.0f, 9.0f, 14.0f,
+                                           1.41421356f, 2.76f, 5.4f, 11.0f };
+    return r[std::max (0, std::min (kNumFmRatios - 1, i))];
+}
 
 //==============================================================================
 // Band-limited step (BLEP) and ramp (BLAMP) residual tables.
@@ -277,8 +314,17 @@ public:
     // dt = frequency / sampleRate (cycles per sample; negative = backwards), pw = pulse width 0.05..0.95,
     // syncFrac >= 0: hard-reset the phase 'syncFrac' samples before the current sample.
     // Output is delayed by BlepTables::kZ samples (the same for every oscillator, so it is just latency).
-    enum Kind { kSaw, kPulse, kTri };
-    struct Shape { Kind kind; float d; float up; float down; };   // d = pulse width / triangle peak position
+    enum Kind { kSaw, kPulse, kTri, kTable };
+    // d = pulse width / triangle peak position. kTable: up to 4 band-limited table rows (two frames x two
+    // mip levels) mixed with the weights w; the table itself is already band-limited, so only a hard-sync
+    // reset needs a BLEP / BLAMP.
+    struct Shape
+    {
+        Kind kind; float d; float up; float down;
+        int nt = 0;
+        std::array<const float*, 4> t {};
+        std::array<float, 4> w {};
+    };
 
     float process (Wave w, float dt, float pw, float syncFrac = -1.0f) { return process (shapeOf (w, pw), dt, syncFrac); }
 
@@ -295,6 +341,43 @@ public:
                 return output (value (sh, p));
             }
         }
+        stepCore (sh, dt, syncFrac);
+        return output (value (sh, phase));
+    }
+
+    // a wave change crossfades over a few ms: both shapes run on the same phase, the edges of each are
+    // weighted like its share of the output, so the result is the crossfade of two band-limited oscillators
+    float processXfade (const Shape& from, const Shape& to, float w, float dt, float syncFrac = -1.0f)
+    {
+        const float start = phase;
+        edgeGain = 1.0f - w;
+        stepCore (from, dt, syncFrac);
+        phase = start;
+        edgeGain = w;
+        stepCore (to, dt, syncFrac);
+        edgeGain = 1.0f;
+        return output ((1.0f - w) * value (from, phase) + w * value (to, phase));
+    }
+
+    VSYNTH_NOINLINE static float tableValue (const Shape& s, float p)
+    {
+        constexpr int N = WavetableBank::kSize;
+        const float idx = p * (float) N;
+        int i = (int) idx;
+        i = i < 0 ? 0 : (i > N - 1 ? N - 1 : i);
+        const float fr = idx - (float) i;
+        float y = 0.0f;
+        for (int k = 0; k < s.nt; ++k)
+        {
+            const float* t = s.t[(size_t) k];
+            y += s.w[(size_t) k] * (t[i] + fr * (t[i + 1] - t[i]));
+        }
+        return y;
+    }
+
+private:
+    void stepCore (const Shape& sh, float dt, float syncFrac)
+    {
         dt = clampf (dt, -0.45f, 0.45f);
         if (std::abs (dt) < 1.0e-7f) dt = 1.0e-7f;
         wrapFrac = -1.0f;
@@ -313,13 +396,28 @@ public:
                 const float ds = (sh.up - slope (sh, phase)) * dt;
                 if (nonZero (ds)) addRamp (ds, syncFrac);
             }
+            else if (sh.kind == kTable)
+            {
+                const float ds = (tableSlope (sh, 0.0f) - tableSlope (sh, phase)) * dt;
+                if (nonZero (ds)) addRamp (ds, syncFrac);
+            }
             phase = 0.0f;
             advance (sh, dt, syncFrac, 0.0f);
         }
-
-        return output (value (sh, phase));
     }
 
+    // slope of a table shape, per cycle
+    static float tableSlope (const Shape& s, float p)
+    {
+        constexpr int N = WavetableBank::kSize;
+        int i = (int) (p * (float) N);
+        i = i < 0 ? 0 : (i > N - 1 ? N - 1 : i);
+        float d = 0.0f;
+        for (int k = 0; k < s.nt; ++k) d += s.w[(size_t) k] * (s.t[(size_t) k][i + 1] - s.t[(size_t) k][i]);
+        return d * (float) N;
+    }
+
+public:
     static Shape shapeOf (Wave w, float pw)
     {
         switch (w)
@@ -331,8 +429,57 @@ public:
             // Triangle k = 0.5, Shark k = 0.84 (a bright half-saw, half-triangle shape)
             case Wave::Triangle:    return { kTri, 0.5f, 2.0f / 0.5f, -2.0f / 0.5f };
             case Wave::Shark:       return { kTri, 0.84f, 2.0f / 0.84f, -2.0f / 0.16f };
-            case Wave::Saw: case Wave::count: default: return { kSaw, 1.0f, 0, 0 };
+            case Wave::Saw: case Wave::Sine: case Wave::WtAnalog: case Wave::WtVocal: case Wave::WtDigital: case Wave::WtOrgan:
+            case Wave::WtGlass: case Wave::WtPwm: case Wave::WtReed: case Wave::WtChip: case Wave::count:
+            default: return { kSaw, 1.0f, 0, 0 };
         }
+    }
+
+    // wavetable waves: the frame pair for the position and the mip-level pair for the (highest) increment
+    static Shape tableShape (int wave, float pos, float dtAbs)
+    {
+        const auto& bank = WavetableBank::get();
+        const int table = std::max (0, std::min ((int) WavetableBank::kNumTables - 1, wave - (int) Wave::Sine));
+        Shape s { kTable, 2.0f, 0.0f, 0.0f };
+        const int nf = bank.numFrames (table);
+        const float fp = clampf (pos, 0.0f, 1.0f) * (float) (nf - 1);
+        int f0 = (int) fp;
+        float wf = fp - (float) f0;
+        if (f0 >= nf - 1) { f0 = nf - 1; wf = 0.0f; }
+        int lv = 0;
+        float wl = 0.0f;                         // weight of the next richer level (lv - 1)
+        if (table != WavetableBank::Sine && dtAbs > 1.0e-9f)
+        {
+            const float lf = std::log2 ((float) WavetableBank::kMaxHarmonics * dtAbs / WavetableBank::kTopNorm);
+            if (lf > 0.0f)
+            {
+                lv = (int) std::ceil (lf);
+                wl = (float) lv - lf;
+                if (lv > WavetableBank::kLevels - 1) { lv = WavetableBank::kLevels - 1; wl = 0.0f; }
+            }
+        }
+        auto add = [&s, &bank, table] (int f, int l, float w)
+        {
+            if (w <= 1.0e-6f) return;
+            s.t[(size_t) s.nt] = bank.row (table, f, l);
+            s.w[(size_t) s.nt] = w;
+            ++s.nt;
+        };
+        add (f0, lv, (1.0f - wf) * (1.0f - wl));
+        if (wf > 0.0f) add (f0 + 1, lv, wf * (1.0f - wl));
+        if (wl > 0.0f)
+        {
+            add (f0, lv - 1, (1.0f - wf) * wl);
+            if (wf > 0.0f) add (f0 + 1, lv - 1, wf * wl);
+        }
+        if (s.nt == 0) add (f0, lv, 1.0f);
+        return s;
+    }
+
+    static Shape makeShape (int wave, float pw, float dtAbs, float pos)
+    {
+        if (isTableWave (wave)) return tableShape (wave, pos, dtAbs);
+        return shapeOf ((Wave) std::max (0, std::min ((int) Wave::NarrowPulse, wave)), pw);
     }
 
 private:
@@ -354,6 +501,7 @@ private:
         {
             case kSaw:   return 2.0f * p - 1.0f;
             case kPulse: return p < s.d ? 1.0f : -1.0f;
+            case kTable: return tableValue (s, p);
             case kTri: default: return p < s.d ? -1.0f + s.up * p : 1.0f + s.down * (p - s.d);
         }
     }
@@ -365,7 +513,7 @@ private:
     {
         const float p = phase;
         float target = p + dt * portion;
-        const bool edged = sh.kind != kSaw;
+        const bool edged = sh.kind == kPulse || sh.kind == kTri;
         if (dt > 0.0f)
         {
             if (target >= 1.0f)
@@ -405,6 +553,7 @@ private:
         {
             case kSaw:   addStep (forwards ? -2.0f : 2.0f, frac); break;
             case kPulse: addStep (forwards ? 2.0f : -2.0f, frac); break;
+            case kTable: break;                   // tables are continuous across the wrap
             case kTri: default: addRamp ((sh.up - sh.down) * std::abs (dt), frac); break;
         }
     }
@@ -423,6 +572,7 @@ private:
     void addStep (float amp, float frac)
     {
         constexpr int Z = BlepTables::kZ;
+        amp *= edgeGain;
         frac = clampf (frac, 0.0f, 0.99999f);
         // sample m sees the event at relative time (m - n) + frac; the naive waveform already holds the jump
         // for m >= n, so the residual is the band-limited step minus 1 there and the step itself before.
@@ -438,6 +588,7 @@ private:
     void addRamp (float amp, float frac)
     {
         constexpr int Z = BlepTables::kZ;
+        amp *= edgeGain;
         frac = clampf (frac, 0.0f, 0.99999f);
         for (int j = -Z; j <= Z; ++j)
             acc[(size_t) ((n + j) & kMask)] += amp * BlepTables::lookup (tabs->ramp, (float) j + frac);
@@ -445,6 +596,7 @@ private:
 
     const BlepTables* tabs;
     float phase = 0.0f;
+    float edgeGain = 1.0f;
     int n = 0;
     std::array<float, kRing> naiveRing {};
     std::array<float, kRing> acc {};
@@ -729,6 +881,12 @@ struct SubVoice
     float gain = 1.0f, gL = 0.7071f, gR = 0.7071f;
     float pw = 0.5f;
     float tolerance = 0.0f;              // static per-set tuning offset (component tolerance), -1..1
+    // 2.1
+    std::array<Oscillator::Shape, 4> shape {}, prevShape {};   // control-rate shapes (prev = during a wave crossfade)
+    float wtPos = 0.0f;
+    float modPhase[2] = { 0.0f, 0.0f };  // built-in FM modulators (ratio mode): A -> osc 2, B -> osc 4
+    float fb1 = 0.0f, fb2 = 0.0f;        // modulator A feedback history
+    float modPrev[2] = { 0.0f, 0.0f };   // last modulator outputs (phase modulation works on their change)
 };
 
 struct Voice
@@ -763,6 +921,21 @@ struct Voice
     float noiseLev = 0.0f, mixNorm = 1.0f, preDrive = 1.0f, driveNorm = 1.0f;
     float fm = 0.0f;
     float morph = 0.0f;
+
+    // 2.1: wave crossfades, FM operators, ring mod, noise tone, smooth noise source
+    std::array<int, 4> curWave {}, prevWave {};
+    std::array<float, 4> waveFade { { 1.0f, 1.0f, 1.0f, 1.0f } };
+    // shapes that are the same for every unison sub-voice (no wavetable, no per-voice pulse width): computed
+    // once per voice; bit o of sharedShape says osc o uses them instead of the sub-voice's own
+    std::array<Oscillator::Shape, 4> vShape {}, vPrevShape {};
+    unsigned sharedShape = 0;
+    float fmEnvA = 0.0f, fmEnvB = 0.0f;  // FM envelopes (instant attack, exponential decay)
+    float fm2 = 0.0f;                    // FM 3>4 amount 0..1 (after modulation, envelope and velocity)
+    float fmIdxA = 0.0f, fmIdxB = 0.0f;  // ratio mode: modulation index x ratio (frequency deviation / carrier)
+    float ring = 0.0f;
+    float noiseG = 0.0f, noiseLp = 0.0f;
+    int   noiseFilt = 0;                 // -1 low-pass, 0 off, +1 high-pass
+    float noiseSrc = 0.0f, noiseSrcA = 0.0f, noiseSrcB = 0.0f;
 
     // per-note modulation state
     float lfo2Phase = 0.0f, lfo2Value = 0.0f, lfo2Sh = 0.0f, lfo2ShPrev = 0.0f, lfo2RateMul = 1.0f;
@@ -998,6 +1171,7 @@ public:
         rng = Rng (0xC0FFEEu);
         noiseRng = Rng (0x5EED5u);
         noteRng = Rng (0x1D0C5u);
+        modNoiseRng = Rng (0x0B5E55u);
         setInternalRate (oversampleFactor);
 
         // the random draws for the first oscillator set of voices 0-7 come in the same order as in 1.x
@@ -1064,9 +1238,12 @@ public:
         }
         for (auto& d : distStage) d.setSampleRate (fs);
         fadeStep = 1.0f / (0.005f * fs);                         // 5 ms forced fade
+        waveFadeStep = 1.0f / (0.008f * fs);                     // 8 ms wave crossfade
+        noiseSrcC = 1.0f - std::exp (-kTwoPi * 12.0f / ctrlFs);  // smooth noise source
         dcCoef = std::exp (-kTwoPi * 5.0f / fs);                 // 5 Hz DC blockers
         lfoSmoothC = std::exp (-kTwoPi * 1500.0f / ctrlFs);
         ctrlSmoothC = std::exp (-1.0f / (0.015f * ctrlFs));      // 15 ms parameter smoothing
+        wtSmoothC = std::exp (-1.0f / (0.04f * ctrlFs));         // 40 ms: a jump across a table morphs, never zips
         midiSmoothC = std::exp (-1.0f / (0.006f * ctrlFs));      // 6 ms pitch bend / mod wheel / pressure
         cutoffSmoothC = std::exp (-kTwoPi * 60.0f / ctrlFs);     // as in 1.x (one pole at 60 Hz)
         noteStackSize = 0;
@@ -1083,6 +1260,9 @@ public:
         params.uniCount  = std::max (1, std::min (kMaxUnison, params.uniCount));
         params.polyphony = std::max (1, std::min (kMaxVoices, params.polyphony));
         params.filterType = std::max (0, std::min (4, params.filterType));
+        params.fmRatio  = std::max (0, std::min (kNumFmRatios - 1, params.fmRatio));
+        params.fm2Ratio = std::max (0, std::min (kNumFmRatios - 1, params.fm2Ratio));
+        for (auto& o : params.osc) o.wave = std::max (0, std::min ((int) Wave::count - 1, o.wave));
         if (old.mode != params.mode) allSoundOff();
         // envelope coefficients need exp(); only recompute them when an envelope changed
         if (differs (old.fA, p.fA) || differs (old.fD, p.fD) || differs (old.fS, p.fS) || differs (old.fR, p.fR)
@@ -1406,7 +1586,8 @@ private:
     {
         std::array<Smooth, 4> osc;
         Smooth noise, mixDrive, reso, envAmt, keyTrack, velFilt, lfoPitch, lfoFilter, lfoPw, lfoAmp, atFilter,
-               analog, uniDetune, width, uniBlend, morph, preHpf, fm, distDrive, distTone, distLevel, cutoff;
+               analog, uniDetune, width, uniBlend, morph, preHpf, fm, distDrive, distTone, distLevel, cutoff,
+               wtPos, noiseTone, ring, fmFb, fmEnv, fm2, fm2Env;
         std::array<Smooth, kNumModSlots> amt;
         std::array<Smooth, 4> macro;
     } sm;
@@ -1423,6 +1604,9 @@ private:
         sm.fm.set (params.fmAmount);
         sm.distDrive.set (params.distDrive); sm.distTone.set (params.distTone);  sm.distLevel.set (params.distLevel);
         sm.cutoff.set (params.cutoffHz);
+        sm.wtPos.set (params.wtPos);        sm.noiseTone.set (params.noiseTone); sm.ring.set (params.ring);
+        sm.fmFb.set (params.fmFeedback);    sm.fmEnv.set (params.fmEnvAmt);      sm.fm2.set (params.fm2Amount);
+        sm.fm2Env.set (params.fm2EnvAmt);
         for (int s = 0; s < kNumModSlots; ++s) sm.amt[(size_t) s].set (params.mod[(size_t) s].amount);
         for (int m = 0; m < 4; ++m) sm.macro[(size_t) m].set (params.macro[(size_t) m]);
     }
@@ -1432,7 +1616,8 @@ private:
         for (auto& s : sm.osc) s.snap();
         for (auto* s : { &sm.noise, &sm.mixDrive, &sm.reso, &sm.envAmt, &sm.keyTrack, &sm.velFilt, &sm.lfoPitch, &sm.lfoFilter,
                          &sm.lfoPw, &sm.lfoAmp, &sm.atFilter, &sm.analog, &sm.uniDetune, &sm.width, &sm.uniBlend, &sm.morph,
-                         &sm.preHpf, &sm.fm, &sm.distDrive, &sm.distTone, &sm.distLevel, &sm.cutoff })
+                         &sm.preHpf, &sm.fm, &sm.distDrive, &sm.distTone, &sm.distLevel, &sm.cutoff,
+                         &sm.wtPos, &sm.noiseTone, &sm.ring, &sm.fmFb, &sm.fmEnv, &sm.fm2, &sm.fm2Env })
             s->snap();
         for (auto& s : sm.amt) s.snap();
         for (auto& s : sm.macro) s.snap();
@@ -1455,6 +1640,10 @@ private:
         std::array<ModSlot, kNumModSlots> slots {};
         std::array<bool, 4> oscLevelModulated {};
         bool  noiseModulated = false, fmModulated = false;
+        // 2.1
+        float wtPos = 0, noiseTone = 0, ring = 0, fmFb = 0, fmEnv = 0, fm2 = 0, fm2Env = 0;
+        float ratioA = 0, ratioB = 0, fmDecayCoefA = 0, fmDecayCoefB = 0;
+        bool  depthModulated = false, noiseSrcUsed = false;
     } ctl;
 
     // advance = false only refreshes the derived values (after a snap), without moving smoothers / LFOs
@@ -1487,6 +1676,14 @@ private:
             ctl.preHpfG = gg / (1.0f + gg);
         }
         ctl.fm = sm.fm.next (c);
+        ctl.wtPos = sm.wtPos.next (advance ? wtSmoothC : 1.0f);       ctl.noiseTone = sm.noiseTone.next (c);
+        ctl.ring = sm.ring.next (c);         ctl.fmFb = sm.fmFb.next (c);
+        ctl.fmEnv = sm.fmEnv.next (c);       ctl.fm2 = sm.fm2.next (c);
+        ctl.fm2Env = sm.fm2Env.next (c);
+        ctl.ratioA = fmRatioValue (params.fmRatio);
+        ctl.ratioB = fmRatioValue (params.fm2Ratio);
+        ctl.fmDecayCoefA = std::exp (-4.6f * (float) kCtrl / (std::max (params.fmDecay, 0.002f) * fs));
+        ctl.fmDecayCoefB = std::exp (-4.6f * (float) kCtrl / (std::max (params.fm2Decay, 0.002f) * fs));
         for (int m = 0; m < 4; ++m) ctl.macro[(size_t) m] = sm.macro[(size_t) m].next (c);
 
         // drive pedal: coefficients once per step
@@ -1510,6 +1707,7 @@ private:
         ctl.numSlots = 0;
         ctl.oscLevelModulated.fill (false);
         ctl.noiseModulated = ctl.fmModulated = false;
+        ctl.depthModulated = ctl.noiseSrcUsed = false;
         for (int s = 0; s < kNumModSlots; ++s)
         {
             const auto& ms = params.mod[(size_t) s];
@@ -1519,6 +1717,8 @@ private:
             if (ms.dst >= DstOsc1Level && ms.dst <= DstOsc4Level) ctl.oscLevelModulated[(size_t) (ms.dst - DstOsc1Level)] = true;
             if (ms.dst == DstNoise) ctl.noiseModulated = true;
             if (ms.dst == DstFm) ctl.fmModulated = true;
+            if (ms.dst == DstLfo1Depth || ms.dst == DstLfo2Depth) ctl.depthModulated = true;
+            if (ms.src == SrcNoise) ctl.noiseSrcUsed = true;
         }
 
         // global destinations (LFO 1 rate, send effects): global sources and the newest note
@@ -1588,6 +1788,7 @@ private:
             src[SrcVelocity] = newest->velocity;
             src[SrcKey] = (newest->oscNote[0] - 60.0f) / 72.0f;
             src[SrcRandom] = newest->random;
+            src[SrcNoise] = newest->noiseSrc;
         }
     }
 
@@ -1637,6 +1838,26 @@ private:
             v.lfoFade = std::min (1.0f, v.lfoFade + lfoFadeStep);
             v.lfo2Value = advanceLfo (v.lfo2Phase, v.lfo2Value, v.lfo2Sh, v.lfo2ShPrev, params.lfo2Wave,
                                       params.lfo2RateHz * v.lfo2RateMul * (float) kCtrl / fs, noteRng, lfoSmoothC);
+            v.fmEnvA *= ctl.fmDecayCoefA;
+            v.fmEnvB *= ctl.fmDecayCoefB;
+            if (ctl.noiseSrcUsed)
+            {
+                // smooth random (two poles at ~12 Hz), its own generator so other random draws never move
+                const float r = modNoiseRng.bi();
+                v.noiseSrcA += (r - v.noiseSrcA) * noiseSrcC;
+                v.noiseSrcB += (v.noiseSrcA - v.noiseSrcB) * noiseSrcC;
+                v.noiseSrc = clampf (v.noiseSrcB * 40.0f, -1.0f, 1.0f);
+            }
+        }
+        // a wave change crossfades (8 ms) in a sounding note; a note that just started takes the waves as they are
+        for (int o = 0; o < 4; ++o)
+        {
+            const int w = (int) ctl.waves[(size_t) o];
+            if (w != v.curWave[(size_t) o])
+            {
+                if (advance) { v.prevWave[(size_t) o] = v.curWave[(size_t) o]; v.waveFade[(size_t) o] = 0.0f; }
+                v.curWave[(size_t) o] = w;
+            }
         }
         const float lfo1 = lastLfo * v.lfoFade;
 
@@ -1644,6 +1865,7 @@ private:
         float dst[kNumDst] {};
         float dstUni[kNumDst] {};
         float ampMod = 1.0f;
+        float lfo1Mul = 1.0f, lfo2Mul = 1.0f;    // LFO depth destinations (multiplicative, like Amp)
         if (ctl.numSlots > 0)
         {
             float src[kNumSrc];
@@ -1661,9 +1883,24 @@ private:
             src[SrcBend] = ctl.bend;
             src[SrcUniIndex] = v.uniPos;
             for (int m = 0; m < 4; ++m) src[SrcMacro1 + m] = ctl.macro[(size_t) m];
+            src[SrcNoise] = v.noiseSrc;
+            if (ctl.depthModulated)
+            {
+                for (int s = 0; s < ctl.numSlots; ++s)
+                {
+                    const auto& sl = ctl.slots[(size_t) s];
+                    if (sl.dst != DstLfo1Depth && sl.dst != DstLfo2Depth) continue;
+                    const float sv = src[sl.src];
+                    const float m = clampf (1.0f + sl.amount * (isUnipolarSource (sl.src) ? sv - 1.0f : sv), 0.0f, 2.0f);
+                    (sl.dst == DstLfo1Depth ? lfo1Mul : lfo2Mul) *= m;
+                }
+                src[SrcLfo1] *= lfo1Mul;
+                src[SrcLfo2] *= lfo2Mul;
+            }
             for (int s = 0; s < ctl.numSlots; ++s)
             {
                 const auto& sl = ctl.slots[(size_t) s];
+                if (sl.dst == DstLfo1Depth || sl.dst == DstLfo2Depth) continue;
                 if (sl.dst == DstAmp)
                 {
                     const float sv = src[sl.src];
@@ -1697,22 +1934,42 @@ private:
         const float md = clampf (ctl.mixDrive + dst[DstDrive], 0.0f, 1.0f);
         v.preDrive = 1.0f + md * 5.0f;
         v.driveNorm = (1.0f + 0.25f * md) / (0.6f + 0.4f * v.preDrive);
-        v.fm = ctl.fmModulated ? clampf (ctl.fm + dst[DstFm], 0.0f, 1.0f) : ctl.fm;
+        // FM amounts: knob + modulation + FM envelope, scaled by velocity (2.0 patches: envelope and velocity 0)
+        const float velF = 1.0f - params.fmVel * (1.0f - v.velocity);
+        v.fm  = clampf (ctl.fm + dst[DstFm] + ctl.fmEnv * v.fmEnvA, 0.0f, 1.0f) * velF;
+        v.fm2 = clampf (ctl.fm2 + dst[DstFm2] + ctl.fm2Env * v.fmEnvB, 0.0f, 1.0f) * velF;
+        v.ring = clampf (ctl.ring + dst[DstRing], 0.0f, 1.0f);
+        const bool freeA = params.fmRatio <= 0, freeB = params.fm2Ratio <= 0;
         const bool syncOn = params.sync && mode != Mode::Para;
-        if (((v.mask >> 1) & 1u) && (syncOn || v.fm > 0.0f)) v.mask |= 1u;    // osc 1 drives sync / FM even when muted
+        // osc 1 drives sync / FM / ring even when muted; osc 3 drives FM 3>4
+        if (((v.mask >> 1) & 1u) && (syncOn || (v.fm > 0.0f && freeA) || v.ring > 0.0f)) v.mask |= 1u;
+        if (((v.mask >> 3) & 1u) && v.fm2 > 0.0f && freeB) v.mask |= 4u;
+        // noise tone: one pole, low-pass (dark) or high-pass (thin)
+        {
+            const float t = clampf (ctl.noiseTone + dst[DstNoiseTone], -1.0f, 1.0f);
+            v.noiseFilt = t < -0.01f ? -1 : (t > 0.01f ? 1 : 0);
+            if (v.noiseFilt != 0)
+            {
+                const float fc = std::min (v.noiseFilt < 0 ? 18000.0f * fastExp2 (7.0f * t) : 20.0f * fastExp2 (9.0f * t), fs * 0.2f);
+                const float gg = std::tan (kPi * fc / fs);
+                v.noiseG = gg / (1.0f + gg);
+            }
+        }
 
         // ---- pitch
         const float analog = ctl.analog;
         const float detuneKnob = clampf (ctl.uniDetune + dst[DstUniDetune], 0.0f, 1.0f);
         if (mode == Mode::Unison) v.detuneCents = v.uniPos * detuneKnob * 50.0f;
         else v.detuneCents = 0.0f;
-        const float lfoP = lfo1 * ctl.lfoPitch * ctl.lfoDepth;
+        const float lfo1d = lfo1 * lfo1Mul;      // LFO 1's own routes follow the LFO 1 depth destination
+        const float lfoP = lfo1d * ctl.lfoPitch * ctl.lfoDepth;
         const float tolV = tolerance[(size_t) vi] * analog * 0.03f + v.detuneCents * 0.01f;
         const float pitchMod = 24.0f * dst[DstPitch];
         const float halfSpread = 0.5f * superSpreadCents (detuneKnob) * 0.01f;    // semitones per side
-        const float pwBase = 0.5f + 0.42f * ctl.lfoPw * ctl.lfoDepth * lfo1 + 0.45f * dst[DstPw];
+        const float pwBase = 0.5f + 0.42f * ctl.lfoPw * ctl.lfoDepth * lfo1d + 0.45f * dst[DstPw];
         const float invFs = 1.0f / fs;
         const float common = ctl.baseTune + ctl.bendSemis + lfoP + tolV + pitchMod;
+        const float wtBase = clampf (ctl.wtPos + dst[DstWtPos], 0.0f, 1.0f);
 
         // ---- stereo placement and unison gains
         static const float polyPans[8] = { -0.5f, 0.5f, -0.2f, 0.2f, -0.7f, 0.7f, -0.35f, 0.35f };
@@ -1756,6 +2013,7 @@ private:
                 sv.dt[(size_t) o] = noteToHz (note) * invFs;
             }
             sv.pw = clampf (pwBase + (ns > 1 ? 0.45f * uni * dstUni[DstPw] : 0.0f), 0.06f, 0.94f);
+            sv.wtPos = ns > 1 ? clampf (wtBase + uni * dstUni[DstWtPos], 0.0f, 1.0f) : wtBase;
             if (ns > 1)
             {
                 const float p = clampf (panBase + sv.panPos * ctl.width + uni * dstUni[DstPan], -1.0f, 1.0f);
@@ -1765,11 +2023,64 @@ private:
             }
         }
 
+        // ---- FM operators (ratio mode). The voice's saturating stages (filter, drive) multiply the FM spectrum
+        //      with itself, so its third-order products reach three times its bandwidth; anything above
+        //      (rate - 20 kHz) folds back into the audible band. The index is therefore limited until every sideband
+        //      that matters (index + 3 of them) stays below 0.3 of the internal rate (about 57 kHz at 4x), far above
+        //      hearing. That only bites on very high notes with high ratios (e.g. the 1:14 tine above C6, whose
+        //      modulator alone is then above 15 kHz).
+        auto opIndex = [&v, ns] (int carrier, float amount, float ratio, float fbBeta)
+        {
+            float dtc = 0.0f;
+            for (int s = 0; s < ns; ++s) dtc = std::max (dtc, std::abs (v.sub[(size_t) s].dt[(size_t) carrier]));
+            const float dtm = std::max (dtc * ratio, 1.0e-9f);
+            const float lim = ((0.3f - dtc) / dtm - 3.0f) / (1.0f + 1.5f * fbBeta);
+            return std::min (6.0f * amount, std::max (0.0f, lim)) * ratio;
+        };
+        v.fmIdxA = (! freeA && v.fm > 0.0f && (v.mask & 2u)) ? opIndex (1, v.fm, ctl.ratioA, 1.2f * ctl.fmFb) : 0.0f;
+        v.fmIdxB = (! freeB && v.fm2 > 0.0f && (v.mask & 8u)) ? opIndex (3, v.fm2, ctl.ratioB, 0.0f) : 0.0f;
+
+        // ---- oscillator shapes (wavetables pick their mip level from the highest increment, FM included)
+        {
+            const bool expFm = params.fmMode == 1;
+            const float scale2 = freeA ? (v.fm > 0.0f ? (expFm ? fastExp2 (3.0f * v.fm) : 1.0f + 4.0f * v.fm) : 1.0f) : 1.0f + v.fmIdxA;
+            const float scale4 = freeB ? (v.fm2 > 0.0f ? (expFm ? fastExp2 (3.0f * v.fm2) : 1.0f + 4.0f * v.fm2) : 1.0f) : 1.0f + v.fmIdxB;
+            const bool perSubPw = ns > 1 && (dstUni[DstPw] > 0.0f || dstUni[DstPw] < 0.0f);
+            auto isPulse = [] (int w) { return w == (int) Wave::Square || w == (int) Wave::WidePulse || w == (int) Wave::NarrowPulse; };
+            unsigned shared = 0;
+            for (int o = 0; o < 4; ++o)
+            {
+                if (! ((v.mask >> o) & 1u)) continue;
+                const int cw = v.curWave[(size_t) o], pwv = v.prevWave[(size_t) o];
+                const bool fading = v.waveFade[(size_t) o] < 1.0f;
+                if (isTableWave (cw) || (fading && isTableWave (pwv))) continue;
+                if (perSubPw && (isPulse (cw) || (fading && isPulse (pwv)))) continue;
+                shared |= 1u << o;
+                const float pw0 = v.sub[0].pw;
+                v.vShape[(size_t) o] = Oscillator::makeShape (cw, pw0, 0.0f, 0.0f);
+                if (fading) v.vPrevShape[(size_t) o] = Oscillator::makeShape (pwv, pw0, 0.0f, 0.0f);
+            }
+            v.sharedShape = shared;
+            const unsigned own = v.mask & ~shared;
+            for (int s = 0; s < ns && own != 0u; ++s)
+            {
+                auto& sv = v.sub[(size_t) s];
+                for (int o = 0; o < 4; ++o)
+                {
+                    if (! ((own >> o) & 1u)) continue;
+                    const float dtA = std::abs (sv.dt[(size_t) o]) * (o == 1 ? scale2 : (o == 3 ? scale4 : 1.0f));
+                    sv.shape[(size_t) o] = Oscillator::makeShape (v.curWave[(size_t) o], sv.pw, dtA, sv.wtPos);
+                    if (v.waveFade[(size_t) o] < 1.0f)
+                        sv.prevShape[(size_t) o] = Oscillator::makeShape (v.prevWave[(size_t) o], sv.pw, dtA, sv.wtPos);
+                }
+            }
+        }
+
         // ---- filter
         v.keyOct = (v.oscNote[0] - 60.0f) / 12.0f * ctl.keyTrack
                    + (v.velocity - 0.7f) * ctl.velFilt
                    + cutoffTolerance[(size_t) vi] * analog * 0.06f;
-        const float lfoF = lfo1 * ctl.lfoFilter * ctl.lfoDepth;
+        const float lfoF = lfo1d * ctl.lfoFilter * ctl.lfoDepth;
         const float oct = ctl.cutoffOct + lfoF + ctl.pressure * ctl.atFilter + v.keyOct + fe * ctl.envOct + 6.0f * dst[DstCutoff];
         const float fc = clampf (261.63f * fastExp2 (clampf (oct, -5.0f, 7.0f)), 8.0f, fs * 0.45f);
         const float gT = std::tan (kPi * fc * invFs);
@@ -1785,7 +2096,7 @@ private:
 
         // ---- amplitude
         const float velAmp = 1.0f - params.velToAmp * (1.0f - v.velocity);
-        const float trem = 1.0f - ctl.lfoAmp * ctl.lfoDepth * v.lfoFade * (0.5f + 0.5f * lastLfo);
+        const float trem = 1.0f - ctl.lfoAmp * ctl.lfoDepth * v.lfoFade * lfo1Mul * (0.5f + 0.5f * lastLfo);
         const float ampT = velAmp * trem * ampMod;
 
         if (advance)
@@ -1835,14 +2146,20 @@ private:
             const int nch = stereo ? 2 : 1;
             const unsigned mask = v.mask;
             const float l0 = v.lev[0], l1 = v.lev[1], l2 = v.lev[2], l3 = v.lev[3];
-            const bool doFm = v.fm > 0.0f;
+            const bool freeA = params.fmRatio <= 0, freeB = params.fm2Ratio <= 0;
+            const bool doFm = v.fm > 0.0f && freeA;
+            const bool doFm2 = v.fm2 > 0.0f && freeB;
+            const bool opA = ! freeA && v.fmIdxA > 0.0f, opB = ! freeB && v.fmIdxB > 0.0f;
             const float fmLin = 4.0f * v.fm, fmExp = 3.0f * v.fm;
-            const Wave w0 = ctl.waves[0], w1 = ctl.waves[1], w2 = ctl.waves[2], w3 = ctl.waves[3];
-            for (int s = 0; s < ns; ++s)
-            {
-                const float pw = v.sub[(size_t) s].pw;
-                shapes[(size_t) s] = { Oscillator::shapeOf (w0, pw), Oscillator::shapeOf (w1, pw), Oscillator::shapeOf (w2, pw), Oscillator::shapeOf (w3, pw) };
-            }
+            const float fm2Lin = 4.0f * v.fm2, fm2Exp = 3.0f * v.fm2;
+            const float idxA = v.fmIdxA, idxB = v.fmIdxB, rA = ctl.ratioA, rB = ctl.ratioB;
+            // phase deviation in cycles: index x ratio / (2 pi ratio) of the carrier's cycle
+            const float pmA = opA ? idxA / (kTwoPi * rA) : 0.0f, pmB = opB ? idxB / (kTwoPi * rB) : 0.0f;
+            const float beta = 0.095f * ctl.fmFb;     // feedback (cycles per unit of the summed last two outputs)
+            const bool ringOn = v.ring > 0.0f;
+            const float ring = v.ring;
+            bool fadingWaves = false;
+            for (int o = 0; o < 4; ++o) fadingWaves = fadingWaves || v.waveFade[(size_t) o] < 1.0f;
             const int lane0 = numLanes;
             for (int c = 0; c < nch; ++c) { laneVoice[(size_t) numLanes] = vi; laneCh[(size_t) numLanes] = c; ++numLanes; }
             voiceLane[(size_t) vi] = lane0;
@@ -1853,21 +2170,59 @@ private:
                 for (int s = 0; s < ns; ++s)
                 {
                     auto& sv = v.sub[(size_t) s];
-                    const auto& sh = shapes[(size_t) s];
-                    float m = 0.0f, y1 = 0.0f;
-                    if (mask & 1u) { y1 = sv.osc[0].process (sh[0], sv.dt[0]); m += l0 * y1; }
+                    float m = 0.0f, y1 = 0.0f, y3 = 0.0f;
+                    if (mask & 1u) { y1 = runOsc (sv, v, 0, sv.dt[0], -1.0f); m += l0 * y1; }
                     if (mask & 2u)
                     {
                         float dt2 = sv.dt[1];
                         if (doFm) dt2 = expFm ? dt2 * fastExp2 (fmExp * y1) : dt2 * (1.0f + fmLin * y1);
-                        m += l1 * sv.osc[1].process (sh[1], dt2, sync ? sv.osc[0].wrapFrac : -1.0f);
+                        else if (opA)
+                        {
+                            // built-in sine modulator at a fixed ratio of the carrier, with self-feedback
+                            float ph = sv.modPhase[0] + dt2 * rA;
+                            ph -= std::floor (ph);
+                            sv.modPhase[0] = ph;
+                            const float mo = sineAt (ph + beta * (sv.fb1 + sv.fb2));
+                            sv.fb2 = sv.fb1; sv.fb1 = mo;
+                            // phase modulation (as on classic FM keyboards): the carrier phase moves by
+                            // pmA x modulator, so a modulator with a DC part (feedback) cannot detune the carrier
+                            dt2 += pmA * (mo - sv.modPrev[0]);
+                            sv.modPrev[0] = mo;
+                        }
+                        float y2 = runOsc (sv, v, 1, dt2, sync ? sv.osc[0].wrapFrac : -1.0f);
+                        if (ringOn) y2 *= (1.0f - ring) + ring * y1;
+                        m += l1 * y2;
                     }
-                    if (mask & 4u) m += l2 * sv.osc[2].process (sh[2], sv.dt[2]);
-                    if (mask & 8u) m += l3 * sv.osc[3].process (sh[3], sv.dt[3]);
+                    if (mask & 4u) { y3 = runOsc (sv, v, 2, sv.dt[2], -1.0f); m += l2 * y3; }
+                    if (mask & 8u)
+                    {
+                        float dt4 = sv.dt[3];
+                        if (doFm2) dt4 = expFm ? dt4 * fastExp2 (fm2Exp * y3) : dt4 * (1.0f + fm2Lin * y3);
+                        else if (opB)
+                        {
+                            float ph = sv.modPhase[1] + dt4 * rB;
+                            ph -= std::floor (ph);
+                            sv.modPhase[1] = ph;
+                            const float mo = sineAt (ph);
+                            dt4 += pmB * (mo - sv.modPrev[1]);
+                            sv.modPrev[1] = mo;
+                        }
+                        m += l3 * runOsc (sv, v, 3, dt4, -1.0f);
+                    }
                     if (stereo) { mixC[0] += m * sv.gL; mixC[1] += m * sv.gR; }
                     else mixC[0] += m;
                 }
-                const float noiseS = v.noiseLev * noiseBuf[(size_t) j];
+                if (fadingWaves)
+                    for (auto& wf : v.waveFade) wf = std::min (1.0f, wf + waveFadeStep);
+                float nzIn = noiseBuf[(size_t) j];
+                if (v.noiseFilt != 0)
+                {
+                    const float nv = (nzIn - v.noiseLp) * v.noiseG;
+                    const float lp = nv + v.noiseLp;
+                    v.noiseLp = lp + nv;
+                    nzIn = v.noiseFilt < 0 ? lp : nzIn - lp;
+                }
+                const float noiseS = v.noiseLev * nzIn;
                 for (int c = 0; c < nch; ++c)
                 {
                     float mix = (mixC[c] + noiseS) * v.mixNorm;
@@ -1974,6 +2329,32 @@ private:
         else if (! params.distOn) { distStage[0].reset(); distStage[1].reset(); distDcX[0] = distDcX[1] = distDcY[0] = distDcY[1] = 0.0f; }
     }
 
+    static float runOsc (SubVoice& sv, const Voice& v, int o, float dt, float syncFrac)
+    {
+        const float w = v.waveFade[(size_t) o];
+        const bool sh = ((v.sharedShape >> o) & 1u) != 0u;
+        if (w < 1.0f) return xfadeOsc (sv, v, o, w, dt, syncFrac);
+        return sv.osc[(size_t) o].process (sh ? v.vShape[(size_t) o] : sv.shape[(size_t) o], dt, syncFrac);
+    }
+
+    VSYNTH_NOINLINE static float xfadeOsc (SubVoice& sv, const Voice& v, int o, float w, float dt, float syncFrac)
+    {
+        const bool sh = ((v.sharedShape >> o) & 1u) != 0u;
+        return sv.osc[(size_t) o].processXfade (sh ? v.vPrevShape[(size_t) o] : sv.prevShape[(size_t) o],
+                                                sh ? v.vShape[(size_t) o] : sv.shape[(size_t) o], w, dt, syncFrac);
+    }
+
+    float sineAt (float ph) const
+    {
+        constexpr int N = WavetableBank::kSize;
+        ph -= std::floor (ph);
+        const float idx = ph * (float) N;
+        int i = (int) idx;
+        if (i > N - 1) i = N - 1;
+        const float fr = idx - (float) i;
+        return sineRow[i] + fr * (sineRow[i + 1] - sineRow[i]);
+    }
+
     const float* laneOut (size_t lane, int type) const
     {
         switch ((FilterType) type)
@@ -2057,6 +2438,17 @@ private:
         }
         v.amp = 0.0f;
         v.random = noteRng.bi();
+        // 2.1 state (no random draws here: the 2.0 random sequence stays the same)
+        for (int o = 0; o < 4; ++o) { v.curWave[(size_t) o] = (int) ctl.waves[(size_t) o]; v.waveFade[(size_t) o] = 1.0f; }
+        for (int s = 0; s < v.numSub; ++s)
+        {
+            auto& sv = v.sub[(size_t) s];
+            sv.modPhase[0] = sv.modPhase[1] = 0.0f;
+            sv.fb1 = sv.fb2 = 0.0f;
+            sv.modPrev[0] = sv.modPrev[1] = 0.0f;
+        }
+        v.noiseLp = 0.0f;
+        v.noiseSrcA = v.noiseSrcB = v.noiseSrc = 0.0f;
     }
 
     // LFO 2 and the LFO 1 fade-in restart with every (non-legato) note
@@ -2064,6 +2456,7 @@ private:
     {
         v.lfo2Phase = 0.0f; v.lfo2Sh = noteRng.bi(); v.lfo2ShPrev = v.lfo2Sh;
         v.lfoFade = params.lfoDelaySec > 0.001f ? 0.0f : 1.0f;
+        v.fmEnvA = v.fmEnvB = 1.0f;
     }
 
     void startVoice (Voice& v, int note, float velocity, bool wasPlaying)
@@ -2194,12 +2587,14 @@ private:
     float voiceGain[kMaxVoices][kCtrl] {};
     std::array<int, kMaxLanes> laneVoice {}, laneCh {};
     std::array<int, kMaxVoices> voiceLane {};
-    std::array<std::array<Oscillator::Shape, 4>, kMaxUnison> shapes {};
+    const float* sineRow = WavetableBank::get().row (WavetableBank::Sine, 0, 0);
+    Rng modNoiseRng { 0x0B5E55u };
+    float waveFadeStep = 0.001f, noiseSrcC = 0.003f;
 
     float hostFs = 48000.0f, fs = 192000.0f, ctrlFs = 24000.0f;
     int os = 4;
     int ctrlCountdown = 0;
-    float fadeStep = 0.001f, lfoSmoothC = 0.6f, ctrlSmoothC = 0.99f, midiSmoothC = 0.99f, cutoffSmoothC = 0.98f;
+    float fadeStep = 0.001f, lfoSmoothC = 0.6f, ctrlSmoothC = 0.99f, wtSmoothC = 0.99f, midiSmoothC = 0.99f, cutoffSmoothC = 0.98f;
     float lfoFadeStep = 1.0f;
     Smooth bendSm, wheelSm, pressSm, volumeSm;
     float lfoPhase = 0.0f, shValue = 0.0f, shPrev = 0.0f, lfoSmooth = 0.0f, lastLfo = 0.0f;

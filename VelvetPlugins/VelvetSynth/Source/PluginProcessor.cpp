@@ -5,7 +5,10 @@
 namespace
 {
     const juce::StringArray kModes      { "Poly", "Mono", "Unison", "Para" };
-    const juce::StringArray kWaves      { "Triangle", "Shark", "Saw", "Square", "Wide Pulse", "Narrow Pulse" };
+    const juce::StringArray kWaves      { "Triangle", "Shark", "Saw", "Square", "Wide Pulse", "Narrow Pulse",
+                                          // 2.1
+                                          "Sine", "WT Analog", "WT Vocal", "WT Digital", "WT Organ", "WT Glass",
+                                          "WT PWM", "WT Reed", "WT 8-Bit" };
     const juce::StringArray kRanges     { "LO", "32'", "16'", "8'", "4'", "2'" };
     // choice lists: new items only ever go at the end (saved projects store the index)
     const juce::StringArray kLfoWaves   { "Triangle", "Square", "Saw", "Ramp", "S&H", "Smooth", "Sine" };
@@ -23,11 +26,14 @@ namespace
     const juce::StringArray kQuality    { "Normal", "HQ" };
     const juce::StringArray kModSources { "Off", "LFO 1", "LFO 2", "Filter Env", "Amp Env", "Mod Env", "Velocity", "Mod Wheel",
                                           "Aftertouch", "Key", "Random", "Pitch Bend", "Unison Index",
-                                          "Macro 1", "Macro 2", "Macro 3", "Macro 4" };
+                                          "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Noise" };
     const juce::StringArray kModDests   { "Off", "Pitch", "Osc 1 Pitch", "Osc 2 Pitch", "Osc 3 Pitch", "Osc 4 Pitch",
                                           "Osc 1 Level", "Osc 2 Level", "Osc 3 Level", "Osc 4 Level", "Pulse Width",
                                           "Cutoff", "Resonance", "Filter Morph", "Amp", "Pan", "LFO 1 Rate", "LFO 2 Rate",
-                                          "Drive", "Noise", "Unison Detune", "FM Amount", "Echo Mix", "Reverb Mix" };
+                                          "Drive", "Noise", "Unison Detune", "FM Amount", "Echo Mix", "Reverb Mix",
+                                          "WT Position", "FM 3>4 Amount", "Ring Mod", "Noise Tone", "LFO 1 Depth", "LFO 2 Depth" };
+    const juce::StringArray kFmRatios   { "Osc", "1:0.5", "1:1", "1:1.5", "1:2", "1:3", "1:3.5", "1:4", "1:5", "1:7", "1:9", "1:14",
+                                          "1:1.41", "1:2.76", "1:5.4", "1:11" };
 
     double lfoRateFor (bool sync, int div, float freeRate, double bpm)
     {
@@ -69,7 +75,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetSynthAudioProcessor::c
             { "lforate", "Hz" }, { "lfo2rate", "Hz" }, { "volume", "dB" }, { "verbdecay", "s" }, { "lfodelay", "s" },
             { "o1tune", "st" }, { "o2tune", "st" }, { "o3tune", "st" }, { "o4tune", "st" },
             { "fa", "s" }, { "fd", "s" }, { "fr", "s" }, { "aa", "s" }, { "ad", "s" }, { "ar", "s" },
-            { "ma", "s" }, { "md", "s" }, { "mr", "s" }, { "fs", "" }, { "as", "" }, { "ms", "" } };
+            { "ma", "s" }, { "md", "s" }, { "mr", "s" }, { "fs", "" }, { "as", "" }, { "ms", "" },
+            { "fmdecay", "s" }, { "fm2decay", "s" } };
         const auto it = units.find (id);
         return it != units.end() ? it->second : juce::String ("%");
     };
@@ -214,6 +221,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetSynthAudioProcessor::c
     addFloat  ("chorushiss", "Chorus Hiss", Range (0.0f, 100.0f, 0.1f), 0.0f);
     addChoice ("quality", "Quality", kQuality, 0);
 
+    // 2.1 (appended; every default keeps the 2.0 sound)
+    paramVersion = 3;
+    addFloat  ("wtpos", "Wavetable Position", Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addFloat  ("noisetone", "Noise Tone", Range (-100.0f, 100.0f, 0.1f), 0.0f);
+    addFloat  ("ring", "Ring Mod 1x2", Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addChoice ("fmratio", "FM 1>2 Ratio", kFmRatios, 0);
+    addFloat  ("fmfb", "FM Feedback", Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addFloat  ("fmenv", "FM 1>2 Envelope", Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addFloat  ("fmdecay", "FM 1>2 Env Decay", timeRange (10.0f, 0.8f), 0.6f);
+    addFloat  ("fmvel", "Velocity > FM", Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addFloat  ("fm2", "FM 3>4 Amount", Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addChoice ("fm2ratio", "FM 3>4 Ratio", kFmRatios, 0);
+    addFloat  ("fm2env", "FM 3>4 Envelope", Range (0.0f, 100.0f, 0.1f), 0.0f);
+    addFloat  ("fm2decay", "FM 3>4 Env Decay", timeRange (10.0f, 0.8f), 0.3f);
+
     return { params.begin(), params.end() };
 }
 
@@ -321,6 +343,20 @@ vsynth::Params VelvetSynthAudioProcessor::readParams (double bpm) const
     static const char* macroIds[4] = { "macro1", "macro2", "macro3", "macro4" };
     for (int m = 0; m < 4; ++m) p.macro[(size_t) m] = getParam (macroIds[m]) / 100.0f;
     p.chorusHiss  = getParam ("chorushiss") / 100.0f;
+
+    // 2.1
+    p.wtPos      = getParam ("wtpos") / 100.0f;
+    p.noiseTone  = getParam ("noisetone") / 100.0f;
+    p.ring       = getParam ("ring") / 100.0f;
+    p.fmRatio    = (int) getParam ("fmratio");
+    p.fmFeedback = getParam ("fmfb") / 100.0f;
+    p.fmEnvAmt   = getParam ("fmenv") / 100.0f;
+    p.fmDecay    = getParam ("fmdecay");
+    p.fmVel      = getParam ("fmvel") / 100.0f;
+    p.fm2Amount  = getParam ("fm2") / 100.0f;
+    p.fm2Ratio   = (int) getParam ("fm2ratio");
+    p.fm2EnvAmt  = getParam ("fm2env") / 100.0f;
+    p.fm2Decay   = getParam ("fm2decay");
     return p;
 }
 
@@ -698,7 +734,7 @@ void VelvetSynthAudioProcessor::setStateInformation (const void* data, int sizeI
     setPresetName (currentPresetName (xml->getStringAttribute ("presetName", "Init")));
     currentProgram = juce::jlimit (0, juce::jmax (0, getNumPrograms() - 1), xml->getIntAttribute ("program", 0));
     editorScale = (float) xml->getDoubleAttribute ("uiScale", editorScale);
-    editorPage = juce::jlimit (0, 1, xml->getIntAttribute ("uiPage", 0));
+    editorPage = juce::jlimit (0, 2, xml->getIntAttribute ("uiPage", 0));
 
     auto tree = juce::ValueTree::fromXml (*xml);
     // Parameters missing from the saved state (a 1.x project has none of the 2.0 ones) get their defaults,
