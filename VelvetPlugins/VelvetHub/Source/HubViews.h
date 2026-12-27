@@ -533,7 +533,9 @@ public:
         body.removeFromTop (4.0f);
         g.setColour (juce::Colours::white.withAlpha (0.6f));
         g.setFont (juce::FontOptions (12.5f));
-        const auto tag = p.formerName.isNotEmpty() ? juce::String::fromUTF8 ("Eski adı ") + p.formerName + ". " + p.tagline : p.tagline;
+        // "Eski adı X." in front, unless the description already says it
+        const bool saysOld = p.tagline.containsIgnoreCase (juce::String::fromUTF8 ("eski adı")) || p.tagline.containsIgnoreCase (p.formerName);
+        const auto tag = p.formerName.isNotEmpty() && ! saysOld ? juce::String::fromUTF8 ("Eski adı ") + p.formerName + ". " + p.tagline : p.tagline;
         g.drawFittedText (tag, body.removeFromTop (36.0f).toNearestInt(), juce::Justification::topLeft, 2, 1.0f);
     }
 
