@@ -16,6 +16,20 @@ public static class U {
   public static void Key(byte vk, bool down) { keybd_event(vk, (byte) MapVirtualKey(vk, 0), down ? 0u : 2u, UIntPtr.Zero); System.Threading.Thread.Sleep(25); }
   public static void Type(string s) { foreach (char c in s.ToUpperInvariant()) { Key((byte) c, true); Key((byte) c, false); } }
   public static void Ctrl(char c) { Key(0x11, true); Key((byte) c, true); Key((byte) c, false); Key(0x11, false); }
+  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+  [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+  [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleBitmap(IntPtr dc, int w, int h);
+  [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
+  [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+  [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+  [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, uint op);
+  // a plain copy of the screen. Graphics.CopyFromScreen drops every pixel of the colour (13, 11, 12), GDI+'s own
+  // marker for "not drawn", and so leaves black holes in dark pictures
+  public static IntPtr Grab(int x, int y, int w, int h) {
+    IntPtr s = GetDC(IntPtr.Zero), d = CreateCompatibleDC(s), b = CreateCompatibleBitmap(s, w, h), o = SelectObject(d, b);
+    BitBlt(d, 0, 0, w, h, s, x, y, 0x00CC0020); SelectObject(d, o); DeleteDC(d); ReleaseDC(IntPtr.Zero, s); return b;
+  }
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
@@ -43,13 +57,11 @@ Check ($h -ne 0) "window opens"
 [U]::SetForegroundWindow($h) | Out-Null
 Start-Sleep 5
 
-# 24 bit on purpose: with an alpha channel GDI+ takes the colour (13, 11, 12) for clear and leaves holes in dark pictures
 function Shot($name) {
   $r = New-Object RECT; [U]::GetWindowRect($h, [ref]$r) | Out-Null
   $sb = [System.Windows.Forms.SystemInformation]::VirtualScreen
   $x = [Math]::Max(0, $r.L); $y = [Math]::Max(0, $r.T); $w = [Math]::Min($sb.Width, $r.R) - $x; $t = [Math]::Min($sb.Height, $r.B) - $y
-  $b = New-Object System.Drawing.Bitmap $w, $t, ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b)
-  $g.CopyFromScreen($x, $y, 0, 0, $b.Size)
+  $b = [System.Drawing.Image]::FromHbitmap([U]::Grab($x, $y, $w, $t))
   $enc = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq "image/jpeg"
   $ep = New-Object System.Drawing.Imaging.EncoderParameters 1; $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 82L
   $m = New-Object System.IO.MemoryStream; $b.Save($m, $enc, $ep)
@@ -58,7 +70,7 @@ function Shot($name) {
 # an exact (lossless) piece of the window, in client coordinates
 function Piece($name, $x, $y, $w, $t) {
   $q = New-Object PT; $q.X = $x; $q.Y = $y; [U]::ClientToScreen($h, [ref]$q) | Out-Null
-  $b = New-Object System.Drawing.Bitmap $w, $t, ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($q.X, $q.Y, 0, 0, $b.Size)
+  $b = [System.Drawing.Image]::FromHbitmap([U]::Grab($q.X, $q.Y, $w, $t))
   $m = New-Object System.IO.MemoryStream; $b.Save($m, [System.Drawing.Imaging.ImageFormat]::Png)
   Write-Host "SHOT-BEGIN $name"; [Convert]::ToBase64String($m.ToArray(), "InsertLineBreaks") -split "`r`n" | ForEach-Object { Write-Host $_ }; Write-Host "SHOT-END $name"
 }
