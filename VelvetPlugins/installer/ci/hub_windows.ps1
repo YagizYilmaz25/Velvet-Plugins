@@ -43,11 +43,12 @@ Check ($h -ne 0) "window opens"
 [U]::SetForegroundWindow($h) | Out-Null
 Start-Sleep 5
 
+# 24 bit on purpose: with an alpha channel GDI+ takes the colour (13, 11, 12) for clear and leaves holes in dark pictures
 function Shot($name) {
   $r = New-Object RECT; [U]::GetWindowRect($h, [ref]$r) | Out-Null
   $sb = [System.Windows.Forms.SystemInformation]::VirtualScreen
   $x = [Math]::Max(0, $r.L); $y = [Math]::Max(0, $r.T); $w = [Math]::Min($sb.Width, $r.R) - $x; $t = [Math]::Min($sb.Height, $r.B) - $y
-  $b = New-Object System.Drawing.Bitmap $w, $t; $g = [System.Drawing.Graphics]::FromImage($b)
+  $b = New-Object System.Drawing.Bitmap $w, $t, ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b)
   $g.CopyFromScreen($x, $y, 0, 0, $b.Size)
   $enc = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq "image/jpeg"
   $ep = New-Object System.Drawing.Imaging.EncoderParameters 1; $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 82L
@@ -57,7 +58,7 @@ function Shot($name) {
 # an exact (lossless) piece of the window, in client coordinates
 function Piece($name, $x, $y, $w, $t) {
   $q = New-Object PT; $q.X = $x; $q.Y = $y; [U]::ClientToScreen($h, [ref]$q) | Out-Null
-  $b = New-Object System.Drawing.Bitmap $w, $t; $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($q.X, $q.Y, 0, 0, $b.Size)
+  $b = New-Object System.Drawing.Bitmap $w, $t, ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($q.X, $q.Y, 0, 0, $b.Size)
   $m = New-Object System.IO.MemoryStream; $b.Save($m, [System.Drawing.Imaging.ImageFormat]::Png)
   Write-Host "SHOT-BEGIN $name"; [Convert]::ToBase64String($m.ToArray(), "InsertLineBreaks") -split "`r`n" | ForEach-Object { Write-Host $_ }; Write-Host "SHOT-END $name"
 }

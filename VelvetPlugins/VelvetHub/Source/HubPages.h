@@ -64,7 +64,7 @@ inline void paintShot (juce::Graphics& g, const juce::String& id, juce::Rectangl
     g.setColour (juce::Colours::white.withAlpha (0.13f)); g.strokePath (shape, juce::PathStrokeType (1.0f));
 }
 // Light that fades to nothing inside an oval. Worked out pixel by pixel with a little noise in the rounding,
-// so it has no steps and no edge on any system (a drawn gradient shows a dark ring where it is nearly clear).
+// so it has no steps and no edge on any system.
 inline void glowOval (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour hue, float a)
 {
     const float s = pixelScale (g); const int w = juce::jmax (2, juce::roundToInt (r.getWidth() * s)), h = juce::jmax (2, juce::roundToInt (r.getHeight() * s));
