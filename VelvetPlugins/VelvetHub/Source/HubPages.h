@@ -34,7 +34,7 @@ struct Layer
         const float s = pixelScale (g); const int w = juce::jmax (1, (int) std::ceil (area.getWidth() * s)), h = juce::jmax (1, (int) std::ceil (area.getHeight() * s));
         if (! image.isValid() || k != key || image.getWidth() != w || image.getHeight() != h)
         {
-            image = {}; image = juce::Image (juce::Image::ARGB, w, h, true); key = k; scale = s;
+            image = {}; image = picture (juce::Image::ARGB, w, h, true); key = k; scale = s;
             juce::Graphics ig (image); ig.addTransform (juce::AffineTransform::translation (-area.getX(), -area.getY()).scaled (s)); paint (ig);
         }
         // land on whole screen pixels, so text in the picture stays as sharp as text drawn directly

@@ -371,7 +371,7 @@ public:
         g.setOpacity (1.0f);
         if (! shadow.isValid() || shadow.getWidth() != getWidth() || shadow.getHeight() != getHeight())
         {
-            shadow = juce::Image (juce::Image::ARGB, juce::jmax (1, getWidth()), juce::jmax (1, getHeight()), true);
+            shadow = picture (juce::Image::ARGB, getWidth(), getHeight(), true);
             juce::Graphics sg (shadow); juce::Path p; p.addRoundedRectangle (r, r.getHeight() * 0.5f);
             juce::DropShadow (juce::Colours::black.withAlpha (0.55f), 18, { 0, 5 }).drawForPath (sg, p);
         }

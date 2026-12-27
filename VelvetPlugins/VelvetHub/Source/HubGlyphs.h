@@ -343,7 +343,7 @@ inline void paintIcon (juce::Graphics& g, Icon i, juce::Rectangle<float> r, juce
 // Very fine noise over dark gradients: without it an 8-bit screen shows them as steps.
 struct GrainImage
 {
-    GrainImage() : image (juce::Image::ARGB, 256, 256, true)
+    GrainImage() : image (picture (juce::Image::ARGB, 256, 256, true))
     {
         juce::Random r (0x7e17e7); juce::Image::BitmapData d (image, juce::Image::BitmapData::writeOnly);
         for (int y = 0; y < 256; ++y) for (int x = 0; x < 256; ++x)

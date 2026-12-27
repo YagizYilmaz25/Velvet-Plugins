@@ -237,15 +237,15 @@ private:
         const auto finish = [this, v] { for (int i = 0; i < 4; ++i) scroll[i].setVisible (i == v); updateFade(); };
         if (! animated || reducedMotion() || ! isShowing()) { finish(); return; }
         const float k = pictureScale();
-        const auto picture = [&] (juce::Component& c)   // solid, so drawing it is a plain copy
+        const auto takePicture = [&] (juce::Component& c)   // solid, so drawing it is a plain copy
         {
-            juce::Image im (solidFormat, juce::jmax (1, juce::roundToInt ((float) c.getWidth() * k)), juce::jmax (1, juce::roundToInt ((float) c.getHeight() * k)), false);
+            auto im = picture (solidFormat, juce::roundToInt ((float) c.getWidth() * k), juce::roundToInt ((float) c.getHeight() * k), false);
             juce::Graphics g (im); g.fillAll (col::bg); g.addTransform (juce::AffineTransform::scale (k)); c.paintEntireComponent (g, true);
             return im;
         };
-        const auto a = picture (scroll[old]);
+        const auto a = takePicture (scroll[old]);
         scroll[v].setVisible (true);
-        const auto b = picture (scroll[v]);
+        const auto b = takePicture (scroll[v]);
         for (auto& each : scroll) each.setVisible (false);   // the pictures stand in for them
         stage.run (m, a, b, s, finish);
         capsule.toFront (false); sheet.toFront (false);
