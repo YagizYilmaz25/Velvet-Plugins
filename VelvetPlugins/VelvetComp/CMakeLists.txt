@@ -28,7 +28,7 @@ juce_add_plugin(VelvetComp
     PLUGIN_CODE               Vcmp
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Comp"
-    PLUGIN_NAME               "Velvet Clasp"
+    PLUGIN_NAME               "Velvet Compressor"
     BUNDLE_ID                 com.velvetaudio.velvetcomp
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (vokal, gitar, mikrofon) işlemek için kullanır."

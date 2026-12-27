@@ -94,7 +94,7 @@ void SyrupPanel::timerCallback()
 
 void SyrupPanel::paint (juce::Graphics& g)
 {
-    velvet::paintBackground (g, getLocalBounds().toFloat(), "SYRUP");
+    velvet::paintBackground (g, getLocalBounds().toFloat(), "SlowMo");
     const auto pal = velvet::ui::makePalette();
     for (const auto& c : captions)
         velvet::design::paintCaption (g, c.text, c.r.toFloat(), juce::Justification::centredLeft, velvet::design::ink::muted());

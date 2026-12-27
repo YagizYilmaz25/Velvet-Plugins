@@ -28,7 +28,7 @@ juce_add_plugin(VelvetSampler
     PLUGIN_CODE               Vsm1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Sampler"
-    PLUGIN_NAME               "Velvet Kolaj"
+    PLUGIN_NAME               "Velvet LoopSampler"
     BUNDLE_ID                 com.velvetaudio.velvetsampler
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

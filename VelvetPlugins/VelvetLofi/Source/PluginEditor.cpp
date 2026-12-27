@@ -183,7 +183,7 @@ void SepiaPanel::paint (juce::Graphics& g)
             g.fillRect (r.nextFloat() * b.getWidth(), r.nextFloat() * b.getHeight(), 1.0f, 1.0f);
     }
 
-    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 360.0f, 44.0f), "SEPIA", lnf.palette());
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 360.0f, 44.0f), "LofiTape", lnf.palette());
 
     for (int i = 0; i < kCount; ++i)
     {

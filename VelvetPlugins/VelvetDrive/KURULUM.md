@@ -1,11 +1,11 @@
-# Velvet Kiln (eski adı Velvet Drive) – Kurulum ve Kullanım
+# Velvet Overdrive (eski adı Velvet Drive) – Kurulum ve Kullanım
 
 Elektro gitar için tam bir rig: **pedal → lambalı amfi → kabin**, önünde noise gate. Synth, bas ve davula
 distortion vermek için de kullanılır.
 
 ## Kurulum
 `Velvet Plugins Setup.exe` dosyasını çalıştır, **Velvet Drive** kutusu işaretli olsun.
-FL Studio: **Options > Manage plugins > Find installed plugins** → gitar kanalının Mixer insert'üne **Velvet Kiln**
+FL Studio: **Options > Manage plugins > Find installed plugins** → gitar kanalının Mixer insert'üne **Velvet Overdrive**
 (dosya adı hâlâ Velvet Drive.vst3; eski projeler aynen açılır).
 Gitarı ses kartının **Hi-Z / Instrument** girişine bağla (ses kartında "INST" düğmesi varsa aç).
 

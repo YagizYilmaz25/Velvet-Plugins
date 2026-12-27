@@ -104,7 +104,7 @@ void VelvetTuneAudioProcessorEditor::timerCallback()
 
 void VelvetTuneAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    velvet::paintBackground (g, getLocalBounds().toFloat(), "COMPASS");
+    velvet::paintBackground (g, getLocalBounds().toFloat(), "PitchFix");
 
     velvet::paintGroup (g, keyArea, "TON");
     velvet::paintGroup (g, voiceArea, "SES");

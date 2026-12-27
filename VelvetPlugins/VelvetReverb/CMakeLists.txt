@@ -29,7 +29,7 @@ juce_add_plugin(VelvetReverb
     PLUGIN_MANUFACTURER_CODE  Vlvt
     PLUGIN_CODE               Vrv1
     FORMATS                   ${VELVET_FORMATS}
-    PLUGIN_NAME               "Velvet Kubbe"
+    PLUGIN_NAME               "Velvet SpaceVerb"
     PRODUCT_NAME              "Velvet Reverb"
     VST3_CATEGORIES           Fx Reverb
     AU_MAIN_TYPE              kAudioUnitType_Effect

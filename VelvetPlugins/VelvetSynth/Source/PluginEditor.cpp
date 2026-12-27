@@ -552,7 +552,7 @@ void SynthPanel::paint (juce::Graphics& g)
 
     velvet::design::paintBackdrop (g, b, lnf.palette());
 
-    const float wm = velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 260.0f, 44.0f), "YAKAMOZ", lnf.palette());
+    const float wm = velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 260.0f, 44.0f), "PolySynth", lnf.palette());
 
     g.setFont (juce::FontOptions (11.5f));
     g.setColour (juce::Colours::white.withAlpha (0.38f));

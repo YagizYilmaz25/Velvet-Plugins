@@ -125,7 +125,7 @@ void LagoonPanel::timerCallback()
 
 void LagoonPanel::paint (juce::Graphics& g)
 {
-    velvet::paintBackground (g, getLocalBounds().toFloat(), "LAGOON");
+    velvet::paintBackground (g, getLocalBounds().toFloat(), "Chorus");
     g.setFont (velvet::design::captionFont (10.5f));
     g.setColour (velvet::design::ink::muted());
     for (const auto& [t, r] : captions)

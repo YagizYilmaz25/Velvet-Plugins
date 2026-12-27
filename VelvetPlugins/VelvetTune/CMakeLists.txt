@@ -29,7 +29,7 @@ juce_add_plugin(VelvetTune
     PLUGIN_CODE               Vtun
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Tune"
-    PLUGIN_NAME               "Velvet Compass"
+    PLUGIN_NAME               "Velvet PitchFix"
     BUNDLE_ID                 com.velvetaudio.velvettune
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (vokal mikrofonu) işlemek için kullanır."

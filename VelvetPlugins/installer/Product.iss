@@ -145,6 +145,12 @@ Name: "{autodesktop}\{#DName}"; Filename: "{app}\{#PName}.exe"
 Type: files; Name: "{group}\{#PName}.lnk"
 Type: files; Name: "{autodesktop}\{#PName}.lnk"
 #endif
+[InstallDelete]
+; names used for one day (Dec 2026) before the final names
+Type: files; Name: "{group}\Velvet Tokmak.lnk"
+Type: files; Name: "{autodesktop}\Velvet Tokmak.lnk"
+Type: files; Name: "{group}\Velvet Citadel.lnk"
+Type: files; Name: "{autodesktop}\Velvet Citadel.lnk"
 #endif
 
 [Registry]

@@ -142,7 +142,7 @@ void VelvetSamplerAudioProcessorEditor::timerCallback()
 
 void VelvetSamplerAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    velvet::paintBackground (g, getLocalBounds().toFloat(), "KOLAJ");
+    velvet::paintBackground (g, getLocalBounds().toFloat(), "LoopSampler");
     g.setFont (velvet::design::captionFont (10.5f));
     g.setColour (velvet::design::ink::muted());
     g.drawText ("LOOP",   loopControl.getBounds().translated (0, -17).withHeight (15), juce::Justification::centredLeft);

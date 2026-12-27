@@ -153,7 +153,7 @@ void CanyonPanel::timerCallback()
 
 void CanyonPanel::paint (juce::Graphics& g)
 {
-    velvet::paintBackground (g, getLocalBounds().toFloat(), "CANYON");
+    velvet::paintBackground (g, getLocalBounds().toFloat(), "EchoDelay");
     g.setFont (velvet::design::captionFont (10.5f));
     g.setColour (velvet::design::ink::muted());
     g.drawText ("STEREO", stereoControl.getBounds().translated (0, -18).withHeight (16), juce::Justification::centredLeft);

@@ -29,7 +29,7 @@ juce_add_plugin(VelvetLimit
     PLUGIN_CODE               Vlim
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Limit"
-    PLUGIN_NAME               "Velvet Zenith"
+    PLUGIN_NAME               "Velvet MasterLimiter"
     BUNDLE_ID                 com.velvetaudio.velvetlimit
     MICROPHONE_PERMISSION_ENABLED FALSE
     IS_SYNTH                  FALSE

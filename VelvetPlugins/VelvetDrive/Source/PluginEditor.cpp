@@ -71,7 +71,7 @@ void VelvetDriveAudioProcessorEditor::timerCallback()
 
 void VelvetDriveAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    velvet::paintBackground (g, getLocalBounds().toFloat(), "KILN");
+    velvet::paintBackground (g, getLocalBounds().toFloat(), "Overdrive");
     velvet::paintGroup (g, gPedal, "PEDAL");
     velvet::paintGroup (g, gAmp, "AMP");
     velvet::paintGroup (g, gInput, "INPUT & GATE");

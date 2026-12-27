@@ -494,7 +494,7 @@ public:
         }
         seq.updateMatchedPairs();
         juce::MidiFile mf; mf.setTicksPerQuarterNote (ppq); mf.addTrack (seq);
-        auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Velvet Kolaj " + juce::File::createLegalFileName (s->name) + " slices.mid");
+        auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Velvet LoopSampler " + juce::File::createLegalFileName (s->name) + " slices.mid");
         f.deleteFile();
         if (auto os = f.createOutputStream()) { mf.writeTo (*os); os->flush(); }
         juce::DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this, [this] { dragging = false; });

@@ -1,10 +1,10 @@
-# Velvet Tide (eski adı: Velvet Sidechain) – Sidechain ve hacim şekillendirici
+# Velvet SidePump (eski adı: Velvet Sidechain) – Sidechain ve hacim şekillendirici
 
 Eğri çizerek sidechain pompası (Shape) ya da frekansa göre ducking (Spectral).
-FL Studio'da **Velvet Tide** adıyla görünür; dosya adı (`Velvet Sidechain.vst3`) aynı kaldığı için eski projeler açılır.
+FL Studio'da **Velvet SidePump** adıyla görünür; dosya adı (`Velvet Sidechain.vst3`) aynı kaldığı için eski projeler açılır.
 
 ## Kurulum
-Velvet Hub → **Velvet Tide** → Kur. FL Studio'da ducking uygulanacak kanalın (bas, pad, synth…) insert'ine ekle.
+Velvet Hub → **Velvet SidePump** → Kur. FL Studio'da ducking uygulanacak kanalın (bas, pad, synth…) insert'ine ekle.
 
 ## Tetikleme (TRIGGER)
 - **Sync**: tempoya kilitli, yönlendirme gerekmez. 2.0'da **gecikmesiz** (latency 0).

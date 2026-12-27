@@ -1,10 +1,10 @@
-# Velvet Clasp (eski adı: Velvet Comp) – Kompresör
+# Velvet Compressor (eski adı: Velvet Comp) – Kompresör
 
 Davul, vokal, bas, mix bus ve master için kompresör. Altı karakter, look-ahead, M/S, harici sidechain, sidechain EQ ve oversampling.
-FL Studio'da **Velvet Clasp** adıyla görünür; dosya adı (`Velvet Comp.vst3`) aynı kaldığı için eski projeler aynı sesle açılır.
+FL Studio'da **Velvet Compressor** adıyla görünür; dosya adı (`Velvet Comp.vst3`) aynı kaldığı için eski projeler aynı sesle açılır.
 
 ## Kurulum
-Velvet Hub → **Velvet Clasp** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**, sonra mixer insert'ine ekle.
+Velvet Hub → **Velvet Compressor** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**, sonra mixer insert'ine ekle.
 
 ## Karakterler (CHARACTER)
 - **Bus**: VCA bus kompresörü; davul grubu ve mix bus için yapıştırıcı.

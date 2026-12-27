@@ -289,7 +289,7 @@ private:
         g.fillRoundedRectangle (label, 6.0f);
         g.setColour (juce::Colour (0xff1a1218));
         g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-        g.drawText ("VELVET SEPIA   C-60", label.removeFromTop (18.0f).reduced (8.0f, 0.0f), juce::Justification::centredLeft);
+        g.drawText ("VELVET LOFITAPE   C-60", label.removeFromTop (18.0f).reduced (8.0f, 0.0f), juce::Justification::centredLeft);
 
         // window with the two reels
         auto window = label.reduced (label.getWidth() * 0.1f, label.getHeight() * 0.12f);

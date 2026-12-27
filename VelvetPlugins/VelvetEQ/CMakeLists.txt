@@ -28,7 +28,7 @@ juce_add_plugin(VelvetEQ
     PLUGIN_CODE               Veq1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet EQ"
-    PLUGIN_NAME               "Velvet Contour"
+    PLUGIN_NAME               "Velvet MixEQ"
     VST3_CATEGORIES           Fx EQ
     BUNDLE_ID                 com.velvetaudio.velveteq
     MICROPHONE_PERMISSION_ENABLED TRUE

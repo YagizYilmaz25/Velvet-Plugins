@@ -1,4 +1,4 @@
-# Velvet Tokmak (eski adı: Velvet Drummer)
+# Velvet BeatMaker (eski adı: Velvet Drummer)
 
 Şarkını dinler, seçtiğin türde bateri yazar. Ses değil **MIDI** üretir: FL Studio'ya sürükleyip istediğin bateri eklentisiyle çaldırırsın.
 

@@ -218,7 +218,7 @@ void VelvetVoxAudioProcessorEditor::timerCallback()
 
 void VelvetVoxAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    velvet::paintBackground (g, getLocalBounds().toFloat(), "LARK");
+    velvet::paintBackground (g, getLocalBounds().toFloat(), "VocalChain");
     g.setFont (velvet::design::captionFont (10.5f));
     g.setColour (velvet::design::ink::muted());
     g.drawText ("STYLE", styleControl.getBounds().translated (-60, 0).withWidth (54), juce::Justification::centredRight);

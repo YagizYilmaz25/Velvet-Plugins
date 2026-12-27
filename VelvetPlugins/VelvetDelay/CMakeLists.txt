@@ -28,7 +28,7 @@ juce_add_plugin(VelvetDelay
     PLUGIN_CODE               Vdl1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Delay"
-    PLUGIN_NAME               "Velvet Canyon"
+    PLUGIN_NAME               "Velvet EchoDelay"
     BUNDLE_ID                 com.velvetaudio.velvetdelay
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

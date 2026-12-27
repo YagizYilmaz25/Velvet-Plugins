@@ -676,7 +676,7 @@ inline std::vector<uint8_t> writeMidi (const std::vector<Note>& notes, const Ana
     auto ticks = [&] (double sec) { return (uint32_t) std::max (0.0, std::round (sec * tempoBpm / 60.0 * ppq)); };
 
     std::vector<uint8_t> t0;   // tempo / meter / markers
-    vlq (t0, 0); t0.insert (t0.end(), { 0xFF, 0x03 }); { const char* nm = "Velvet Tokmak"; vlq (t0, (uint32_t) std::strlen (nm)); t0.insert (t0.end(), nm, nm + std::strlen (nm)); }
+    vlq (t0, 0); t0.insert (t0.end(), { 0xFF, 0x03 }); { const char* nm = "Velvet BeatMaker"; vlq (t0, (uint32_t) std::strlen (nm)); t0.insert (t0.end(), nm, nm + std::strlen (nm)); }
     const uint32_t us = (uint32_t) std::round (60000000.0 / tempoBpm);
     vlq (t0, 0); t0.insert (t0.end(), { 0xFF, 0x51, 0x03, (uint8_t) (us >> 16), (uint8_t) (us >> 8), (uint8_t) us });
     vlq (t0, 0);

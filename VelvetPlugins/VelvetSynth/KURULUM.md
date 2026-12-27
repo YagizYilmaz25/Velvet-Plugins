@@ -1,14 +1,14 @@
-# Velvet Yakamoz – Kurulum ve Kullanım
+# Velvet PolySynth – Kurulum ve Kullanım
 
-Velvet Yakamoz, eski adıyla **Velvet Synth**'tir (2.1.0). Eski projelerin aynen açılır ve aynı sesi verir; eklenti dosyası da aynı kalır (`Velvet Synth.vst3`).
+Velvet PolySynth, eski adıyla **Velvet Synth**'tir (2.1.0). Eski projelerin aynen açılır ve aynı sesi verir; eklenti dosyası da aynı kalır (`Velvet Synth.vst3`).
 
 ## Kurulum
-En kolayı: **Velvet Hub**'ı aç ve **Velvet Yakamoz**'un yanındaki **Kur**'a bas.
-Ya da `Velvet Plugins Setup.exe` dosyasını çalıştır ve **Velvet Yakamoz** kutusunun işaretli olduğundan emin ol.
+En kolayı: **Velvet Hub**'ı aç ve **Velvet PolySynth**'un yanındaki **Kur**'a bas.
+Ya da `Velvet Plugins Setup.exe` dosyasını çalıştır ve **Velvet PolySynth** kutusunun işaretli olduğundan emin ol.
 - Windows: `C:\Program Files\Common Files\VST3\Velvet Synth.vst3`
 - Mac: `/Library/Audio/Plug-Ins/VST3/Velvet Synth.vst3` ve `/Library/Audio/Plug-Ins/Components/Velvet Synth.component` (AU)
 
-FL Studio'da: **Options > Manage plugins > Find installed plugins**, sonra Channel Rack'e **Velvet Yakamoz** ekle (eski listede **Velvet Synth** olarak görünebilir; aynı eklentidir).
+FL Studio'da: **Options > Manage plugins > Find installed plugins**, sonra Channel Rack'e **Velvet PolySynth** ekle (eski listede **Velvet Synth** olarak görünebilir; aynı eklentidir).
 
 ## Ses yapısı
 Her nota: **4 osilatör (6 klasik dalga, sinüs, 8 dalga tablosu; + süper unison, sync, iki FM çifti, ring mod) + gürültü → mikser → ön HPF → filtre (ladder ya da SEM) → ses (VCA)**. Sonra drive pedalı, stereo chorus, yankı, reverb ve çıkış.

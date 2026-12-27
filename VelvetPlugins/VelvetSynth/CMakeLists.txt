@@ -26,7 +26,7 @@ FetchContent_MakeAvailable(JUCE)
 # codes and BUNDLE_ID stay as in 1.x so old projects find the same plugin.
 juce_add_plugin(VelvetSynth
     COMPANY_NAME              "Velvet"
-    PLUGIN_NAME               "Velvet Yakamoz"
+    PLUGIN_NAME               "Velvet PolySynth"
     PLUGIN_MANUFACTURER_CODE  Vlvt
     PLUGIN_CODE               Vsy1
     FORMATS                   ${VELVET_FORMATS}

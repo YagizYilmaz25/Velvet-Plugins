@@ -1,4 +1,4 @@
-# Velvet Sepia (eski adı Velvet Lofi) – eski kayıt rengi
+# Velvet LofiTape (eski adı Velvet Lofi) – eski kayıt rengi
 
 Sese eski kaset, makara bandı, plak ve 12-bit sampler karakteri verir: bant doygunluğu ve hız dalgalanması (wow, flutter,
 dropout, azimut), plak çıtırtısı, aşınma ve eğrilik, hışırtı, uğultu ve şebeke vınlaması, beş renkli bit crusher, küçük oda ve
@@ -7,7 +7,7 @@ yay yankısı. Lofi hip hop, chillhop, trap melodisi, boom-bap davul, synthwave,
 Dosya adı "Velvet Lofi.vst3" olarak kaldı: eski FL Studio projeleri aynı ayarlar ve aynı sesle açılır.
 
 ## Kurulum
-Velvet Hub → **Velvet Sepia** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**,
+Velvet Hub → **Velvet LofiTape** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**,
 sonra kanalın mixer insert'ine ekle (tek enstrümana ya da bütün mixe, master'a).
 
 ## Bölümler

@@ -172,7 +172,7 @@ public:
     {
         velvet::design::paintBackdrop (g, getLocalBounds().toFloat(), vdu::palette());
         auto head = getLocalBounds().reduced (24, 0).removeFromTop (70);
-        velvet::design::paintWordmark (g, head.removeFromLeft (330).toFloat().withTrimmedTop (13).withHeight (44.0f), "TOKMAK", vdu::palette());
+        velvet::design::paintWordmark (g, head.removeFromLeft (330).toFloat().withTrimmedTop (13).withHeight (44.0f), "BeatMaker", vdu::palette());
         g.setColour (dim); g.setFont (juce::FontOptions (14.0f));
         g.drawText (songName.isEmpty() ? TR ("Şarkıyı dinler, seçtiğin türde bateri yazar.") : songName, head.withTrimmedRight (200), juce::Justification::centredLeft);
 
@@ -452,7 +452,7 @@ private:
     //==========================================================================
     juce::String exportName() const
     {
-        return (songName.isNotEmpty() ? songName : juce::String ("Velvet Tokmak")) + " - " + TR (vdr::genres()[(size_t) genre].name) + " " + fmtBpm (analysis.bpm) + " BPM";
+        return (songName.isNotEmpty() ? songName : juce::String ("Velvet BeatMaker")) + " - " + TR (vdr::genres()[(size_t) genre].name) + " " + fmtBpm (analysis.bpm) + " BPM";
     }
     std::vector<uint8_t> midiBytes() const
     {
@@ -509,7 +509,7 @@ private:
 
     void showError (const juce::String& msg)
     {
-        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet Tokmak", msg);
+        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet BeatMaker", msg);
     }
 
     void updateEnabled()
@@ -586,7 +586,7 @@ private:
 class VelvetDrummerApplication : public juce::JUCEApplication
 {
 public:
-    const juce::String getApplicationName() override { return "Velvet Tokmak"; }
+    const juce::String getApplicationName() override { return "Velvet BeatMaker"; }
     const juce::String getApplicationVersion() override { return versionString(); }
     bool moreThanOneInstanceAllowed() override { return true; }
     void initialise (const juce::String&) override { window = std::make_unique<Window>(); }
@@ -595,7 +595,7 @@ public:
 
     struct Window : juce::DocumentWindow
     {
-        Window() : juce::DocumentWindow ("Velvet Tokmak", bg, juce::DocumentWindow::allButtons)
+        Window() : juce::DocumentWindow ("Velvet BeatMaker", bg, juce::DocumentWindow::allButtons)
         {
             setUsingNativeTitleBar (true);
             setContentOwned (new MainComponent(), true);

@@ -1,10 +1,10 @@
-# Velvet Contour (eski adı: Velvet EQ) – 8 bantlı parametrik EQ
+# Velvet MixEQ (eski adı: Velvet EQ) – 8 bantlı parametrik EQ
 
 Mix ve master için 8 bantlı EQ. Canlı analizör, M/S, dinamik bantlar, bant solo ve otomatik seviye eşitleme var.
-FL Studio'da eklenti listesinde **Velvet Contour** adıyla görünür; dosya adı (`Velvet EQ.vst3`) aynı kaldığı için eski projeler açılır.
+FL Studio'da eklenti listesinde **Velvet MixEQ** adıyla görünür; dosya adı (`Velvet EQ.vst3`) aynı kaldığı için eski projeler açılır.
 
 ## Kurulum
-Velvet Hub → **Velvet Contour** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**, sonra mixer insert'ine ekle.
+Velvet Hub → **Velvet MixEQ** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**, sonra mixer insert'ine ekle.
 
 ## Kullanım
 - Grafikte boş bir yere çift tıkla: yeni bant. Noktayı sürükle: frekans ve kazanç. Fare tekerleği: Q (genişlik).

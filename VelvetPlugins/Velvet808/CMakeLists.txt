@@ -27,7 +27,7 @@ FetchContent_MakeAvailable(JUCE)
 # so old projects find the same plugin.
 juce_add_plugin(Velvet808
     COMPANY_NAME              "Velvet"
-    PLUGIN_NAME               "Velvet Magma"
+    PLUGIN_NAME               "Velvet 808 Bass"
     PLUGIN_MANUFACTURER_CODE  Vlvt
     PLUGIN_CODE               V808
     FORMATS                   ${VELVET_FORMATS}

@@ -1,4 +1,4 @@
-# Velvet Lark (vox) 1.4.0
+# Velvet VocalChain (vox) 1.4.0
 
 Otomatik vokal zinciri: vokalini birkaç saniye dinler, pitch düzeltmeden reverb'e kadar bütün zinciri sesine göre kurar; her modülü sonra elle de ayarlayabilirsin.
 Eski adı: Velvet Vox (eski projeler aynı eklentiyi ve aynı ayarları açar).
@@ -35,7 +35,7 @@ Giriş -> TUNE -> GATE -> CLEAN EQ -> DE-ESSER -> COMPRESSOR (+ Leveler) -> SATU
 | FLEX | %0-100, %0 | Sadece doğru notaya zaten yakın kısımları düzeltir | Artınca kaymalar, süslemeler, bilerek kayan notalar serbest kalır |
 | VIBRATO | -100/+100, doğal | Şarkıcının kendi vibratosu | Eksi: vibrato azalır (-100 düz). Artı: vibrato geri gelir / derinleşir (sert tune'da bile) |
 | AMOUNT | %0-100, %100 | Düzeltmenin ne kadarı uygulansın | %50: notaya yarı yolda bırakır |
-Açılınca yaklaşık 39 ms gecikme bildirir; FL Studio otomatik telafi eder. Kayıt sırasında dinlerken bu gecikme duyulur; canlı kullanım için ayrı Velvet Compass'ın Canlı modunu kullan.
+Açılınca yaklaşık 39 ms gecikme bildirir; FL Studio otomatik telafi eder. Kayıt sırasında dinlerken bu gecikme duyulur; canlı kullanım için ayrı Velvet PitchFix'in Canlı modunu kullan.
 
 ### GATE
 | Kontrol | Aralık / varsayılan | Ne yapar | Artırınca / değiştirince ses |
@@ -131,5 +131,5 @@ Menüde "· tune" yazan tonlar autotune'u kendi hızıyla açar; "Stil ayarı"na
 - FET kompresörde ATTACK'i çok kısa tutup THRESHOLD'u çok düşürürsen ünsüzler kaybolur; önce THRESHOLD, sonra MIX ile paralel dene.
 - Doubler'ı nakaratta aç, kıtada kapat (FL'de otomasyonla): nakarat kendiliğinden büyür.
 - Reverb'i çok açınca vokal geriye düşer: SEND'i azaltmak yerine PRE-DELAY'i artırmayı dene.
-- TUNE açıkken kayıt yaparken 39 ms gecikme duyulur: kayıtta Velvet Compass'ı Canlı modda kullan, mix'te Lark'ın TUNE'unu aç.
+- TUNE açıkken kayıt yaparken 39 ms gecikme duyulur: kayıtta Velvet PitchFix'i Canlı modda kullan, mix'te VocalChain'in TUNE'unu aç.
 - 1.4 ile eski projeler aynı ayarlarla açılır; yeni modüller (FET/Opto, MIX, saturasyon tipi, HARSH DYN, doubler) kapalı/nötr gelir. Tek fark: eski sürümde saturasyon açıkken 10 kHz üstünde istenmeden 2-3 dB tiz kaybı oluyordu, düzeltildi; eski projeler o bölgede biraz daha açık duyulabilir.

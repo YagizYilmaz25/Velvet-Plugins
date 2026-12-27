@@ -1,4 +1,4 @@
-# Velvet Lens
+# Velvet MixCheck
 
 Şarkını (mix ya da master) dinler, eksiklerini bulur ve nasıl düzelteceğini anlatır.
 
@@ -16,7 +16,7 @@
 - **Stereo**: korelasyon (mono uyumu), genişlik, basın ortada olup olmadığı, sol-sağ dengesi.
 - **Temizlik**: DC offset, baştaki/sondaki hışırtı.
 
-Her bulgunun altında **Ne yapmalı** kısmı var (Velvet Contour, Velvet Zenith, Velvet Tide ve FL Studio'nun kendi efektleri ile somut ayarlar).
+Her bulgunun altında **Ne yapmalı** kısmı var (Velvet MixEQ, Velvet MasterLimiter, Velvet SidePump ve FL Studio'nun kendi efektleri ile somut ayarlar).
 Bir bulguya tıklayınca grafikte ilgili frekans ya da zaman işaretlenir.
 
 ## Dinleme
@@ -26,7 +26,7 @@ Bir bulguya tıklayınca grafikte ilgili frekans ya da zaman işaretlenir.
 - **Raporu kaydet**: bütün bulguları bir metin dosyasına yazar.
 
 Not: Hedefler türün ortalamasıdır. Bilerek yaptığın bir karakter (ör. lo-fi boğukluk) "sorun" görünebilir; o zaman görmezden gel ya da referans kullan.
-- Dosyayı programın simgesinin üstüne sürükleyerek ya da "Birlikte aç → Velvet Lens" ile de açabilirsin (ikinci dosya referans olur).
+- Dosyayı programın simgesinin üstüne sürükleyerek ya da "Birlikte aç → Velvet MixCheck" ile de açabilirsin; ikinci dosya referans olur. Windows bu listede programı dosya adıyla, Velvet Lens olarak gösterebilir.
 
 ## Doğruluk
 LUFS, LRA ve true peak EBU Tech 3341 / 3342 test sinyallerinde ve ffmpeg'in ebur128 ölçeriyle karşılaştırıldı (fark 0.1 LU / 0.1 dB içinde).

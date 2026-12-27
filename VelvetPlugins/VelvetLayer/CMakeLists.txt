@@ -28,7 +28,7 @@ juce_add_plugin(VelvetLayer
     PLUGIN_CODE               Vly1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Layer"
-    PLUGIN_NAME               "Velvet Hale"
+    PLUGIN_NAME               "Velvet Harmonizer"
     BUNDLE_ID                 com.velvetaudio.velvetlayer
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

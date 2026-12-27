@@ -31,7 +31,7 @@ juce_add_plugin(VelvetLofi
     PLUGIN_CODE               Vlof
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Lofi"
-    PLUGIN_NAME               "Velvet Sepia"
+    PLUGIN_NAME               "Velvet LofiTape"
     BUNDLE_ID                 com.velvetaudio.velvetlofi
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (vokal, gitar, mikrofon) işlemek için kullanır."

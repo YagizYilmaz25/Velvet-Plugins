@@ -28,7 +28,7 @@ juce_add_plugin(VelvetPiano
     PLUGIN_CODE               Vpn1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Piano"
-    PLUGIN_NAME               "Velvet Sedef"
+    PLUGIN_NAME               "Velvet Piano"
     BUNDLE_ID                 com.velvetaudio.velvetpiano
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

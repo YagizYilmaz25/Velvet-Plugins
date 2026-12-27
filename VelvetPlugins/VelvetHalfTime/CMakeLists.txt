@@ -25,7 +25,7 @@ FetchContent_MakeAvailable(JUCE)
 # PLUGIN_NAME is the name the DAW shows; PRODUCT_NAME (bundle file), codes and BUNDLE_ID stay as in 1.x
 juce_add_plugin(VelvetHalfTime
     COMPANY_NAME              "Velvet"
-    PLUGIN_NAME               "Velvet Syrup"
+    PLUGIN_NAME               "Velvet SlowMo"
     PLUGIN_MANUFACTURER_CODE  Vlvt
     PLUGIN_CODE               Vht1
     FORMATS                   ${VELVET_FORMATS}

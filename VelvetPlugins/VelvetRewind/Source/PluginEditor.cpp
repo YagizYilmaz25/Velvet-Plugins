@@ -164,7 +164,7 @@ void RewindPanel::paint (juce::Graphics& g)
 
     velvet::design::paintBackdrop (g, b, lnf.palette());
 
-    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 360.0f, 44.0f), "REWIND", lnf.palette());
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 360.0f, 44.0f), "ReverseVerb", lnf.palette());
 
     // Section captions
 

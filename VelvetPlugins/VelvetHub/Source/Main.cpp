@@ -174,7 +174,7 @@ private:
         const auto q = search.getText().trim();
         if (q.isNotEmpty())
         {
-            const auto hay = (p.name + " " + p.formerName + " " + p.category + " " + p.tagline + " " + p.id).toLowerCase();
+            const auto hay = (p.name + " " + p.formerName + " " + p.aliases + " " + p.category + " " + p.tagline + " " + p.id).toLowerCase();
             for (auto& w : juce::StringArray::fromTokens (q.toLowerCase(), " ", ""))
                 if (w.isNotEmpty() && ! hay.contains (w)) return false;
         }
@@ -255,6 +255,7 @@ private:
                 if (md.colour != 0) p.colour = md.colour;
                 if (md.approxSize > 0) p.approxSize = md.approxSize;
                 p.formerName = md.formerName;
+                if (md.aliases.isNotEmpty()) p.aliases = md.aliases;
                 p.notes = md.notes;
                 if (md.vst3.isNotEmpty() && md.vst3 != p.vst3) { p.vst3 = md.vst3; if (! p.busy()) hub::detectInstalled (p); }
                 else if (p.installed.isEmpty() && ! p.busy()) hub::detectInstalled (p);

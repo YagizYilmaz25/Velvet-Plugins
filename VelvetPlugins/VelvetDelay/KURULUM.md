@@ -1,11 +1,11 @@
-# Velvet Canyon (eski adı: Velvet Delay) – Kurulum (Windows + FL Studio)
+# Velvet EchoDelay (eski adı: Velvet Delay) – Kurulum (Windows + FL Studio)
 
 Stüdyo delay eklentisi. Yedi karakter: **Digital** (temiz), **Tape** (bant ekosu: wow/flutter, sıcak doygunluk, her tekrarda kararan ton),
 **Analog** (BBD pedalı: koyu, yumuşak, sinyalle nefes alan gürültü), **Diffuse** (tekrarlar reverb gibi yayılır), **Multi-Head**
 (üç okuma kafalı bant makinesi), **Reverse** (ters eko), **Cassette** (lo-fi kaset).
 
 Dosya adı hâlâ `Velvet Delay.vst3`: eski FL Studio projeleri aynı eklentiyi bulur ve aynı ayarlarla açılır.
-Ayrıntılı Türkçe kılavuz: Velvet Hub kılavuzundaki "Velvet Canyon" bölümü.
+Ayrıntılı Türkçe kılavuz: Velvet Hub kılavuzundaki "Velvet EchoDelay" bölümü.
 
 ## Derleme
 ### Yol A — GitHub (bilgisayara bir şey kurmadan)
@@ -24,7 +24,7 @@ cmake --build build --config Release --target VelvetDelay_VST3
 
 ## FL Studio
 `Velvet Delay.vst3` → `C:\Program Files\Common Files\VST3` → **Options → Manage plugins → Find installed plugins** → Mixer insert.
-Eklenti listede **Velvet Canyon** adıyla görünür. Send kanalında kullanacaksan **MIX**'i %100 yap ya da **DRY KILL**'i aç.
+Eklenti listede **Velvet EchoDelay** adıyla görünür. Send kanalında kullanacaksan **MIX**'i %100 yap ya da **DRY KILL**'i aç.
 
 ## Kısaca kontroller
 - **STEREO**: Stereo, Ping-Pong, Wide (sağ 17 ms kaydırılmış), Mono.

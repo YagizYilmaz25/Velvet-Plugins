@@ -75,7 +75,7 @@ void VelvetPianoAudioProcessorEditor::timerCallback()
 
 void VelvetPianoAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    velvet::paintBackground (g, getLocalBounds().toFloat(), "SEDEF");
+    velvet::paintBackground (g, getLocalBounds().toFloat(), "Piano");
     // a soft wash of the current piano's colour from the top-right
     const auto c = pv::modeColour (juce::jmax (0, lastMode));
     g.setGradientFill (juce::ColourGradient (c.withAlpha (0.10f), (float) getWidth(), 0.0f, c.withAlpha (0.0f), (float) getWidth() - 520.0f, 0.0f, true));

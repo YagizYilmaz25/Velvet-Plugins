@@ -1,9 +1,9 @@
-# Velvet Hale (eski adı: Velvet Layer) – Kurulum ve kullanım
+# Velvet Harmonizer (eski adı: Velvet Layer) – Kurulum ve kullanım
 
 Melodini saniyeler içinde **uyumlu, dolgun bir katmana** çeviren efekt. Melodinin olduğu kanala (ya da kopyasına) koy:
 oktav altı / üstü, beşli, stereo double, akoru takip eden bir ped (Bloom) ve shimmer üretir; hepsi çaldığın notaya birebir kilitlidir.
 
-Dosya adı değişmedi: `Velvet Layer.vst3`. DAW'da eklenti **Velvet Hale** adıyla görünür; eski projeler aynı dosyayı bulur ve
+Dosya adı değişmedi: `Velvet Layer.vst3`. DAW'da eklenti **Velvet Harmonizer** adıyla görünür; eski projeler aynı dosyayı bulur ve
 v2 ayarlarıyla aynı sesle açılır.
 
 ## Derleme
@@ -45,4 +45,4 @@ ile katmanlar tam üst üste gelir. QUALITY değişince yeni gecikme de bildiril
 - 44.1–192 kHz arası seviye farkı 0,3 dB; blok boyu 1–4096 arası çıktı birebir aynı
 - CPU (48 kHz, 512 blok, bu test makinesinde): varsayılan ≈ %2,3, en ağır ayar ≈ %3; sessizlikte ≈ %0,8
 
-Velvet Hale başka bir eklentinin kopyası değildir; aynı türde (melodiden doku katmanı üreten) kendi tasarımımızdır.
+Velvet Harmonizer başka bir eklentinin kopyası değildir; aynı türde (melodiden doku katmanı üreten) kendi tasarımımızdır.

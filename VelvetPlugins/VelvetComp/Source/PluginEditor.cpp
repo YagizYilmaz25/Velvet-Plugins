@@ -150,7 +150,7 @@ void CompPanel::paint (juce::Graphics& g)
     const auto b = getLocalBounds().toFloat();
 
     velvet::design::paintBackdrop (g, b, lnf.palette());
-    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 360.0f, 44.0f), "CLASP", lnf.palette());
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 360.0f, 44.0f), "Compressor", lnf.palette());
 
     g.setFont (velvet::design::captionFont (10.5f));
     g.setColour (velvet::design::ink::muted());
@@ -182,7 +182,7 @@ void CompPanel::resized()
     redoButton.setBounds (header.removeFromRight (58).reduced (0, 5));
     header.removeFromRight (6);
     undoButton.setBounds (header.removeFromRight (58).reduced (0, 5));
-    header.removeFromLeft (170);   // wordmark
+    header.removeFromLeft (196);   // wordmark ("Compressor")
     presetBar.setBounds (header.withSizeKeepingCentre (juce::jmin (300, header.getWidth() - 20), 36));
 
     auto toggles = area.removeFromTop (58).reduced (18, 6);

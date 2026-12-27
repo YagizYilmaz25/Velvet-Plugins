@@ -165,7 +165,7 @@ void LayerPanel::timerCallback()
 
 void LayerPanel::paint (juce::Graphics& g)
 {
-    velvet::paintBackground (g, getLocalBounds().toFloat(), "HALE");
+    velvet::paintBackground (g, getLocalBounds().toFloat(), "Harmonizer");
     for (auto& c : cards) velvet::paintGroup (g, c->bounds, c->title);
     for (const auto& c : captions)
         velvet::design::paintCaption (g, c.text, c.r.toFloat(), juce::Justification::centredLeft, velvet::design::ink::muted());

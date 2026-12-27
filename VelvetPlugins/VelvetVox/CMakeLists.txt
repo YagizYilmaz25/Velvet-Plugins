@@ -29,7 +29,7 @@ juce_add_plugin(VelvetVox
     PLUGIN_CODE               Vvox
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Vox"
-    PLUGIN_NAME               "Velvet Lark"
+    PLUGIN_NAME               "Velvet VocalChain"
     BUNDLE_ID                 com.velvetaudio.velvetvox
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (vokal mikrofonu) işlemek için kullanır."

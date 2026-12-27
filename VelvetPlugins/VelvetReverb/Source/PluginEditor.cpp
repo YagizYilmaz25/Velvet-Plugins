@@ -163,7 +163,7 @@ void KubbePanel::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat();
     velvet::design::paintBackdrop (g, b, lnf.palette());
-    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 13.0f, 320.0f, 44.0f), "KUBBE", lnf.palette());
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 13.0f, 320.0f, 44.0f), "SpaceVerb", lnf.palette());
 
     auto caption = [&] (const juce::Component& c, const char* text)
     {

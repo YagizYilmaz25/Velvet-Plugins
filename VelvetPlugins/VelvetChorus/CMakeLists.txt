@@ -28,7 +28,7 @@ juce_add_plugin(VelvetChorus
     PLUGIN_CODE               Vch1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Chorus"
-    PLUGIN_NAME               "Velvet Lagoon"
+    PLUGIN_NAME               "Velvet Chorus"
     BUNDLE_ID                 com.velvetaudio.velvetchorus
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

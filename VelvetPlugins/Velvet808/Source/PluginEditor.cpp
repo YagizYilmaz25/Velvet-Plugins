@@ -212,7 +212,7 @@ void Velvet808Panel::paint (juce::Graphics& g)
     const auto b = getLocalBounds().toFloat();
 
     velvet::design::paintBackdrop (g, b, lnf.palette());
-    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 300.0f, 44.0f), "MAGMA", lnf.palette());
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 300.0f, 44.0f), "808 Bass", lnf.palette());
 
     // knob rows
     for (const auto& r : pages[(size_t) page])

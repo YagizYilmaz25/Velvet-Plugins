@@ -111,7 +111,7 @@ void LimitPanel::paint (juce::Graphics& g)
 {
     const auto b = getLocalBounds().toFloat();
     velvet::design::paintBackdrop (g, b, lnf.palette());
-    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 300.0f, 44.0f), "ZENITH", lnf.palette());
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 10.0f, 300.0f, 44.0f), "MasterLimiter", lnf.palette());
 
     g.setFont (velvet::design::captionFont (10.5f));
     g.setColour (velvet::design::ink::muted());
@@ -138,7 +138,7 @@ void LimitPanel::resized()
     redoButton.setBounds (header.removeFromRight (58).reduced (0, 5));
     header.removeFromRight (6);
     undoButton.setBounds (header.removeFromRight (58).reduced (0, 5));
-    header.removeFromLeft (190);   // wordmark
+    header.removeFromLeft (232);   // wordmark ("MasterLimiter")
     presetBar.setBounds (header.withSizeKeepingCentre (juce::jmin (250, header.getWidth() - 10), 36));
 
     auto main = area.removeFromTop (380).reduced (18, 0);

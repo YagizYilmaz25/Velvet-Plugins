@@ -129,7 +129,7 @@ public:
     {
         velvet::design::paintBackdrop (g, getLocalBounds().toFloat(), vmu::palette());
         auto head = getLocalBounds().reduced (24, 0).removeFromTop (70);
-        velvet::design::paintWordmark (g, head.removeFromLeft (420).toFloat().withTrimmedTop (13).withHeight (44.0f), "LENS", vmu::palette());
+        velvet::design::paintWordmark (g, head.removeFromLeft (420).toFloat().withTrimmedTop (13).withHeight (44.0f), "MixCheck", vmu::palette());
         g.setColour (dim); g.setFont (juce::FontOptions (14.0f));
         juce::String line2 = mine.loaded ? mine.name : TR ("Şarkını dinler, eksiklerini söyler, nasıl düzelteceğini anlatır.");
         if (ref.loaded) line2 << TR ("   |   referans: ") << ref.name;
@@ -241,8 +241,8 @@ private:
     void load (const juce::File& f, bool asRef)
     {
         std::unique_ptr<juce::AudioFormatReader> rd (formats.createReaderFor (f));
-        if (rd == nullptr) { juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet Lens", TR ("Bu dosya açılamadı.")); return; }
-        if (rd->lengthInSamples > (juce::int64) rd->sampleRate * 60 * 20) { juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet Lens", TR ("Şarkı 20 dakikadan uzun olamaz.")); return; }
+        if (rd == nullptr) { juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet MixCheck", TR ("Bu dosya açılamadı.")); return; }
+        if (rd->lengthInSamples > (juce::int64) rd->sampleRate * 60 * 20) { juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Velvet MixCheck", TR ("Şarkı 20 dakikadan uzun olamaz.")); return; }
         auto& W = asRef ? workerRef : workerMine;
         if (W && W->isThreadRunning()) return;
         juce::AudioBuffer<float> b (2, (int) rd->lengthInSamples);
@@ -340,7 +340,7 @@ private:
     {
         if (! mine.measured) return;
         juce::String txt;
-        txt << "Velvet Lens " << versionString() << "\n" << mine.name << "\n";
+        txt << "Velvet MixCheck " << versionString() << "\n" << mine.name << "\n";
         txt << TR ("Tür: ") << TR (vmd::genreTargets()[(size_t) genre].name) << "   " << TR ("Puan: ") << report.score << "/100\n";
         txt << juce::String (mine.M.integratedLufs, 1) << " LUFS, true peak " << juce::String (mine.M.truePeakDb, 1) << " dBTP, PLR " << juce::String (mine.M.plr, 1) << " dB, LRA " << juce::String (mine.M.lra, 1) << " LU\n";
         if (ref.measured) txt << TR ("Referans: ") << ref.name << " (" << juce::String (ref.M.integratedLufs, 1) << " LUFS)\n";
@@ -352,7 +352,7 @@ private:
             txt << "\n";
         }
         auto start = (mine.file.existsAsFile() ? mine.file.getParentDirectory() : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory))
-                         .getChildFile (juce::File::createLegalFileName (mine.name + TR (" - Velvet Lens raporu.txt")));
+                         .getChildFile (juce::File::createLegalFileName (mine.name + TR (" - Velvet MixCheck raporu.txt")));
         chooser = std::make_unique<juce::FileChooser> (TR ("Raporu kaydet"), start, "*.txt");
         chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
                               [txt] (const juce::FileChooser& fc) { auto f = fc.getResult(); if (f != juce::File()) f.withFileExtension ("txt").replaceWithText (txt, false, false, "\r\n"); });
@@ -415,7 +415,7 @@ private:
 class VelvetLensApplication : public juce::JUCEApplication
 {
 public:
-    const juce::String getApplicationName() override { return "Velvet Lens"; }
+    const juce::String getApplicationName() override { return "Velvet MixCheck"; }
     const juce::String getApplicationVersion() override { return versionString(); }
     bool moreThanOneInstanceAllowed() override { return true; }
     void initialise (const juce::String& commandLine) override
@@ -436,7 +436,7 @@ public:
     void systemRequestedQuit() override { quit(); }
     struct Window : juce::DocumentWindow
     {
-        Window() : juce::DocumentWindow ("Velvet Lens", bg, juce::DocumentWindow::allButtons)
+        Window() : juce::DocumentWindow ("Velvet MixCheck", bg, juce::DocumentWindow::allButtons)
         {
             setUsingNativeTitleBar (true);
             setContentOwned (new MainComponent(), true);

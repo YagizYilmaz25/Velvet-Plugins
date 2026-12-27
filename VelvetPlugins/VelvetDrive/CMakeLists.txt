@@ -28,7 +28,7 @@ juce_add_plugin(VelvetDrive
     PLUGIN_CODE               Vdr1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Drive"
-    PLUGIN_NAME               "Velvet Kiln"
+    PLUGIN_NAME               "Velvet Overdrive"
     BUNDLE_ID                 com.velvetaudio.velvetdrive
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

@@ -184,7 +184,7 @@ void TidePanel::paint (juce::Graphics& g)
     const auto b = getLocalBounds().toFloat();
 
     velvet::design::paintBackdrop (g, b, lnf.palette());
-    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 8.0f, 380.0f, 44.0f), "TIDE", lnf.palette());
+    velvet::design::paintWordmark (g, juce::Rectangle<float> (24.0f, 8.0f, 380.0f, 44.0f), "SidePump", lnf.palette());
 
     g.setFont (velvet::design::captionFont (10.5f));
     g.setColour (velvet::design::ink::muted());

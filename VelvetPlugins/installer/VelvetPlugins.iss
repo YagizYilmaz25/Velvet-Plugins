@@ -98,27 +98,27 @@ Name: "full";   Description: "Hepsi / Everything"
 Name: "custom"; Description: "Seçerek / Custom"; Flags: iscustom
 
 [Components]
-Name: "reverb";    Description: "Velvet Reverb";    Types: full custom
-Name: "eq";        Description: "Velvet EQ";        Types: full custom
-Name: "halftime";  Description: "Velvet HalfTime";  Types: full custom
-Name: "sidechain"; Description: "Velvet Sidechain"; Types: full custom
-Name: "delay";     Description: "Velvet Delay";     Types: full custom
-Name: "chorus";    Description: "Velvet Chorus";    Types: full custom
-Name: "sampler";   Description: "Velvet Sampler";   Types: full custom
-Name: "layer";     Description: "Velvet Layer";     Types: full custom
-Name: "amp";       Description: "Velvet Amp (program + VST3 + 231 amp captures, ~100 MB)"; Types: full custom
-Name: "drummer";   Description: "Velvet Drummer (program: writes a drum part for your song)"; Types: full custom
-Name: "mixdoc";    Description: "Velvet Lens (program: checks your mix / master and suggests fixes)"; Types: full custom
-Name: "drive";     Description: "Velvet Drive";     Types: full custom
+Name: "reverb";    Description: "Velvet SpaceVerb (reverb)";    Types: full custom
+Name: "eq";        Description: "Velvet MixEQ (8-band EQ)";        Types: full custom
+Name: "halftime";  Description: "Velvet SlowMo (half time / tape stop)";  Types: full custom
+Name: "sidechain"; Description: "Velvet SidePump (sidechain pump)"; Types: full custom
+Name: "delay";     Description: "Velvet EchoDelay (delay)";     Types: full custom
+Name: "chorus";    Description: "Velvet Chorus (chorus, flanger, phaser)";    Types: full custom
+Name: "sampler";   Description: "Velvet LoopSampler (sampler / slicer)";   Types: full custom
+Name: "layer";     Description: "Velvet Harmonizer (harmony layers)";     Types: full custom
+Name: "amp";       Description: "Velvet AmpRig (program + VST3 + 231 amp captures, ~100 MB)"; Types: full custom
+Name: "drummer";   Description: "Velvet BeatMaker (program: writes a drum part for your song)"; Types: full custom
+Name: "mixdoc";    Description: "Velvet MixCheck (program: checks your mix / master and suggests fixes)"; Types: full custom
+Name: "drive";     Description: "Velvet Overdrive (pedal + amp + cab)";     Types: full custom
 Name: "piano";     Description: "Velvet Piano (+ 60 MB piano samples)"; Types: full custom
-Name: "synth";     Description: "Velvet Synth (4-oscillator analog synth)"; Types: full custom
-Name: "vox";       Description: "Velvet Vox (automatic vocal chain)"; Types: full custom
-Name: "rewind";    Description: "Velvet Rewind (reverse reverb)"; Types: full custom
-Name: "comp";      Description: "Velvet Comp (compressor)"; Types: full custom
-Name: "limit";     Description: "Velvet Limit (limiter + LUFS meter)"; Types: full custom
-Name: "lofi";      Description: "Velvet Lofi (tape, vinyl, bit crusher)"; Types: full custom
-Name: "bass808";   Description: "Velvet 808 (808 bass synth)"; Types: full custom
-Name: "tune";      Description: "Velvet Tune (pitch correction / autotune)"; Types: full custom
+Name: "synth";     Description: "Velvet PolySynth (4-oscillator synth)"; Types: full custom
+Name: "vox";       Description: "Velvet VocalChain (automatic vocal chain)"; Types: full custom
+Name: "rewind";    Description: "Velvet ReverseVerb (reverse reverb)"; Types: full custom
+Name: "comp";      Description: "Velvet Compressor"; Types: full custom
+Name: "limit";     Description: "Velvet MasterLimiter (limiter + LUFS meter)"; Types: full custom
+Name: "lofi";      Description: "Velvet LofiTape (tape, vinyl, bit crusher)"; Types: full custom
+Name: "bass808";   Description: "Velvet 808 Bass (808 bass synth)"; Types: full custom
+Name: "tune";      Description: "Velvet PitchFix (pitch correction / autotune)"; Types: full custom
 #ifdef V_ud
 Name: "ud";        Description: "Velvet Ud (physical-model oud)"; Types: full custom
 #endif
@@ -160,16 +160,25 @@ Source: "..\VelvetPiano\PianoData\*"; DestDir: "{commonappdata}\Velvet Audio\Vel
 Source: "license.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Tasks]
-Name: "desktopicon"; Description: "Velvet Amp masaüstü kısayolu / desktop shortcut"; Components: amp
+Name: "desktopicon"; Description: "Velvet AmpRig masaüstü kısayolu / desktop shortcut"; Components: amp
+
+[InstallDelete]
+; shortcuts under the names used before the products were renamed
+Type: files; Name: "{group}\Velvet Amp.lnk"
+Type: files; Name: "{group}\Velvet Drummer.lnk"
+Type: files; Name: "{group}\Velvet Lens.lnk"
+Type: files; Name: "{group}\Velvet Tokmak.lnk"
+Type: files; Name: "{group}\Velvet Citadel.lnk"
+Type: files; Name: "{autodesktop}\Velvet Amp.lnk"
 
 [Icons]
-Name: "{group}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"; Components: amp
-Name: "{group}\Velvet Drummer"; Filename: "{app}\Velvet Drummer.exe"; Components: drummer
-Name: "{group}\Velvet Lens"; Filename: "{app}\Velvet Lens.exe"; Components: mixdoc
-Name: "{autodesktop}\Velvet Amp"; Filename: "{app}\Velvet Amp.exe"; Components: amp; Tasks: desktopicon
+Name: "{group}\Velvet AmpRig"; Filename: "{app}\Velvet Amp.exe"; Components: amp
+Name: "{group}\Velvet BeatMaker"; Filename: "{app}\Velvet Drummer.exe"; Components: drummer
+Name: "{group}\Velvet MixCheck"; Filename: "{app}\Velvet Lens.exe"; Components: mixdoc
+Name: "{autodesktop}\Velvet AmpRig"; Filename: "{app}\Velvet Amp.exe"; Components: amp; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Velvet Amp.exe"; Description: "Velvet Amp'i şimdi aç / Launch Velvet Amp"; Components: amp; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\Velvet Amp.exe"; Description: "Velvet AmpRig'i şimdi aç / Launch Velvet AmpRig"; Components: amp; Flags: nowait postinstall skipifsilent unchecked
 
 [Registry]
 Root: HKLM64; Subkey: "SOFTWARE\Velvet Audio\Products\reverb"; ValueType: string; ValueName: "Version"; ValueData: "{#V_reverb}"; Components: reverb; Flags: uninsdeletekey

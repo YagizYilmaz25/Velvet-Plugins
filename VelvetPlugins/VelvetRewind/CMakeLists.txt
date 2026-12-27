@@ -29,6 +29,7 @@ juce_add_plugin(VelvetRewind
     PLUGIN_CODE               Vrwd
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Rewind"
+    PLUGIN_NAME               "Velvet ReverseVerb"
     BUNDLE_ID                 com.velvetaudio.velvetrewind
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (vokal, gitar, mikrofon) işlemek için kullanır."

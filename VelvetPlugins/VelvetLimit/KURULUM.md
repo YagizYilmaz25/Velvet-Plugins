@@ -1,11 +1,11 @@
-# Velvet Zenith (eski adı: Velvet Limit) – Master limiter ve LUFS ölçer
+# Velvet MasterLimiter (eski adı: Velvet Limit) – Master limiter ve LUFS ölçer
 
 Şarkının son halini yükseltir, tepeleri seçtiğin tavanın (true peak, dBTP) altında tutar. EBU R128 / ITU-R BS.1770 LUFS ölçer,
 PSR / PLR dinamik göstergeleri, AUTO kazanç ve son dışa aktarım için dither var.
-FL Studio'da **Velvet Zenith** adıyla görünür; dosya adı (`Velvet Limit.vst3`) aynı kaldığı için eski projeler aynı sesle açılır.
+FL Studio'da **Velvet MasterLimiter** adıyla görünür; dosya adı (`Velvet Limit.vst3`) aynı kaldığı için eski projeler aynı sesle açılır.
 
 ## Kurulum
-Velvet Hub → **Velvet Zenith** → Kur. FL Studio'da **Master** kanalının insert'lerinde en sona ekle.
+Velvet Hub → **Velvet MasterLimiter** → Kur. FL Studio'da **Master** kanalının insert'lerinde en sona ekle.
 
 ## Hızlı kullanım
 1. TARGET'tan platformu seç (Spotify -14, Apple Music -16, YouTube -14…).

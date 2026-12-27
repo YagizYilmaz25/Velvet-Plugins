@@ -1,4 +1,4 @@
-# Velvet Syrup (eski adı Velvet HalfTime) – Kurulum (Windows + FL Studio)
+# Velvet SlowMo (eski adı Velvet HalfTime) – Kurulum (Windows + FL Studio)
 
 Half-time / yarım hız ve zaman efekti. Bir kanala ya da mixer insert'üne koyduğunda o sesi tempoya senkron olarak yavaşlatır.
 
@@ -22,7 +22,7 @@ Half-time / yarım hız ve zaman efekti. Bir kanala ya da mixer insert'üne koyd
 
 ## FL Studio'ya ekleme
 `Velvet HalfTime.vst3` klasörünü `C:\Program Files\Common Files\VST3` içine kopyala → **Options → Manage plugins → Find installed plugins**
-→ Mixer'da bir insert slotuna **Velvet Syrup** (dosya adı hâlâ `Velvet HalfTime.vst3`, eski projeler açılır).
+→ Mixer'da bir insert slotuna **Velvet SlowMo** (dosya adı hâlâ `Velvet HalfTime.vst3`, eski projeler açılır).
 
 ## Nasıl çalışır
 Her döngüde (örn. 1 bar) sesin ilk yarısını alır ve yarım hızda bütün döngüye yayar. Döngüler FL Studio'nun bar çizgisine kilitlidir,

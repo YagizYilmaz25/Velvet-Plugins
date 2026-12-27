@@ -1,10 +1,10 @@
-# Velvet Rewind – Ters reverb (reverse reverb / pre-verb)
+# Velvet ReverseVerb – Ters reverb (reverse reverb / pre-verb)
 
 Sesin yankısını ters çevirir: yankı notadan **önce** yükselir ve tam notanın başladığı anda ona bağlanır
 (vokal girişleri, gitar swell'leri, snare öncesi "çekme", geçiş efektleri). Yankının dokusu Velvet Reverb motorundan gelir.
 
 ## Kurulum
-Velvet Hub → **Velvet Rewind** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**,
+Velvet Hub → **Velvet ReverseVerb** → Kur. FL Studio'da **Options → Manage plugins → Find installed plugins**,
 sonra kanalın mixer insert'ine ekle (ya da bir send kanalına, MIX %100).
 
 ## Modlar

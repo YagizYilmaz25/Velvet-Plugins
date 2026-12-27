@@ -28,7 +28,7 @@ juce_add_plugin(VelvetSidechain
     PLUGIN_CODE               Vsc1
     FORMATS                   ${VELVET_FORMATS}
     PRODUCT_NAME              "Velvet Sidechain"
-    PLUGIN_NAME               "Velvet Tide"
+    PLUGIN_NAME               "Velvet SidePump"
     BUNDLE_ID                 com.velvetaudio.velvetsidechain
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "Velvet ses girişini (gitar, mikrofon) işlemek için kullanır."

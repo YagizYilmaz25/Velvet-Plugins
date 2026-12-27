@@ -1,4 +1,4 @@
-# Velvet Compass (tune) 1.2.0
+# Velvet PitchFix (tune) 1.2.0
 
 Autotune / perde düzeltme: hafif, fark edilmeyen düzeltmeden sert robot sesine kadar. Tonu kendisi bulur, formantı korur, MIDI ile nota seçilebilir, canlı kayıt için düşük gecikmeli mod vardır.
 Eski adı: Velvet Tune (eski projeler aynı eklentiyi ve aynı ayarları açar).

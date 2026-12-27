@@ -1,4 +1,4 @@
-# Velvet Lagoon (eski adı Velvet Chorus) – Kurulum (Windows + FL Studio)
+# Velvet Chorus (eski adı Velvet Chorus) – Kurulum (Windows + FL Studio)
 
 Modülasyon eklentisi: chorus, ensemble, flanger, phaser, vibrato ve dönen hoparlör. On bir mod:
 - **Classic I / Classic II**: 80'lerin synth chorus'u (iki BBD hattı, ters üçgen LFO, 0,5 Hz ve 0,86 Hz).
@@ -21,4 +21,4 @@ cmake --build build --config Release --target VelvetChorus_VST3
 ```
 
 ## FL Studio
-`Velvet Chorus.vst3` → `C:\Program Files\Common Files\VST3` → **Find installed plugins** → Mixer insert. Eklenti listede **Velvet Lagoon** adıyla görünür.
+`Velvet Chorus.vst3` → `C:\Program Files\Common Files\VST3` → **Find installed plugins** → Mixer insert. Eklenti listede **Velvet Chorus** adıyla görünür.
