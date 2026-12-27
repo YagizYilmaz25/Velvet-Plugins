@@ -239,7 +239,7 @@ private:
         const float k = pictureScale();
         const auto picture = [&] (juce::Component& c)   // solid, so drawing it is a plain copy
         {
-            juce::Image im (juce::Image::RGB, juce::jmax (1, juce::roundToInt ((float) c.getWidth() * k)), juce::jmax (1, juce::roundToInt ((float) c.getHeight() * k)), false);
+            juce::Image im (solidFormat, juce::jmax (1, juce::roundToInt ((float) c.getWidth() * k)), juce::jmax (1, juce::roundToInt ((float) c.getHeight() * k)), false);
             juce::Graphics g (im); g.fillAll (col::bg); g.addTransform (juce::AffineTransform::scale (k)); c.paintEntireComponent (g, true);
             return im;
         };

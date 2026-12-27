@@ -97,13 +97,20 @@ inline bool reducedMotion()
 }
 
 // Averages the source down to exactly w x h pixels (crisp product pictures at any window size).
+#if JUCE_MAC
+constexpr auto solidFormat = juce::Image::ARGB;   // Core Graphics is made for 32 bit pictures
+#else
+constexpr auto solidFormat = juce::Image::RGB;    // a plain copy when drawn
+#endif
 inline juce::Image shrink (const juce::Image& src, int w, int h)
 {
     if (! src.isValid() || w <= 0 || h <= 0) return {};
-    auto cur = src.convertedToFormat (juce::Image::RGB);
+    // Plain memory pictures all the way: macOS's own 24 bit ones came back with stray lines in them.
+    const juce::SoftwareImageType plain;
+    auto cur = plain.convert (src).convertedToFormat (juce::Image::RGB);
     while (cur.getWidth() >= w * 2 && cur.getHeight() >= h * 2)
     {
-        juce::Image half (juce::Image::RGB, cur.getWidth() / 2, cur.getHeight() / 2, false);
+        juce::Image half (juce::Image::RGB, cur.getWidth() / 2, cur.getHeight() / 2, false, plain);
         const juce::Image::BitmapData a (cur, juce::Image::BitmapData::readOnly);
         juce::Image::BitmapData b (half, juce::Image::BitmapData::writeOnly);
         for (int y = 0; y < half.getHeight(); ++y)
@@ -115,7 +122,8 @@ inline juce::Image shrink (const juce::Image& src, int w, int h)
             }
         cur = half;
     }
-    return cur.getWidth() == w && cur.getHeight() == h ? cur : cur.rescaled (w, h, juce::Graphics::highResamplingQuality);
+    if (cur.getWidth() != w || cur.getHeight() != h) cur = cur.rescaled (w, h, juce::Graphics::highResamplingQuality);
+    return cur.convertedToFormat (solidFormat);
 }
 
 // The real screen of a product (packed into the hub), or nothing for a product added after this hub build.
