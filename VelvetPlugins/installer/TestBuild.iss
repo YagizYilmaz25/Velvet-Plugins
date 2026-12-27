@@ -38,9 +38,6 @@ tr.WelcomeLabel2=Bu kurulum, bilgisayarındaki Velvet eklentilerini deneme sür�
 tr.FinishedLabelNoIcons=Deneme sürümü kuruldu. Projenin bir kopyasını FL Studio'da açıp dinleyebilirsin.
 tr.FinishedLabel=Deneme sürümü kuruldu. Projenin bir kopyasını FL Studio'da açıp dinleyebilirsin.
 
-[Dirs]
-Name: "{app}\Yedek"; Flags: uninsneveruninstall
-
 [Files]
 Source: "{#Stage}\*"; DestDir: "{commoncf64}\VST3"; Flags: ignoreversion recursesubdirs createallsubdirs uninsneveruninstall; Check: WasInstalled
 Source: "LICENCES.txt"; DestDir: "{app}"; DestName: "Lisanslar.txt"; Flags: ignoreversion
@@ -164,6 +161,7 @@ end;
 procedure CurUninstallStepChanged (Step: TUninstallStep);
 var f: TFindRec; ok: Boolean;
 begin
+  if Step = usPostUninstall then RemoveDir (ExpandConstant ('{app}'));
   if Step <> usUninstall then exit;
   ok := True;
   if FindFirst (Backup + '\Velvet *.vst3', f) then
