@@ -95,7 +95,7 @@ public:
         id = p.id; name = shortName (p); line = shortLine (p); hue = juce::Colour (p.colour);
         const auto k = name + "|" + line + "|" + juce::String ((juce::int64) p.colour);
         setTitle (name + ". " + line);
-        if (k != key) { key = k; layer.drop(); repaint(); }
+        if (k != key) { key = k; layer.drop(); still.drop(); repaint(); }
         state.set (p);
         if (state.isActive()) wakeAnimation();
     }
@@ -105,7 +105,7 @@ public:
     float glyphTime() const { return time; }
 
     void enter (int order) { if (reducedMotion()) { appear = 1.0f; return; } appear = 0.0f; delay = 0.028f * (float) order; state.setAlpha (0.0f); wakeAnimation(); }
-    void visibilityChanged() override { if (! isVisible()) layer.drop(); }
+    void visibilityChanged() override { if (! isVisible()) { layer.drop(); still.drop(); } }
     void buttonStateChanged() override { HoverButton::buttonStateChanged(); wakeAnimation(); }
     void resized() override
     {
@@ -115,18 +115,26 @@ public:
     void paintButton (juce::Graphics& g, bool, bool) override
     {
         const float a = ease (appear), dy = (1.0f - a) * 18.0f;
-        if ((glow.value > 0.002f && glow.value < 0.998f) || speed > 0.0f) { if (a < 1.0f) { g.setOpacity (a); } paintFace (g); }
+        if ((glow.value > 0.002f && glow.value < 0.998f) || speed > 0.0f) 
+        {
+            if (glow.value >= 0.998f)   // only the drawing moves: everything around it comes from a picture
+            {
+                still.draw (*this, g, getLocalBounds().toFloat(), key, 1.0f, [this] (juce::Graphics& ig) { paintFace (ig, false); }, 0.0f);
+                paintGlyph (g, id, glyphCentre(), glyphSize(), hue, time);
+            }
+            else paintFace (g);
+        }
         else layer.draw (*this, g, getLocalBounds().toFloat(), key + juce::String (time, 3) + (glow.value > 0.5f ? "+" : ""), a, [this] (juce::Graphics& ig) { paintFace (ig); }, dy);
         if (showsFocus()) focusRing (g, tileBounds(), 22.0f);
     }
 
 private:
-    void paintFace (juce::Graphics& g) const
+    void paintFace (juce::Graphics& g, bool withGlyph = true) const
     {
         const auto t = tileBounds();
         paintTile (g, t, 22.0f, hue, 0.62f + 0.55f * glow.value, { t.getCentreX(), t.getCentreY() + t.getHeight() * 0.06f }, t.getWidth() * 0.62f);
         if (glow.value > 0.0f) { g.setColour (juce::Colours::white.withAlpha (0.05f * glow.value)); g.drawRoundedRectangle (t.reduced (0.5f), 21.5f, 1.0f); }
-        paintGlyph (g, id, glyphCentre(), glyphSize(), hue, time);
+        if (withGlyph) paintGlyph (g, id, glyphCentre(), glyphSize(), hue, time);
         auto tx = getLocalBounds().toFloat().withTrimmedTop (t.getHeight() + 14.0f).reduced (4.0f, 0.0f);
         drawLine (g, name, inter (16.0f, Weight::semibold), col::ink, tx.removeFromTop (21.0f)); tx.removeFromTop (3.0f);
         drawLine (g, line, inter (13.5f), col::ink2, tx.removeFromTop (19.0f));
@@ -146,7 +154,8 @@ private:
         const bool move = over && resting < 5.0f && ! reducedMotion();
         speed += ((move ? 1.0f : 0.0f) - speed) * (1.0f - std::exp (-4.0f * dt)); if (! move && speed < 0.01f) speed = 0.0f;
         time += dt * speed;
-        if (g1 || speed > 0.0f) { repaint(); if (g1) state.repaint(); }
+        if (g1) { repaint(); state.repaint(); }
+        else if (speed > 0.0f && (odd = ! odd)) repaint (tileBounds().toNearestInt());   // 30 pictures a second are plenty for the slow drawing
         if (state.isActive())
         {
             if (auto* p = host.ctl.find (id)) state.progress += (p->progress->load() - state.progress) * juce::jmin (1.0f, dt * 7.0f);
@@ -158,7 +167,7 @@ private:
 
     Host& host; StateButton state;
     juce::String key, name, line; juce::Colour hue;
-    Layer layer; Smoothed glow; float speed = 0.0f, time = 0.0f, appear = 1.0f, delay = 0.0f, resting = 0.0f;
+    Layer layer, still; bool odd = false; Smoothed glow; float speed = 0.0f, time = 0.0f, appear = 1.0f, delay = 0.0f, resting = 0.0f;
 };
 
 //==============================================================================

@@ -443,8 +443,10 @@ public:
         setAccessible (true);
     }
     bool isOpen() const { return isVisible() && vis.target > 0.5f; }
-    void open (const juce::String& t, const juce::String& b, std::vector<Choice> choices)
+    // escape: which choice the Escape key stands for (always the one that changes nothing)
+    void open (const juce::String& t, const juce::String& b, std::vector<Choice> choices, size_t escape = 0)
     {
+        about = t;
         title = t; body = b; buttons.clear();
         setTitle (t); setDescription (b);
         for (size_t i = 0; i < choices.size(); ++i)
@@ -453,13 +455,13 @@ public:
             addAndMakeVisible (pb);
             pb->onClick = [this, act = choices[i].action] { close(); if (act) act(); };
         }
-        cancel = choices.empty() ? std::function<void()>() : choices.front().action;
+        cancel = escape < choices.size() ? choices[escape].action : std::function<void()>();
         setVisible (true); toFront (true); resized();
         if (reducedMotion()) vis.snap (1.0f); else vis.target = 1.0f;
         wakeAnimation(); grabKeyboardFocus();
     }
     void close() { vis.target = 0.0f; if (reducedMotion()) vis.snap (0.0f); wakeAnimation(); if (onClosed) onClosed(); }
-    std::function<void()> onClosed;
+    std::function<void()> onClosed; juce::String about;
     bool keyPressed (const juce::KeyPress& k) override
     {
         if (k == juce::KeyPress::escapeKey) { const auto c = cancel; close(); if (c) c(); return true; }

@@ -21,10 +21,15 @@ Start-Sleep 2
 $script:fails = @()
 function Check($ok, $what) { if ($ok) { Write-Host "PASS  $what" } else { Write-Host "FAIL  $what"; $script:fails += $what } }
 
-Start-Process dist\Velvet-Hub-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+# (Start-Process -Wait would also wait for the Hub that setup opens at the end, so wait for setup alone)
+$setup = Start-Process dist\Velvet-Hub-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
+Check ($setup.WaitForExit(90000)) "setup finishes"
 $exe = "C:\Program Files\Velvet Audio\Velvet Hub\Velvet Hub.exe"
 Check (Test-Path $exe) "setup installs the Hub"
-$p = Start-Process $exe -PassThru
+Start-Sleep 3
+$p = Get-Process "Velvet Hub" -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($p) { Write-Host "setup opened the Hub itself" } else { $p = Start-Process $exe -PassThru }
+$null = $p.Handle   # keeps the exit code readable later
 for ($i = 0; $i -lt 40 -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 250; $p.Refresh() }
 $h = $p.MainWindowHandle
 Check ($h -ne 0) "window opens"

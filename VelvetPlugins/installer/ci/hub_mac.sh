@@ -10,7 +10,8 @@ shot library
 A=$(ps -o cputime= -p "$PID"); sleep 6; echo "cpu time $A -> $(ps -o cputime= -p "$PID") over 6 s, rss $(ps -o rss= -p "$PID") KB"
 key 'keystroke "f" using command down'; sleep 1; key 'keystroke "slowmo"'; sleep 1; shot search
 key 'key code 36'; sleep 2; shot product
-key 'keystroke "3" using command down'; sleep 2; shot updates
+key 'keystroke "2" using command down'; sleep 2; shot installed
+key 'key code 53'; sleep 1; key 'keystroke "3" using command down'; sleep 2; shot updates
 key 'keystroke "q" using command down'; sleep 3
 if kill -0 "$PID" 2>/dev/null; then echo "still running after cmd Q"; kill "$PID"; else echo "PASS  quits"; fi
 ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i velvet && { echo "FAIL  crash report"; exit 1; }

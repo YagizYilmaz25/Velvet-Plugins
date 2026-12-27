@@ -107,6 +107,7 @@ public:
         more.onClick = [this] { hubMenu(); };
         retry.onClick = [this] { ctl.refreshList(); };
         search.onChange = [this] { searchChanged(); };
+        search.edit.addKeyListener (this);   // shortcuts come before the text field
         search.onEscape = [this] { nav.grabKeyboardFocus(); };
         search.edit.onReturnKey = [this] { if (search.query().isNotEmpty()) if (auto* c = libraryPage.firstCard()) openProduct (c->id, c); };
         capsule.onShowFailed = [this] { showFailed(); };
@@ -128,10 +129,14 @@ public:
         if (! juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_STILL", {}).isNotEmpty()) libraryPage.entered();
         ctl.refreshList();
     }
-    ~MainComponent() override { ctl.onChange = nullptr; for (auto& s : scroll) s.setLookAndFeel (nullptr); setLookAndFeel (nullptr); }
+    ~MainComponent() override { search.edit.removeKeyListener (this); ctl.onChange = nullptr; for (auto& s : scroll) s.setLookAndFeel (nullptr); setLookAndFeel (nullptr); }
 
     bool isBusy() const { return ctl.isBusy(); }
-    Sheet& getSheet() { return sheet; }
+    void askQuit()
+    {
+        sheet.open (tr ("Kurulum sürüyor"), tr ("Şimdi kapatırsan yarım kalır. İnen dosyalar silinmez, sonra kaldığı yerden devam eder."),
+                    { { "Yine de kapat", [] { juce::JUCEApplication::quit(); } }, { "Bekle", {} } }, 1);
+    }
     hub::Controller& controller() { return ctl; }
 
     void paint (juce::Graphics& g) override
@@ -165,6 +170,7 @@ public:
         for (auto* p : pages) p->refresh();
         nav.setBadge (updates, ctl.numUpdates() + (ctl.hubState != hub::Controller::HubUpdate::none ? 1 : 0));
         capsule.refresh();
+        if (sheet.isOpen() && sheet.about == tr ("Kurulum sürüyor") && ! ctl.isBusy()) sheet.close();   // it finished while the question was up
         const bool off = ctl.net == hub::Controller::Net::offline;
         notice.setText (ctl.manifest.ok ? tr ("Çevrimdışısın. Son bilinen liste gösteriliyor.") : tr ("Liste alınamadı. İnternet bağlantını kontrol et."), juce::dontSendNotification);
         if (off != notice.isVisible()) { notice.setVisible (off); retry.setVisible (off); resized(); }
@@ -295,14 +301,15 @@ private:
         { if (r == 1) ctl.openGuide(); else if (r == 2) hub::openFolder (hub::vst3Folder()); else if (r == 3) ctl.refreshList(); });
     }
 
-    bool keyPressed (const juce::KeyPress& k, juce::Component*) override
+    bool keyPressed (const juce::KeyPress& k, juce::Component* from) override
     {
-        if (sheet.isOpen()) return false;
+        if (from == &search.edit && ! k.getModifiers().isCommandDown()) return false;   // plain typing stays in the field
+        if (sheet.isOpen()) return sheet.keyPressed (k);
         const auto cmd = k.getModifiers().isCommandDown(); int c = k.getKeyCode();
         if (c >= 'a' && c <= 'z') c -= 32;   // Linux hands over the lower case key
         if (k == juce::KeyPress::tabKey || k == juce::KeyPress (juce::KeyPress::tabKey, juce::ModifierKeys::shiftModifier, 0)) KeyboardUse::active() = true;
         if (cmd && (c == 'F' || c == 'K')) { search.edit.grabKeyboardFocus(); search.edit.selectAll(); return true; }
-        if (cmd && c >= '1' && c <= '3') { search.reset(); go ((View) (c - '1')); return true; }
+        if (cmd && c >= '1' && c <= '3') { search.reset(); grabKeyboardFocus(); go ((View) (c - '1')); return true; }
         if ((cmd && c == 'R') || k == juce::KeyPress::F5Key) { ctl.refreshList(); return true; }
         if (k == juce::KeyPress::escapeKey) { if (view == product) { goBack(); return true; } if (search.query().isNotEmpty()) { search.reset(); return true; } }
         const auto f = juce::Component::getCurrentlyFocusedComponent();
@@ -405,8 +412,7 @@ public:
     {
         auto* mc = window != nullptr ? dynamic_cast<MainComponent*> (window->getContentComponent()) : nullptr;
         if (mc == nullptr || ! mc->isBusy()) { quit(); return; }
-        mc->getSheet().open (tr ("Kurulum sürüyor"), tr ("Şimdi kapatırsan yarım kalır. İnen dosyalar silinmez, sonra kaldığı yerden devam eder."),
-                             { { "Yine de kapat", [] { juce::JUCEApplication::quit(); } }, { "Bekle", {} } });
+        mc->askQuit();
     }
 
     struct Window : juce::DocumentWindow

@@ -35,6 +35,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "hub installer failed" }
           Get-Item dist\*.exe | Select-Object Name, Length
       - name: Install it, click through it, install and remove a plugin
+        timeout-minutes: 8
         shell: pwsh
         run: ./installer/ci/hub_windows.ps1
 
