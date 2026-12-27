@@ -35,6 +35,7 @@ Check (-not (Test-Path "$env:ProgramFiles\Velvet Audio Deneme")) "and leaves not
 Check ((Run $test) -eq 0 -and (Run "$dist\VelvetEQ-Setup.exe") -eq 0) "a new release installs over the test build"
 $eq = Tree "$vst\Velvet EQ.vst3"
 Check ((Undo) -eq 0 -and (Same (Tree "$vst\Velvet EQ.vst3") $eq)) "removing the test build then leaves the new release alone"
+Check ((Run $test) -eq 0 -and (Undo) -eq 0 -and (Same (Tree "$vst\Velvet EQ.vst3") $eq)) "also when the test build is run once more after that release"
 Check ((Run "old\Velvet.Plugins.Setup.exe") -eq 0) "released all-in-one installs"
 $before = Tree $vst
 Check ((Run $test) -eq 0 -and -not (Same (Tree $vst) $before) -and (Get-ChildItem $vst -Directory -Filter "Velvet*").Count -eq 20) "test build over all 20"

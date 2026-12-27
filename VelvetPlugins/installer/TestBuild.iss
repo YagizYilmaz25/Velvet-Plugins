@@ -100,6 +100,22 @@ begin
   if FileExists (Folder + Binary (Bundle)) then Result := GetSHA256OfFile (Folder + Binary (Bundle));
 end;
 
+// the version Velvet Hub sees; the test build never changes it, a real release does (even when its files are the same)
+function HubVersion (Bundle: String): String;
+var id: String;
+begin
+  id := Lowercase (Bundle); StringChangeEx (id, 'velvet ', '', True); StringChangeEx (id, '.vst3', '', True);
+  if id = '808' then id := 'bass808';
+  if not RegQueryStringValue (HKLM, 'SOFTWARE\Velvet Audio\Products\' + id, 'Version', Result) then Result := 'yok';
+end;
+
+function IsTestCopy (Bundle: String): Boolean;
+begin
+  Result := (Fingerprint (Vst, Bundle) <> '')
+        and (GetIniString ('Deneme', Bundle, '-', Backup + '\kayit.ini') = Fingerprint (Vst, Bundle))
+        and (GetIniString ('Surum', Bundle, '-', Backup + '\kayit.ini') = HubVersion (Bundle));
+end;
+
 // keep what is there now; nothing is replaced unless every copy is complete
 function PrepareToInstall (var NeedsRestart: Boolean): String;
 var f: TFindRec; count: Integer;
@@ -111,7 +127,7 @@ begin
       if f.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then
       begin
         count := count + 1;
-        if GetIniString ('Deneme', f.Name, '-', Backup + '\kayit.ini') <> Fingerprint (Vst, f.Name) then   // not our own test copy
+        if not IsTestCopy (f.Name) then
         begin
           DelTree (Backup + '\' + f.Name, True, True, True);
           if not CopyTree (Vst + '\' + f.Name, Backup + '\' + f.Name) or (Fingerprint (Backup, f.Name) <> Fingerprint (Vst, f.Name)) then
@@ -135,6 +151,7 @@ begin
   try
     repeat
       SetIniString ('Deneme', f.Name, Fingerprint (Vst, f.Name), Backup + '\kayit.ini');
+      SetIniString ('Surum', f.Name, HubVersion (f.Name), Backup + '\kayit.ini');
     until not FindNext (f);
   finally
     FindClose (f);
@@ -168,7 +185,7 @@ begin
   try
     repeat
       // put the copy back only where the test version is still in place; a newer release or a removed plugin stays as it is
-      if (Fingerprint (Vst, f.Name) <> '') and (GetIniString ('Deneme', f.Name, '-', Backup + '\kayit.ini') = Fingerprint (Vst, f.Name)) then
+      if IsTestCopy (f.Name) then
       begin
         DelTree (Vst + '\' + f.Name, True, True, True);
         if not CopyTree (Backup + '\' + f.Name, Vst + '\' + f.Name) then ok := False;
