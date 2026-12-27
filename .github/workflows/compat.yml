@@ -1,7 +1,7 @@
 name: Old projects check (publishes nothing)
 
 # Do settings saved with every released version open the same, and sound the same, in a new build?
-# Runs on a push whose message contains [compat] and compares the build of the run whose number is in
+# Runs on a push whose message contains [compat] ([install]: installers, [testbuild]: the try-it-first installer) and compares the build of the run whose number is in
 # VelvetPlugins/tools/stateprobe/run.txt with every release in this repository, on real Windows.
 on:
   push:
@@ -85,7 +85,7 @@ jobs:
 
   # installing, updating, removing and going back, with the installers of that run
   install-windows:
-    if: ${{ contains(github.event.head_commit.message, '[install]') || contains(github.event.head_commit.message, '[compat]') }}
+    if: ${{ contains(github.event.head_commit.message, '[install]') }}
     runs-on: windows-latest
     timeout-minutes: 40
     defaults:
@@ -102,7 +102,7 @@ jobs:
         run: ./installer/ci/pack_windows.ps1 dist v1.0.72
 
   install-mac:
-    if: ${{ contains(github.event.head_commit.message, '[install]') || contains(github.event.head_commit.message, '[compat]') }}
+    if: ${{ contains(github.event.head_commit.message, '[install]') }}
     runs-on: macos-15
     timeout-minutes: 60
     defaults:
@@ -124,7 +124,7 @@ jobs:
 
   # the installer someone can try with their own projects before a release; it puts the old plugins back when removed
   testbuild:
-    if: ${{ contains(github.event.head_commit.message, '[testbuild]') || contains(github.event.head_commit.message, '[compat]') }}
+    if: ${{ contains(github.event.head_commit.message, '[testbuild]') }}
     runs-on: windows-latest
     timeout-minutes: 40
     defaults:
