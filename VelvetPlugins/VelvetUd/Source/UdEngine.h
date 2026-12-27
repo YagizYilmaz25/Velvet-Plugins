@@ -361,7 +361,7 @@ public:
             const float S = 0.08f + 0.42f * std::clamp (p.damping + 0.2f * finger + (releasing ? 0.35f : 0.0f), 0.0f, 1.0f);
 
             // Fingertip: extra in-loop low-pass, cutoff relative to the note, with phase-delay and gain compensation
-            const float fBlock = noteToFreq (v.pitch + bend * p.bendRange);
+            const float fBlock = std::min (noteToFreq (v.pitch + bend * p.bendRange), sr * 0.2f);
             const float fc = std::min (fBlock * (3.5f + 30.0f * (1.0f - finger)), 0.45f * sr);
             const float lpA = finger > 0.001f ? 1.0f - std::exp (-kTwoPi * fc / sr) : 1.0f;
             const float w0 = kTwoPi * fBlock / sr;
@@ -397,7 +397,7 @@ public:
                 if ((i & 7) == 0 || v.ctlFresh)
                 {
                     v.ctlFresh = false;
-                    v.f0 = noteToFreq (pitch);
+                    v.f0 = std::min (noteToFreq (pitch), sr * 0.2f);   // keeps the string loop at >= 5 samples per period
                     const float T60 = releasing ? std::max (0.03f, p.releaseSec) : decayFor (v.f0) * t60Scale;
                     for (int s2 = 0; s2 < 2; ++s2)
                     {
@@ -443,13 +443,16 @@ public:
                 for (int s = 0; s < 2; ++s)
                 {
                     auto& st = v.str[(size_t) s];
-                    const float d = sr / v.strF[s] - S - lpDelay;
+                    const float d = std::max (2.0f, sr / v.strF[s] - S - lpDelay);
                     const float y = st.line.readFrac (d);
                     float filtered = (1.0f - S) * y + S * st.prev;
                     st.prev = y;
                     st.lp += lpA * (filtered - st.lp);
-                    filtered = st.lp * lpGainComp;
-                    st.line.push (filtered * v.strG[s] * v.killFade + excOut * (s == 0 ? 1.0f : 0.82f));
+                    // the gain compensation restores the decay at f0, but the low-pass passes lower frequencies at
+                    // full level, so the total loop gain is capped below 1 there (high notes went unstable otherwise)
+                    const float loopG = std::min (lpGainComp * v.strG[s], 0.99995f);
+                    filtered = st.lp * loopG;
+                    st.line.push (filtered * v.killFade + excOut * (s == 0 ? 1.0f : 0.82f));
                     outL += y * gL[s];
                     outR += y * gR[s];
                     mono += y;

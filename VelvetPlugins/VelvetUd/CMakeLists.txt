@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetUd VERSION 2.0.0)
+project(VelvetUd VERSION 2.0.1)
 
 # AU only exists on macOS
 if (NOT DEFINED VELVET_FORMATS)
