@@ -136,6 +136,14 @@ inline void drawGlyph (Pen& pen, const juce::String& id)
         for (int i = 0; i < 4; ++i) pen.box (-30.0f, -1.8f + 7.8f * (float) i, 60.0f, 3.6f, 1.8f, 0.6f);
         p.clear(); p.startNewSubPath (-16.0f, -33.0f); p.quadraticTo (-15.0f, -41.0f, -8.0f, -41.0f); p.lineTo (8.0f, -41.0f); p.quadraticTo (15.0f, -41.0f, 16.0f, -33.0f); pen.line (p, 6.0f, 0.62f);
     }
+    else if (id == "ampcaps")              // a stack of recordings, one on top
+    {
+        pen.box (-30.0f, -43.0f, 60.0f, 9.0f, 4.5f, 0.36f); pen.box (-37.0f, -29.0f, 74.0f, 9.0f, 4.5f, 0.6f);
+        p.addRoundedRectangle (-45.0f, -14.0f, 90.0f, 54.0f, 9.0f);
+        static const float h[] = { 7, 14, 20, 11, 17, 9, 5 };
+        for (int i = 0; i < 7; ++i) p.addRoundedRectangle (-31.5f + 9.4f * (float) i, 13.0f - h[i], 6.0f, h[i] * 2.0f, 3.0f);
+        pen.fill (p);
+    }
     else if (id == "drive")                // a pedal: three knobs, a lamp and the plate you step on
     {
         p.addRoundedRectangle (-31.0f, -45.0f, 62.0f, 90.0f, 11.0f); for (int i = -1; i <= 1; ++i) ring (p, 17.5f * (float) i, -29.0f, 6.6f);

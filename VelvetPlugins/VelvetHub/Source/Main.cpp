@@ -265,7 +265,11 @@ private:
     void askRemove (const juce::String& id)
     {
         const auto* p = ctl.find (id); if (p == nullptr) return;
-        sheet.open (shortName (*p) + tr (" kaldırılsın mı?"), tr ("Bu eklentiyi kullanan projelerin onu bulamaz. İstediğin zaman buradan yeniden kurabilirsin."),
+        const auto* pack = ctl.find ("ampcaps");
+        const auto what = id == "ampcaps" ? tr ("Bu kayıtlarla yaptığın projeler, paketi yeniden kurana kadar o amfiyi çalmaz.")
+                        : id == "amp" && pack != nullptr && pack->isInstalled() ? tr ("Kayıt paketi de kaldırılır. AmpRig kullanan projelerin onları bulamaz. İstediğin zaman buradan yeniden kurabilirsin.")
+                        : tr ("Bu eklentiyi kullanan projelerin onu bulamaz. İstediğin zaman buradan yeniden kurabilirsin.");
+        sheet.open (shortName (*p) + tr (" kaldırılsın mı?"), what,
                     { { tr ("Vazgeç"), {} }, { tr ("Kaldır"), [this, id] { ctl.uninstall (id); } } });
     }
     void productMenu (const juce::String& id, juce::Component* at)
@@ -289,12 +293,13 @@ private:
         juce::PopupMenu m; m.setLookAndFeel (&lnf);
         m.addItem (1, tr ("Kullanım kılavuzu"), ctl.guideLink().isNotEmpty());
         m.addItem (2, tr ("VST3 klasörünü aç"));
+        m.addItem (4, "Lisanslar");
         m.addItem (3, tr ("Listeyi yenile"), ctl.net != hub::Controller::Net::fetching);
         m.addSeparator();
         m.addItem (9, "Velvet Hub " + hub::hubVersion(), false);
         m.addItem (9, ctl.net == hub::Controller::Net::fetching ? tr ("Liste yenileniyor") : ctl.net == hub::Controller::Net::online ? "Liste " + ctl.listTime.toString (false, true, false, true) + tr (" itibarıyla güncel") : tr ("Çevrimdışı"), false);
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&more).withParentComponent (this).withMinimumWidth (230), [this] (int r)
-        { if (r == 1) ctl.openGuide(); else if (r == 2) hub::openFolder (hub::vst3Folder()); else if (r == 3) ctl.refreshList(); });
+        { if (r == 1) ctl.openGuide(); else if (r == 2) hub::openFolder (hub::vst3Folder()); else if (r == 3) ctl.refreshList(); else if (r == 4) hub::openLicences(); });
     }
 
     bool keyPressed (const juce::KeyPress& k, juce::Component* from) override

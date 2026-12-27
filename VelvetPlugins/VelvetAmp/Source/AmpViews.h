@@ -54,7 +54,8 @@ public:
         list.setColour (juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
         addAndMakeVisible (list);
         folderButton.onClick = [] { va::CaptureLibrary::userDir().startAsProcess(); };
-        rescanButton.onClick = [this] { proc.library().scan(); refilter(); };
+        rescanButton.onClick = [this] { proc.rescanCaptures(); refilter(); };
+        rescanButton.setTooltip ("Look again for captures: the capture pack, or files you put in the folder");
         folderButton.setTooltip ("Put your own .nam captures here (e.g. from TONE3000), then press Rescan");
         addAndMakeVisible (folderButton);
         addAndMakeVisible (rescanButton);
@@ -77,7 +78,8 @@ public:
         g.drawText (juce::String ((int) shown.size()) + " tones", b.reduced (16.0f, 12.0f).withHeight (18.0f), juce::Justification::centredRight);
         g.setFont (juce::FontOptions (9.5f));
         g.setColour (juce::Colours::white.withAlpha (0.3f));
-        g.drawFittedText ("Captures: NAM community (GPL-3.0). Names describe the gear that was captured.",
+        g.drawFittedText (proc.library().hasPack() ? juce::String ("Capture pack: NAM community (GPL-3.0). Names describe the gear that was captured.")
+                                                    : juce::String::fromUTF8 ("231 more tones: install the free \"AmpRig Kay\xc4\xb1t Paketi\" from Velvet Hub, then press RESCAN."),
                           getLocalBounds().removeFromBottom (54).removeFromTop (22).reduced (14, 0), juce::Justification::centred, 2);
     }
 
@@ -174,7 +176,20 @@ private:
             for (int i = 0; i < 3; ++i) if (match (peds[i])) shown.push_back ({ 1, i, {}, peds[i], "Velvet", "Pedal", false });
             for (int i = 0; i < 6; ++i) if (match (stomps[i])) shown.push_back ({ 3, i, {}, stomps[i], "Velvet", "Pedal", false });
         }
-        else if (cat == "Bass") shown.push_back ({ 0, 4, {}, "Velvet BassPick", "Velvet", "Bass amp", false });
+        else   // Velvet's own models of that kind come first
+        {
+            using P = VelvetAmpAudioProcessor;
+            const auto amp = [&] (int index, const char* kind) { shown.push_back ({ 0, index, {}, "Velvet " + P::ampNames[index], "Velvet", kind, false }); };
+            if (cat == "Bass") shown.push_back ({ 0, P::kBassPick, {}, "Velvet BassPick", "Velvet", "Bass amp", false });
+            else if (cat == "Clean") for (int i : { 0, P::kCustom100, P::kAcClear, P::kAcWood, P::kAcTube }) amp (i, "Amp");
+            else if (cat == "Crunch") for (int i : { 1, P::kTweed }) amp (i, "Amp");
+            else if (cat == "High Gain") for (int i : { 2, 3, P::kBlueLead, P::kGermanLead, P::kIronDual, P::kRedThrash, P::kSteelModern }) amp (i, "Amp");
+            else if (cat == "Pedal")
+            {
+                const char* peds[3] = { "Velvet Overdrive", "Velvet Distortion", "Velvet Fuzz" };
+                for (int i = 0; i < 3; ++i) shown.push_back ({ 1, i, {}, peds[i], "Velvet", "Pedal", false });
+            }
+        }
         for (const auto& c : proc.library().all())
         {
             if (q.isEmpty() && c.category != cat) continue;
@@ -230,9 +245,11 @@ public:
         juce::String title, sub;
         if (amp == VelvetAmpAudioProcessor::kCapture)
         {
-            title = proc.ampSlot().getName().isNotEmpty() ? proc.ampSlot().getName() : juce::String ("Choose a capture");
+            const auto gone = proc.missingAmpCapture();
+            title = gone.isNotEmpty() ? va::CaptureLibrary::nameFromId (gone) : proc.ampSlot().getName().isNotEmpty() ? proc.ampSlot().getName() : juce::String ("Choose a capture");
             if (auto* c = proc.library().find (proc.ampSlot().getId())) sub = "Capture by " + (c->author.isNotEmpty() ? c->author : juce::String ("you")) + "  |  " + c->category;
-            if (proc.ampSlot().isLoading()) sub = "Loading...";
+            if (gone.isNotEmpty()) sub = "This capture is not on this computer";
+            else if (proc.ampSlot().isLoading()) sub = "Loading...";
             else if (proc.ampSlot().error().isNotEmpty()) sub = proc.ampSlot().error();
         }
         else if (amp == VelvetAmpAudioProcessor::kBassPick)
@@ -240,7 +257,7 @@ public:
         else if (VelvetAmpAudioProcessor::isAcoustic (amp)) { title = "Velvet " + VelvetAmpAudioProcessor::ampNames[amp]; sub = "Velvet acoustic guitar amp"; }
         else { title = "Velvet " + VelvetAmpAudioProcessor::ampNames[amp]; sub = "Velvet tube amp model"; }
         juce::StringArray onPedals;
-        if (proc.getParam ("pedalon") > 0.5f) onPedals.add (pedal == 3 ? (proc.pedalSlot().getName().isNotEmpty() ? proc.pedalSlot().getName() : juce::String ("pedal capture")) : "Velvet " + VelvetAmpAudioProcessor::pedalNames[pedal]);
+        if (proc.getParam ("pedalon") > 0.5f) onPedals.add (pedal == 3 && proc.missingPedalCapture().isNotEmpty() ? va::CaptureLibrary::nameFromId (proc.missingPedalCapture()) + " (missing)" : pedal == 3 ? (proc.pedalSlot().getName().isNotEmpty() ? proc.pedalSlot().getName() : juce::String ("pedal capture")) : "Velvet " + VelvetAmpAudioProcessor::pedalNames[pedal]);
         if (proc.getParam ("cmpon") > 0.5f) onPedals.insert (0, "Comp");
         if (proc.getParam ("wahon") > 0.5f) onPedals.insert (0, "Wah");
         if (proc.getParam ("geon") > 0.5f) onPedals.add ("Germanium OD");
@@ -266,6 +283,16 @@ public:
         {
             g.setColour (accentB.withAlpha (0.8f));
             g.drawText ("Cab is part of this capture: cab block bypassed", left.removeFromTop (18.0f), juce::Justification::centredLeft, true);
+        }
+        if (proc.captureIsMissing())
+        {
+            const auto id = proc.missingAmpCapture().isNotEmpty() && amp == VelvetAmpAudioProcessor::kCapture ? proc.missingAmpCapture() : proc.missingPedalCapture();
+            g.setColour (juce::Colour (0xffffb35c));
+            g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
+            g.drawFittedText (va::CaptureLibrary::isFromPack (id)
+                                  ? juce::String::fromUTF8 ("Install the free \"AmpRig Kay\xc4\xb1t Paketi\" from Velvet Hub, then press RESCAN: this project gets its sound back. Or pick another tone.")
+                                  : juce::String ("Put the file back where it was, then press RESCAN. Or pick another tone."),
+                              left.removeFromTop (48.0f).toNearestInt(), juce::Justification::topLeft, 3, 0.9f);
         }
         // tubes along the bottom of the name plate
         auto tubes = left.removeFromBottom (juce::jmin (70.0f, left.getHeight()));

@@ -175,7 +175,7 @@ public:
         auto* p = c.find (id); if (p == nullptr) return;
         if (welcome)
         {
-            title = juce::String (c.products.size()) + " eklenti."; sub = tr ("Hepsi ücretsiz. İstersen tek seferde kurabilirsin.");
+            title = juce::String (c.numPlugins()) + " eklenti."; sub = tr ("Hepsi ücretsiz. İstersen tek seferde kurabilirsin.");
             primary.setText (c.batch.active ? "Kuruluyor" : "Hepsini kur"); primary.setEnabled (c.manifest.ok && ! c.batch.active);
             more.setText (sizeText (c.missingSize())); more.chevron = false; more.setInterceptsMouseClicks (false, false); more.setWantsKeyboardFocus (false);
         }

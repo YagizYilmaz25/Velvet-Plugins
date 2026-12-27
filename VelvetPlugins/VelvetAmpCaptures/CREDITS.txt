@@ -1,4 +1,4 @@
-Velvet Amp – bundled amp and pedal captures
+AmpRig capture pack – amp and pedal captures
 
 These Neural Amp Modeler captures were made and shared by the NAM community and are distributed
 unchanged under the GNU General Public License v3 (see COPYING.txt). Source: https://github.com/pelennor2170/NAM_models

@@ -4,9 +4,9 @@ Gitarını ses kartına tak, bilgisayarın amfi olsun. Hem **tek başına çalı
 FL Studio içinde **VST3 eklenti** olarak çalışır.
 
 ## İçinde ne var
-- **245 ton:** 231 gerçek amfi ve pedal kaydı (Neural Amp Modeler), 11 Velvet elektro gitar amfi modeli ve 3 akustik gitar amfisi. Kayıtlar NAM topluluğundan,
-  otomatik kalite taramasından geçirildi (kararlılık, gürültü, tekrarlar elendi). Her kaydın sesi aynı seviyeye
-  getirildi; tarayıcıda gezerken ses patlamaz.
+- **Kendi amfileri:** 11 Velvet elektro gitar amfi modeli, 3 akustik gitar amfisi ve BassPick bas amfisi. 59 hazır ayarın hepsi bunlarla çalar.
+- **İsteğe bağlı ek: AmpRig Kayıt Paketi.** NAM (Neural Amp Modeler) topluluğunun kaydettiği 231 gerçek amfi ve pedal. Velvet Hub'da ayrı bir
+  indirmedir; kurunca tarayıcıda çıkar. Kayıtlar otomatik kalite taramasından geçirildi, sesleri aynı seviyeye getirildi.
 - **Pedalbord (amfiden önce):** Velvet Wah, Velvet Comp (sustainer), Drive pedalı (Velvet Overdrive / Distortion / Fuzz ya da topluluğun pedal kayıtları), Germanium OD, Velvet Vibe ve 7 bantlı Velvet grafik EQ pedalı.
 - **FX loop (kabinden sonra, stereo):** Velvet Chorus, Velvet Rotary, Velvet Tremolo, Velvet Delay ve Velvet Reverb pedalları. Her pedal gerçek bir pedal gibi görünür: knoblar, LED ve basılan ayak anahtarı.
 - **Kabin:** 7 gitar kabini (4x10 Tweed, 4x12 Hi-Power ve 4x12 Oversize V dahil), 3 mikrofon ve ikinci mikrofon karışımı, konum, uzaklık, low/high cut; ya da kendi IR dosyan. Kabini zaten içinde olan kayıtlarda
@@ -15,8 +15,8 @@ FL Studio içinde **VST3 eklenti** olarak çalışır.
 
 ## İlk açılış (Velvet Amp.exe)
 1. Başlat menüsü → **Velvet Amp**. İlk açılışta ses ayarları penceresi açılır.
-2. **Audio device type:** ses kartının **ASIO** sürücüsünü seç (Focusrite USB ASIO, Behringer UMC ASIO vb.).
-   ASIO yoksa **Windows Audio (Exclusive Mode)** seç.
+2. **Audio device type:** **Windows Audio (Exclusive Mode)** seç (en düşük gecikme). ASIO sürücüsünü kullanmak istersen
+   AmpRig'i FL Studio içinde eklenti olarak aç.
 3. **Input:** gitarın takılı olduğu giriş (genelde Input 1). **Output:** kulaklık / hoparlör çıkışı.
 4. **Sample rate: 48000 Hz** (kayıtlar 48 kHz'de yapıldı; başka hızda da çalışır, otomatik çevrilir).
 5. **Buffer size: 64 ya da 128** (düşük = daha az gecikme; cızırtı olursa 256 yap).
@@ -38,9 +38,15 @@ Windows 10/11 64-bit, **AVX2 destekli işlemci** (Intel 4. nesil / 2013 ve sonra
 Kayıt başına işlemci kullanımı genelde %2–5.
 
 ## Lisanslar
-Kayıtlar GPL v3 ile dağıtılır (Captures\COPYING.txt, CREDITS.txt). Amfi/pedal adları yalnızca kaydedilen cihazı
-tanımlar; markaların sahipleri bu ürünle ilişkili değildir. Diğer bileşenler: THIRD-PARTY-NOTICES.txt.
-ASIO is a registered trademark of Steinberg Media Technologies GmbH.
+AmpRig'in yapımında kullanılan parçaların lisansları kurulumdaki **Lisanslar** klasöründe ve Velvet Hub menüsündeki
+**Lisanslar** satırındadır. Kayıt Paketi ayrıdır ve GNU GPL v3 ile dağıtılır (paketteki COPYING.txt, CREDITS.txt); amfi ve pedal
+adları yalnızca kaydedilen cihazı tanımlar, markaların sahipleri bu ürünle ilişkili değildir.
+
+## Kayıt Paketi ve projelerin
+- AmpRig 2.1.0 ya da daha eskisini kullandıysan kayıtlar bilgisayarında zaten var ve güncellemede silinmez; projelerin aynı sesle açılır.
+- Kayıt kullanan bir projeyi paketin olmadığı bir bilgisayarda açarsan AmpRig eksik kaydın adını yazar ve o amfi susar.
+  Paketi Velvet Hub'dan kurup tarayıcıdaki **RESCAN**'e bas, ses geri gelir. Projeyi bu haldeyken kaydetmen kaydın adını silmez.
+- AmpRig'i kaldırırsan paket de kalkar.
 
 ## BassPick bas amfisi
 - AMP bölümünde **BassPick**'i seç (ya da tarayıcıda Velvet / Bass sekmesi). Kabin kendiliğinden **8x10 Bass**'a geçer; **1x15 Bass** da var.

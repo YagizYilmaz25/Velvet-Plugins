@@ -1,6 +1,6 @@
 # Velvet PitchFix (tune) 1.2.0
 
-Autotune / perde düzeltme: hafif, fark edilmeyen düzeltmeden sert robot sesine kadar. Tonu kendisi bulur, formantı korur, MIDI ile nota seçilebilir, canlı kayıt için düşük gecikmeli mod vardır.
+Perde düzeltme: hafif, fark edilmeyen düzeltmeden sert robot sesine kadar. Tonu kendisi bulur, formantı korur, MIDI ile nota seçilebilir, canlı kayıt için düşük gecikmeli mod vardır.
 Eski adı: Velvet Tune (eski projeler aynı eklentiyi ve aynı ayarları açar).
 
 ## Sinyal akışı
@@ -17,7 +17,7 @@ Giriş -> perde algılama (McLeod yöntemi) -> hedef nota (ton / gam ya da MIDI)
 | MIDI ile nota seç | açık | MIDI'den basılan notalar tek izinli notalar olur | Piyano rulosunda notaları çizersen ses tam o notalara gider |
 | HIZ (Retune Speed) | 0-400 ms, 20 ms | Notaya ne kadar hızlı çekileceği | 0 ms: sert robot sesi. 10-50 ms: doğal düzeltme. 100 ms+: çok hafif, sadece yön verir |
 | İNSANSI (Humanize) | %0-100, %25 | Uzun notalarda düzeltmeyi yavaşlatır | Artınca uzun tutulan notalar doğal kalır, kısa notalar yine hızlı düzelir |
-| FLEX (Flex-Tune) | %0-100, kapalı | Sadece doğru notaya zaten yakın kısımları düzeltir | %0: her nota düzelir. Artınca kaymalar, süslemeler, bilerek kayan blues notaları serbest kalır; %40 civarı doğal, %100 neredeyse hiç düzeltmez |
+| FLEX | %0-100, kapalı | Sadece doğru notaya zaten yakın kısımları düzeltir | %0: her nota düzelir. Artınca kaymalar, süslemeler, bilerek kayan blues notaları serbest kalır; %40 civarı doğal, %100 neredeyse hiç düzeltmez |
 | VİBRATO (Natural Vibrato) | -100/+100, doğal | Şarkıcının kendi vibratosu | Eksi: vibrato azalır (-100 düz nota). Artı: düzeltmenin sildiği vibrato geri gelir; sert tune'da +80/+100 robot ses + doğal vibrato verir |
 | MİKTAR (Amount) | %0-100, %100 | Düzeltmenin ne kadarı uygulansın | %50: notaya yarı yolda bırakır |
 | TRANSPOZE | -12/+12 st | Sesi yarım ton kaydırır | -12 / +12: bir oktav |

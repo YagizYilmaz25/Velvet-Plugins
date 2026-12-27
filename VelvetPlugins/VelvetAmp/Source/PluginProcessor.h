@@ -79,6 +79,12 @@ public:
     void loadPedalCapture (const juce::String& id);   // also switches the pedal to "Capture"
     va::NamSlot& ampSlot() { return ampNam; }
     va::NamSlot& pedalSlot() { return pedalNam; }
+    // Captures this project asks for that are not on this computer (the optional pack is not installed, or a
+    // file was moved). The ids stay in the project, so installing the pack later brings the sound back.
+    juce::String missingAmpCapture() const { return missingAmp; }
+    juce::String missingPedalCapture() const { return missingPedal; }
+    bool captureIsMissing() const;                    // one of them is in use right now
+    void rescanCaptures();                            // looks again, and loads what was missing
     void loadUserIR (const juce::File& f);
     juce::String getUserIRName() const { return userIR.existsAsFile() ? userIR.getFileNameWithoutExtension() : juce::String(); }
     bool cabIsBypassedByCapture() const;
@@ -101,6 +107,8 @@ private:
 
     va::CaptureLibrary lib;
     va::NamSlot ampNam, pedalNam;
+    juce::String missingAmp, missingPedal;             // message thread
+    void restoreCaptures (const juce::String& ampId, const juce::String& pedalId);
     std::array<dv::Engine, 3> drivePedal, driveAmp;   // Velvet drive pedal and Velvet amp, each at 4x / 8x / 16x
     int activeQuality = 1;
     juce::dsp::Convolution cab;

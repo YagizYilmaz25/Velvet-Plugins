@@ -79,6 +79,7 @@ public:
     {
         lastFile = file; currentId = id; currentName = name; lastNormDb = outDb; lastCab = cab;
         loading.store (true);
+        clearRequested.store (false);
         const double sr = hostSr; const int bs = blockSize;
         const int ticket = ++loadTicket;
         pool.addJob ([this, file, id, name, outDb, cab, sr, bs, ticket]
@@ -115,7 +116,8 @@ public:
         });
     }
 
-    void clear() { currentId.clear(); currentName.clear(); lastFile = juce::File(); clearRequested.store (true); }
+    // also drops a load that is still running; a load() that follows takes the request back
+    void clear() { ++loadTicket; loading.store (false); currentId.clear(); currentName.clear(); lastFile = juce::File(); lastCab = false; clearRequested.store (true); }
 
     // audio thread: process n mono samples in place. Returns false when no model is loaded.
     bool process (float* x, int n)

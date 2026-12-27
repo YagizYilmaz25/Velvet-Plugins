@@ -5,17 +5,18 @@ TR: Velvet Audio eklentileri ve Velvet Hub ücretsizdir.
   Ürettiğin müzik tamamen senindir; Velvet Audio'ya atıf zorunlu değildir.
 - Kurulum dosyalarını değiştirmeden, ücretsiz olarak başkalarıyla paylaşabilirsin.
 - Yazılımı satmak, ücretli bir paketin parçası yapmak ya da değiştirip kendi ürünün gibi dağıtmak yasaktır.
-- Velvet Amp ile gelen amfi kayıtları NAM topluluğundan alınmış olup GPL v3 lisanslıdır
-  (bkz. Captures\COPYING.txt ve CREDITS.txt). Amfi ve pedal adları yalnızca kaydedilen cihazı tanımlar.
+- Bu şartlar yalnızca Velvet programları içindir. İsteğe bağlı AmpRig Kayıt Paketi ayrı bir indirmedir; içindeki
+  kayıtlar NAM topluluğuna aittir ve GNU GPL v3 ile dağıtılır (paketteki COPYING.txt ve CREDITS.txt).
+- Programların yapımında kullanılan parçaların lisansları Lisanslar dosyasında yazar.
 - Yazılım "olduğu gibi" sunulur; olası zararlardan geliştirici sorumlu tutulamaz.
 
 EN: Velvet Audio plugins and Velvet Hub are free.
 - Use them freely for personal and commercial music production. The music you make is yours; no credit required.
 - You may share the unmodified installers with others free of charge.
 - You may not sell the software, bundle it into a paid product, or redistribute modified copies as your own.
-- The amp captures shipped with Velvet Amp come from the NAM community and are licensed under GPL v3
-  (see Captures\COPYING.txt and CREDITS.txt). Amp and pedal names only identify the device that was captured.
+- These terms cover the Velvet programs only. The optional AmpRig capture pack is a separate download; its captures
+  belong to the NAM community and are distributed under the GNU GPL v3 (COPYING.txt and CREDITS.txt in the pack).
+- The licences of the parts the programs are built from are listed in the Licences (Lisanslar) file.
 - The software is provided "as is", without warranty of any kind.
 
-ASIO is a registered trademark of Steinberg Media Technologies GmbH.
 VST is a registered trademark of Steinberg Media Technologies GmbH.

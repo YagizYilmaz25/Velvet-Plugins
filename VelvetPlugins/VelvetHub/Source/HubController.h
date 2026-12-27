@@ -53,9 +53,10 @@ public:
     bool isBusy() const { for (auto& p : products) if (p.busy()) return true; return false; }
     bool isDownloading() const { for (auto& p : products) if (p.state == Product::State::downloading) return true; return hubState == HubUpdate::downloading; }
     int numInstalled() const { int n = 0; for (auto& p : products) n += p.isInstalled() ? 1 : 0; return n; }
+    int numPlugins() const { int n = 0; for (auto& p : products) n += p.isAddon() ? 0 : 1; return n; }
     int numUpdates() const { int n = 0; for (auto& p : products) n += p.updateAvailable() ? 1 : 0; return n; }
-    int numMissing() const { int n = 0; for (auto& p : products) n += ! p.isInstalled() && ! p.busy() ? 1 : 0; return n; }
-    juce::int64 missingSize() const { juce::int64 n = 0; for (auto& p : products) n += ! p.isInstalled() ? p.displaySize() : 0; return n; }
+    int numMissing() const { int n = 0; for (auto& p : products) n += ! p.isInstalled() && ! p.busy() && ! p.isAddon() ? 1 : 0; return n; }
+    juce::int64 missingSize() const { juce::int64 n = 0; for (auto& p : products) n += ! p.isInstalled() && ! p.isAddon() ? p.displaySize() : 0; return n; }
     juce::int64 updateSize() const { juce::int64 n = 0; for (auto& p : products) n += p.updateAvailable() ? p.displaySize() : 0; return n; }
 
     // Lower case without Turkish accents, so "sarki" finds "Şarkı" and "I" / "ı" / "İ" are all "i".
@@ -75,7 +76,7 @@ public:
     //==========================================================================
     void install (const juce::String& id)   { guarded ([this, id] { enqueueInstall (id); settleBatch(); changed(); }); }
     void uninstall (const juce::String& id) { guarded ([this, id] { enqueueUninstall (id); changed(); }); }
-    void installMissing() { guarded ([this] { for (auto& id : idsWhere ([] (auto& p) { return ! p.isInstalled() && ! p.busy(); })) enqueueInstall (id); settleBatch(); changed(); }); }
+    void installMissing() { guarded ([this] { for (auto& id : idsWhere ([] (auto& p) { return ! p.isInstalled() && ! p.busy() && ! p.isAddon(); })) enqueueInstall (id); settleBatch(); changed(); }); }
     void updateAll()      { guarded ([this] { for (auto& id : idsWhere ([] (auto& p) { return p.updateAvailable() && ! p.busy(); })) enqueueInstall (id); settleBatch(); changed(); }); }
 
     // Stops a waiting or downloading product. Once its installer runs it is left to finish.
@@ -210,6 +211,7 @@ public:
                 if (md.tagline.isNotEmpty()) p.tagline = md.tagline;
                 if (md.shortText.isNotEmpty()) p.shortText = md.shortText;
                 if (md.facts.isNotEmpty()) p.facts = md.facts;
+                if (md.addonOf.isNotEmpty()) p.addonOf = md.addonOf;
                 if (md.colour != 0) p.colour = md.colour;
                 if (md.approxSize > 0) p.approxSize = md.approxSize;
                 p.formerName = md.formerName;
@@ -262,6 +264,8 @@ private:
     {
         auto* p = find (id);
         if (p == nullptr || p->busy()) return;
+        if (p->isAddon())       // an add-on is no use without the product it belongs to
+            if (auto* parent = find (p->addonOf); parent != nullptr && ! parent->isInstalled()) enqueueInstall (parent->id);
         beginBatch (id, false);
         if (p->url.isEmpty())
         {
@@ -333,6 +337,7 @@ private:
                    #if ! JUCE_WINDOWS && ! JUCE_MAC
                     un = "/bin/true";
                    #endif
+                    if (un.isEmpty() && j.id == "ampcaps") { setState (me, j.id, S::failed, u8 ("Bu kayıtlar AmpRig'in eski sürümüyle gelmiş. Önce menüden yeniden kur, sonra kaldırabilirsin.")); continue; }
                     if (un.isEmpty()) { setState (me, j.id, S::failed, u8 ("Bu kopya toplu kurulumla yüklenmiş. Windows Ayarlar > Uygulamalar'dan kaldırabilirsin.")); continue; }
                    #if JUCE_MAC
                     cmds.push_back ({ j.id, "/bin/sh", "-c " + shellQuote (un) });
@@ -387,6 +392,7 @@ private:
                     else if (it == res.end() || it->second != 0) { p->state = Product::State::failed; p->message = explainInstallerCode (it == res.end() ? -1 : it->second); }
                     else { p->state = Product::State::idle; p->message = {}; }
                 }
+                for (auto& p : products) if (p.isAddon() && ! p.busy()) detectInstalled (p);   // removing AmpRig removes its pack too
                 settleBatch();
                 changed();
             });

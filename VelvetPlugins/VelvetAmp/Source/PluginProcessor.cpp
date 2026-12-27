@@ -29,6 +29,10 @@ namespace
         std::vector<std::pair<const char*, float>> values;
         const char* ampCapture = nullptr;     // words matched against capture names
         const char* pedalCapture = nullptr;
+        // The same tone from Velvet's own amps and pedals, played when the optional capture pack is not installed:
+        // set on top of `values`. `builtInTrim` matches its loudness to the capture version (added to Output).
+        std::vector<std::pair<const char*, float>> builtIn = {};
+        float builtInTrim = 0.0f;
     };
 
     // Level match (measured offline with guitar and bass DI recordings at -8 dBFS peak, BS.1770 loudness): added to
@@ -103,27 +107,41 @@ namespace
     {
         static const std::vector<RigPreset> list {
             { "Velvet Crunch",            {} },
-            { "Sparkling Clean",               { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 4 }, { "revon", 1 }, { "revmix", 22 }, { "gate", -75 } }, "TwinVerb Norm Bright" },
-            { "Chime Class A",           { { "amp", 5 }, { "cab", 1 }, { "revon", 1 }, { "revmode", 0 }, { "revmix", 15 } }, "VOXAC15 TopBoost" },
-            { "British Crunch",           { { "amp", 5 }, { "cab", 2 } }, "JCM2000 Crunch" },
-            { "British Hot Lead",              { { "amp", 5 }, { "cab", 2 }, { "dlyon", 1 }, { "dlyms", 380 }, { "dlymix", 18 } }, "JCM90050WDualVerbChBG12" },
-            { "Boosted Metal Rhythm",               { { "amp", 5 }, { "cab", 3 }, { "gate", -55 } }, "5150 BlockLetter Boosted" },
-            { "Driven Red Channel",        { { "amp", 5 }, { "cab", 3 }, { "gate", -55 } }, "6505+ Red MXR Drive" },
-            { "Liquid Lead",            { { "amp", 5 }, { "cab", 3 }, { "dlyon", 1 }, { "dlyms", 420 }, { "dlymix", 20 } }, "III Red 805" },
-            { "Hot Rod Rock",              { { "amp", 5 }, { "cab", 2 } }, "Splawn Gear 2" },
-            { "Pushed Vintage Combo",         { { "amp", 5 }, { "cab", 1 }, { "revon", 1 }, { "revmix", 15 } }, "Magnatone Pushed TS9" },
-            { "Swedish Chainsaw",             { { "amp", 5 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 2 }, { "gate", -55 } }, "JCM2000 Crunch", "HM-2 SWEDE" },
-            { "Transparent Drive Clean",          { { "amp", 5 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 3.5f }, { "revon", 1 }, { "revmix", 18 } }, "TwinVerb Vibrato Bright", "Klone plus BB medGain" },
+            { "Sparkling Clean",               { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 4 }, { "revon", 1 }, { "revmix", 22 }, { "gate", -75 } }, "TwinVerb Norm Bright", nullptr,
+              { { "amp", 0 }, { "gain", 3 }, { "bass", 2.5f }, { "mid", 3 }, { "treble", 8 }, { "presence", 8 }, { "master", 7.5f }, { "bright", 1 }, { "sag", 25 } }, 5.0f },
+            { "Chime Class A",           { { "amp", 5 }, { "cab", 1 }, { "revon", 1 }, { "revmode", 0 }, { "revmix", 15 } }, "VOXAC15 TopBoost", nullptr,
+              { { "amp", 6 }, { "gain", 4.4f }, { "bass", 3 }, { "mid", 2.5f }, { "treble", 7.5f }, { "presence", 6 }, { "master", 6.5f }, { "sag", 50 } }, 2.0f },
+            { "British Crunch",           { { "amp", 5 }, { "cab", 2 } }, "JCM2000 Crunch", nullptr,
+              { { "amp", 1 }, { "gain", 5.8f }, { "bass", 4 }, { "mid", 5.5f }, { "treble", 5.5f }, { "presence", 6.5f } }, 0.7f },
+            { "British Hot Lead",              { { "amp", 5 }, { "cab", 2 }, { "dlyon", 1 }, { "dlyms", 380 }, { "dlymix", 18 } }, "JCM90050WDualVerbChBG12", nullptr,
+              { { "amp", 2 }, { "gain", 5.8f }, { "bass", 2.5f }, { "mid", 4.5f }, { "treble", 6.5f }, { "presence", 6.5f } }, 1.4f },
+            { "Boosted Metal Rhythm",               { { "amp", 5 }, { "cab", 3 }, { "gate", -55 } }, "5150 BlockLetter Boosted", nullptr,
+              { { "amp", 11 }, { "gain", 5.5f }, { "bass", 5 }, { "mid", 3.8f }, { "treble", 6 }, { "presence", 6.5f }, { "depth", 7.5f }, { "tight", 45 }, { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 0 }, { "ptone", 60 }, { "plevel", 4 } }, -2.0f },
+            { "Driven Red Channel",        { { "amp", 5 }, { "cab", 3 }, { "gate", -55 } }, "6505+ Red MXR Drive", nullptr,
+              { { "amp", 11 }, { "gain", 6 }, { "bass", 5 }, { "mid", 3.5f }, { "treble", 6 }, { "presence", 6.5f }, { "depth", 7 }, { "tight", 40 }, { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 15 }, { "ptone", 55 }, { "plevel", 3 } }, 0.8f },
+            { "Liquid Lead",            { { "amp", 5 }, { "cab", 3 }, { "dlyon", 1 }, { "dlyms", 420 }, { "dlymix", 20 } }, "III Red 805", nullptr,
+              { { "amp", 8 }, { "gain", 5.8f }, { "bass", 5 }, { "mid", 4.5f }, { "treble", 6 }, { "presence", 6.5f }, { "depth", 7.5f }, { "sag", 45 } }, -1.5f },
+            { "Hot Rod Rock",              { { "amp", 5 }, { "cab", 2 } }, "Splawn Gear 2", nullptr,
+              { { "amp", 7 }, { "gain", 7.5f }, { "bass", 4.5f }, { "mid", 3.5f }, { "treble", 7.5f }, { "presence", 7.5f }, { "depth", 7.5f }, { "master", 6 }, { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 20 }, { "ptone", 60 }, { "plevel", 3 } }, -6.0f },
+            { "Pushed Vintage Combo",         { { "amp", 5 }, { "cab", 1 }, { "revon", 1 }, { "revmix", 15 } }, "Magnatone Pushed TS9", nullptr,
+              { { "amp", 6 }, { "gain", 5 }, { "bass", 5.5f }, { "mid", 5.5f }, { "treble", 5.5f }, { "presence", 5 }, { "sag", 60 }, { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 25 }, { "ptone", 50 }, { "plevel", 3.5f } }, 0.4f },
+            { "Swedish Chainsaw",             { { "amp", 5 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 2 }, { "gate", -55 } }, "JCM2000 Crunch", "HM-2 SWEDE",
+              { { "amp", 1 }, { "gain", 5.5f }, { "bass", 4.5f }, { "presence", 6 }, { "pedal", 1 }, { "pdrive", 100 }, { "ptone", 65 }, { "plevel", -2 }, { "eqon", 1 }, { "eq100", 6 }, { "eq200", 1 }, { "eq400", -2 }, { "eq800", 6 }, { "eq1k6", 6 }, { "eq3k2", 3 } }, -4.0f },
+            { "Transparent Drive Clean",          { { "amp", 5 }, { "pedalon", 1 }, { "pedal", 3 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "presence", 3.5f }, { "revon", 1 }, { "revmix", 18 } }, "TwinVerb Vibrato Bright", "Klone plus BB medGain",
+              { { "amp", 0 }, { "gain", 3.6f }, { "bass", 7 }, { "mid", 6.5f }, { "bright", 1 }, { "sag", 30 }, { "pedal", 0 }, { "pdrive", 30 }, { "ptone", 40 }, { "plevel", 0 }, { "treble", 5 }, { "presence", 6.5f }, { "depth", 7 } }, -2.0f },
             { "Ambient Clean",            { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "choon", 1 }, { "chomode", 3 }, { "chomix", 50 }, { "dlyon", 1 }, { "dlymode", 1 }, { "dlyms", 460 }, { "dlyfb", 50 }, { "dlymix", 30 },
-                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 5.5f }, { "revmix", 40 } }, "Magnatone Ch1 Norm" },
+                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 5.5f }, { "revmix", 40 } }, "Magnatone Ch1 Norm", nullptr,
+              { { "amp", 0 }, { "gain", 3 }, { "bass", 2.5f }, { "mid", 4.5f }, { "treble", 6.5f }, { "presence", 5.5f }, { "master", 7.5f }, { "sag", 35 } }, 4.0f },
             { "Velvet Modern Metal",      { { "amp", 3 }, { "gain", 6.5f }, { "tight", 110 }, { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 0 }, { "plevel", 6 }, { "mid", 4 }, { "treble", 6.5f }, { "cab", 3 }, { "gate", -55 } } },
             { "Velvet Blues",             { { "amp", 1 }, { "gain", 4 }, { "pedalon", 1 }, { "pedal", 0 }, { "pdrive", 35 }, { "plevel", 4 }, { "cab", 0 }, { "revon", 1 }, { "revmix", 15 } } },
-            { "Dreamy Chorus Clean",               { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "out", -3 }, { "choon", 1 }, { "chomode", 2 }, { "chomix", 45 }, { "revon", 1 }, { "revmix", 20 } }, "TwinVerb Norm Bright" },
+            { "Dreamy Chorus Clean",               { { "amp", 5 }, { "cab", 1 }, { "mic", 1 }, { "treble", 4 }, { "out", -3 }, { "choon", 1 }, { "chomode", 2 }, { "chomix", 45 }, { "revon", 1 }, { "revmix", 20 } }, "TwinVerb Norm Bright", nullptr,
+              { { "amp", 0 }, { "gain", 3 }, { "bass", 2.5f }, { "mid", 3 }, { "treble", 8 }, { "presence", 8 }, { "master", 7.5f }, { "bright", 1 }, { "sag", 25 } }, 5.0f },
             { "BassPick Vintage",         { { "amp", 4 }, { "bpvoice", 0 }, { "gain", 4.5f }, { "bass", 6 }, { "mid", 5.5f }, { "bpmidf", 1 }, { "treble", 4.5f }, { "cab", 4 }, { "mic", 0 }, { "micpos", 40 }, { "tight", 20 }, { "gateon", 0 } } },
             { "BassPick Modern Slap",     { { "amp", 4 }, { "bpvoice", 1 }, { "gain", 5 }, { "bass", 6.5f }, { "mid", 3.5f }, { "bpmidf", 2 }, { "treble", 6.5f }, { "presence", 6.5f }, { "bright", 1 }, { "cab", 4 }, { "mic", 2 }, { "tight", 20 }, { "gateon", 0 } } },
             { "BassPick Grit",            { { "amp", 4 }, { "bpvoice", 2 }, { "gain", 6.5f }, { "bass", 5.5f }, { "mid", 6 }, { "bpmidf", 3 }, { "treble", 5.5f }, { "bpblend", 25 }, { "cab", 4 }, { "tight", 20 } } },
             { "BassPick 1x15 Dub",        { { "amp", 4 }, { "bpvoice", 0 }, { "gain", 3.5f }, { "bass", 7 }, { "mid", 4 }, { "bpmidf", 0 }, { "treble", 3 }, { "presence", 3 }, { "cab", 5 }, { "mic", 1 }, { "tight", 20 }, { "gateon", 0 } } },
-            { "Bass DI Preamp",           { { "amp", 5 }, { "cabon", 0 }, { "gateon", 0 } }, "DP3X" },
+            { "Bass DI Preamp",           { { "amp", 5 }, { "cabon", 0 }, { "gateon", 0 } }, "DP3X", nullptr,
+              { { "amp", 4 }, { "bpvoice", 1 }, { "gain", 3.2f }, { "bass", 6.5f }, { "mid", 2 }, { "bpmidf", 2 }, { "treble", 5 }, { "presence", 4 }, { "bpblend", 40 } }, -3.0f },
             // Anadolu rock: single-coil bridge pickup into a 50 W EL84 tweed combo (4x10), a TS-style push, a germanium
             // overdrive for leads, compressor, analog delay, vibe and tremolo.
             { "Anadolu Rock Clean",            { { "amp", 6 }, { "gain", 2.4f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 6.5f }, { "presence", 5.5f }, { "master", 5 }, { "sag", 45 }, { "bright", 1 },
@@ -836,15 +854,48 @@ void VelvetAmpAudioProcessor::loadAmpCapture (const juce::String& id)
 {
     if (auto* c = lib.find (id))
     {
+        missingAmp.clear();
         ampNam.load (c->file, c->id, c->name, c->outDb, c->cab);
         setParam ("amp", (float) kCapture);
     }
+}
+
+bool VelvetAmpAudioProcessor::captureIsMissing() const
+{
+    return (missingAmp.isNotEmpty() && (int) getParam ("amp") == kCapture)
+        || (missingPedal.isNotEmpty() && (int) getParam ("pedal") == 3 && getParam ("pedalon") > 0.5f);
+}
+
+// Loads the captures a project names. One that is not here leaves its slot empty (silent amp, pedal passed
+// through) instead of playing whatever was loaded before, and its id is kept for the next save.
+void VelvetAmpAudioProcessor::restoreCaptures (const juce::String& ampId, const juce::String& pedalId)
+{
+    if (ampId.isNotEmpty())
+    {
+        if (auto* c = lib.find (ampId)) { missingAmp.clear(); ampNam.load (c->file, c->id, c->name, c->outDb, c->cab); }
+        else { missingAmp = ampId; ampNam.clear(); }
+    }
+    else missingAmp.clear();
+    if (pedalId.isNotEmpty())
+    {
+        if (auto* c = lib.find (pedalId)) { missingPedal.clear(); pedalNam.load (c->file, c->id, c->name, c->outDb, false); }
+        else { missingPedal = pedalId; pedalNam.clear(); }
+    }
+    else missingPedal.clear();
+}
+
+void VelvetAmpAudioProcessor::rescanCaptures()
+{
+    lib.scan();
+    if (auto* c = lib.find (missingAmp)) { missingAmp.clear(); ampNam.load (c->file, c->id, c->name, c->outDb, c->cab); }
+    if (auto* c = lib.find (missingPedal)) { missingPedal.clear(); pedalNam.load (c->file, c->id, c->name, c->outDb, false); }
 }
 
 void VelvetAmpAudioProcessor::loadPedalCapture (const juce::String& id)
 {
     if (auto* c = lib.find (id))
     {
+        missingPedal.clear();
         pedalNam.load (c->file, c->id, c->name, c->outDb, false);
         setParam ("pedal", 3.0f);
         setParam ("pedalon", 1.0f);
@@ -880,11 +931,15 @@ void VelvetAmpAudioProcessor::selectFactoryPreset (int i)
     const float quality = getParam ("quality"), inch = getParam ("inch"), input = getParam ("input");
     velvet::FactoryPreset fp { rp.name, {} };
     for (const auto& v : rp.values) fp.values.push_back ({ v.first, v.second });
+    const auto ampId = rp.ampCapture != nullptr ? lib.findByName (rp.ampCapture) : juce::String();
+    const auto pedalId = rp.pedalCapture != nullptr ? lib.findByName (rp.pedalCapture, "Pedal") : juce::String();
+    const bool builtIn = (rp.ampCapture != nullptr && ampId.isEmpty()) || (rp.pedalCapture != nullptr && pedalId.isEmpty());
+    if (builtIn) for (const auto& v : rp.builtIn) fp.values.push_back ({ v.first, v.second });
     velvet::applyFactoryPreset (*this, apvts, fp);
     setParam ("quality", quality); setParam ("inch", inch); setParam ("input", input);   // these belong to the user's setup, not the preset
-    if (const float trim = presetLevelDb (rp.name); trim != 0.0f) setParam ("out", juce::jlimit (-24.0f, 12.0f, getParam ("out") + trim));
-    if (rp.ampCapture != nullptr) { const auto id = lib.findByName (rp.ampCapture); if (id.isNotEmpty()) loadAmpCapture (id); }
-    if (rp.pedalCapture != nullptr) { const auto id = lib.findByName (rp.pedalCapture, "Pedal"); if (id.isNotEmpty()) loadPedalCapture (id); }
+    if (const float trim = presetLevelDb (rp.name) + (builtIn ? rp.builtInTrim : 0.0f); trim != 0.0f) setParam ("out", juce::jlimit (-24.0f, 12.0f, getParam ("out") + trim));
+    if (! builtIn && ampId.isNotEmpty()) loadAmpCapture (ampId);
+    if (! builtIn && pedalId.isNotEmpty()) loadPedalCapture (pedalId);
     lastAmpSeen = (int) getParam ("amp");   // the preset sets its own cabinet
     updateHostDisplay (ChangeDetails().withProgramChanged (true));
 }
@@ -895,8 +950,8 @@ std::unique_ptr<juce::XmlElement> VelvetAmpAudioProcessor::createStateXml()
 {
     auto state = apvts.copyState();
     state.setProperty ("preset", currentPreset, nullptr);
-    state.setProperty ("ampCapture", ampNam.getId(), nullptr);
-    state.setProperty ("pedalCapture", pedalNam.getId(), nullptr);
+    state.setProperty ("ampCapture", missingAmp.isNotEmpty() ? missingAmp : ampNam.getId(), nullptr);
+    state.setProperty ("pedalCapture", missingPedal.isNotEmpty() ? missingPedal : pedalNam.getId(), nullptr);
     state.setProperty ("userIR", userIR.getFullPathName(), nullptr);
     state.setProperty ("setupName", userSetupName, nullptr);
     return state.createXml();
@@ -925,8 +980,7 @@ void VelvetAmpAudioProcessor::applyStateXml (const juce::XmlElement& xml)
     currentPreset = juce::jlimit (0, getNumPrograms() - 1, (int) apvts.state.getProperty ("preset", 0));
     userSetupName = apvts.state.getProperty ("setupName", "").toString();
     const juce::String a = apvts.state.getProperty ("ampCapture", "").toString(), p = apvts.state.getProperty ("pedalCapture", "").toString();
-    if (auto* c = lib.find (a)) ampNam.load (c->file, c->id, c->name, c->outDb, c->cab);
-    if (auto* c = lib.find (p)) pedalNam.load (c->file, c->id, c->name, c->outDb, false);
+    restoreCaptures (a, p);
     const juce::String ir = apvts.state.getProperty ("userIR", "").toString();
     userIR = ir.isNotEmpty() ? juce::File (ir) : juce::File();
     lastCabKey.clear();

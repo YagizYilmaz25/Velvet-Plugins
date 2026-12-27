@@ -1,8 +1,9 @@
 #pragma once
 
-// Velvet Amp – capture library: the bundled, screened NAM captures (index.json written by the
-// curation tool: category, author, loudness, cab-included flag) plus any .nam files the user drops
-// into Documents/Velvet Amp/Captures (listed under "User").
+// Velvet Amp – capture library: the screened NAM captures of the separate, optional capture pack
+// (its own installer; index.json written by the curation tool: category, author, loudness, cab-included
+// flag) plus any .nam files the user drops into Documents/Velvet Amp/Captures (listed under "User").
+// The pack uses the folder AmpRig 2.1.0 and earlier installed the same files into, so projects keep their ids.
 
 #include <juce_core/juce_core.h>
 #include <vector>
@@ -62,6 +63,15 @@ public:
     }
 
     const std::vector<CaptureInfo>& all() const { return items; }
+    bool hasPack() const { for (const auto& c : items) if (c.id.startsWith ("lib:")) return true; return false; }
+
+    // readable name of a capture that is not on this computer: "lib:Amps/Tim R 5150.nam" -> "Tim R 5150"
+    static juce::String nameFromId (const juce::String& id)
+    {
+        const auto path = id.fromFirstOccurrenceOf (":", false, false).replaceCharacter ('\\', '/');
+        return path.fromLastOccurrenceOf ("/", false, false).upToLastOccurrenceOf (".", false, false).trim();
+    }
+    static bool isFromPack (const juce::String& id) { return id.startsWith ("lib:"); }
 
     const CaptureInfo* find (const juce::String& id) const
     {

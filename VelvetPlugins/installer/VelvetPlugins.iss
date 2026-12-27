@@ -2,7 +2,7 @@
 ; Built automatically by .github/workflows/build.yml after the VST3 plugins are compiled.
 
 #define AppName "Velvet Audio - All Plugins (offline)"
-#define AppVersion "1.3.2"
+#define AppVersion "1.3.3"
 #define Publisher "Velvet Audio"
 ; per-product versions (passed by the workflow from versions.json) so Velvet Hub recognises this install
 #ifndef V_reverb
@@ -106,7 +106,7 @@ Name: "delay";     Description: "Velvet EchoDelay (delay)";     Types: full cust
 Name: "chorus";    Description: "Velvet Chorus (chorus, flanger, phaser)";    Types: full custom
 Name: "sampler";   Description: "Velvet LoopSampler (sampler / slicer)";   Types: full custom
 Name: "layer";     Description: "Velvet Harmonizer (harmony layers)";     Types: full custom
-Name: "amp";       Description: "Velvet AmpRig (program + VST3 + 231 amp captures, ~100 MB)"; Types: full custom
+Name: "amp";       Description: "Velvet AmpRig (guitar amp: program + VST3)"; Types: full custom
 Name: "drummer";   Description: "Velvet BeatMaker (program: writes a drum part for your song)"; Types: full custom
 Name: "mixdoc";    Description: "Velvet MixCheck (program: checks your mix / master and suggests fixes)"; Types: full custom
 Name: "drive";     Description: "Velvet Overdrive (pedal + amp + cab)";     Types: full custom
@@ -118,7 +118,7 @@ Name: "comp";      Description: "Velvet Compressor"; Types: full custom
 Name: "limit";     Description: "Velvet MasterLimiter (limiter + LUFS meter)"; Types: full custom
 Name: "lofi";      Description: "Velvet LofiTape (tape, vinyl, bit crusher)"; Types: full custom
 Name: "bass808";   Description: "Velvet 808 Bass (808 bass synth)"; Types: full custom
-Name: "tune";      Description: "Velvet PitchFix (pitch correction / autotune)"; Types: full custom
+Name: "tune";      Description: "Velvet PitchFix (pitch correction)"; Types: full custom
 #ifdef V_ud
 Name: "ud";        Description: "Velvet Ud (physical-model oud)"; Types: full custom
 #endif
@@ -148,8 +148,7 @@ Source: "..\build\VelvetUd\VelvetUd_artefacts\Release\VST3\Velvet Ud.vst3\*";   
 Source: "..\build\VelvetDrive\VelvetDrive_artefacts\Release\VST3\Velvet Drive.vst3\*";          DestDir: "{commoncf64}\VST3\Velvet Drive.vst3";     Components: drive;     Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetAmp\VelvetAmp_artefacts\Release\VST3\Velvet Amp.vst3\*";              DestDir: "{commoncf64}\VST3\Velvet Amp.vst3";       Components: amp;       Flags: recursesubdirs ignoreversion
 Source: "..\build\VelvetAmp\VelvetAmp_artefacts\Release\Standalone\Velvet Amp.exe";        DestDir: "{app}";                                     Components: amp;       Flags: ignoreversion
-Source: "..\VelvetAmp\Captures\*";                DestDir: "{commonappdata}\Velvet Audio\Velvet Amp\Captures"; Components: amp; Flags: recursesubdirs ignoreversion
-Source: "..\VelvetAmp\THIRD-PARTY-NOTICES.txt";    DestDir: "{app}"; DestName: "Velvet Amp - Third Party Notices.txt"; Components: amp; Flags: ignoreversion
+; the optional capture pack is a separate download (Velvet Hub); captures from an earlier version stay where they are
 Source: "..\VelvetAmp\KURULUM.md";                 DestDir: "{app}"; DestName: "Velvet Amp - Kurulum.txt"; Components: amp; Flags: ignoreversion
 Source: "..\build\VelvetDrummer\VelvetDrummer_artefacts\Release\Velvet Drummer.exe"; DestDir: "{app}"; Components: drummer; Flags: ignoreversion
 Source: "..\VelvetDrummer\KURULUM.md"; DestDir: "{app}"; DestName: "Velvet Drummer - Kurulum.txt"; Components: drummer; Flags: ignoreversion
@@ -158,6 +157,7 @@ Source: "..\VelvetLens\KURULUM.md"; DestDir: "{app}"; DestName: "Velvet Lens - K
 ; piano sample library (read by the plugin from C:\ProgramData\Velvet Audio\Velvet Piano)
 Source: "..\VelvetPiano\PianoData\*"; DestDir: "{commonappdata}\Velvet Audio\Velvet Piano"; Components: piano; Flags: recursesubdirs ignoreversion
 Source: "license.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "LICENCES.txt"; DestDir: "{app}\Lisanslar"; DestName: "Velvet Audio.txt"; Flags: ignoreversion
 
 [Tasks]
 Name: "desktopicon"; Description: "Velvet AmpRig masaüstü kısayolu / desktop shortcut"; Components: amp

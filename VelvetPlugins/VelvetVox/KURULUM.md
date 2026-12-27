@@ -26,7 +26,7 @@ Giriş -> TUNE -> GATE -> CLEAN EQ -> DE-ESSER -> COMPRESSOR (+ Leveler) -> SATU
 | OUTPUT | -24/+12 dB | Çıkış seviyesi | LEARN girişle eşitler |
 | LIMIT | açık | -1 dBFS look-ahead limiter (1,5 ms gecikme) | Tepeleri temiz tutar; kapalıyken çıkış 0 dBFS'i aşabilir |
 
-### TUNE (autotune)
+### TUNE (perde düzeltme)
 | Kontrol | Aralık / varsayılan | Ne yapar | Artırınca / değiştirince ses |
 |---|---|---|---|
 | Ton / Gam | Oto, C-B / 13 gam (Hicaz, Kürdi dahil) | Hangi notalara düzeltileceği | Oto: söylediğin notalardan tonu bulur |
@@ -123,7 +123,7 @@ Reverb ve delay vokal çalarken hafifçe kısılır (ducking), aralarda açılı
 - **R&B:** 80s Synthwave R&B, Bright Pop R&B, Glossy Dance R&B, Dreamy Neo-Soul, Intimate Alt R&B, Power Diva R&B, Smooth Classic R&B, Soft Soul Hall, Dark Slow R&B, Deep Baritone Soul, Trip-Hop Noir, Vintage Soul Tape.
 - **Akustik:** Powerful Ballad, Deep Soul Folk, Natural Folk, Bright Acoustic Pop, Airy Indie Folk, Street Busker, Raspy Big Ballad, Laid-back Beach, Honest Singer-Songwriter, Jazz Lounge.
 - **Podcast:** Broadcast Voice (yayın sesi), Warm Storyteller (anlatıcı), Clear Interview (röportaj).
-Menüde "· tune" yazan tonlar autotune'u kendi hızıyla açar; "Stil ayarı"na dönünce açtıkları tune kapanır.
+Menüde "· tune" yazan tonlar perde düzeltmeyi kendi hızıyla açar; "Stil ayarı"na dönünce açtıkları tune kapanır.
 
 ## İpuçları ve sık hatalar
 - Önce LEARN, sonra ince ayar: kayıt seviyen değişirse LEARN'e bir kez daha bas.

@@ -331,7 +331,7 @@ private:
             if (c.isTransparent() || name.isEmpty()) continue;
             g.setColour (c); g.fillRoundedRectangle (x, 4.0f, 10.0f, 10.0f, 2.0f);
             g.setColour (dim); g.drawText (name, juce::Rectangle<float> (x + 14, 2, 300, 14), juce::Justification::left);
-            x += 24 + g.getCurrentFont().getStringWidthFloat (name);
+            x += 24 + juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), name);
         }
     }
 

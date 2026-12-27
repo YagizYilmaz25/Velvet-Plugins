@@ -3,6 +3,7 @@
 
 #include <juce_gui_extra/juce_gui_extra.h>
 #include <juce_cryptography/juce_cryptography.h>
+#include "HubAssets.h"
 #include <atomic>
 #include <deque>
 #include <functional>
@@ -22,7 +23,7 @@ inline juce::String manifestUrl()
     const auto env = juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_MANIFEST", {});
     return env.isNotEmpty() ? env : juce::String ("https://github.com/YagizYilmaz25/Velvet-Audio/releases/latest/download/manifest.json");
 }
-inline juce::String hubVersion() { return "2.0.0"; }
+inline juce::String hubVersion() { return "2.1.0"; }
 
 //==============================================================================
 inline int compareVersions (const juce::String& a, const juce::String& b)
@@ -54,6 +55,8 @@ struct Product
     juce::String shortText;          // one short sentence for the card and the top of the product page
     juce::String facts;              // up to three "big text|label" pairs separated by ';' for the product page
 
+    juce::String addonOf;            // id of the product this one extends: optional, never part of "install everything"
+
     juce::String notes;              // "what's new" from the manifest
 
     // from the manifest
@@ -70,6 +73,7 @@ struct Product
     juce::String message;
     std::shared_ptr<std::atomic<float>> progress = std::make_shared<std::atomic<float>> (0.0f);
 
+    bool isAddon() const { return addonOf.isNotEmpty(); }
     bool isInstalled() const { return installed.isNotEmpty(); }
     bool updateAvailable() const { return isInstalled() && latest.isNotEmpty() && (installed == "?" || compareVersions (installed, latest) < 0); }
     bool busy() const { return stoppable() || state == State::installing || state == State::uninstalling; }
@@ -82,7 +86,8 @@ inline std::vector<Product> catalogue()
     auto mb = [] (int n) { return (juce::int64) n * 1024 * 1024; };
     return {
         // BEGIN GENERATED catalogue (installer/sync_catalogue.py writes this from installer/catalog.json)
-        { "amp", juce::String ("Velvet AmpRig"), juce::String ("Gitar"), juce::String::fromUTF8 ("Amfi programı: 11 elektro gitar amfisi, 3 akustik gitar amfisi ve piezo düzeltmesi, 231 gerçek amfi ve pedal kaydı (NAM), BassPick bas amfisi, pedalbord, çift mikrofonlu kabin, ASIO ile canlı çalma."), juce::String ("Velvet Amp.vst3"), 0xffe9b75a, mb (110), juce::String ("Velvet Amp"), juce::String ("Velvet Citadel"), juce::String::fromUTF8 ("Gitar ve bas için amfi simülasyonu."), juce::String::fromUTF8 ("11|elektro gitar amfisi;3|akustik gitar amfisi;231|gerçek amfi ve pedal kaydı") },
+        { "amp", juce::String ("Velvet AmpRig"), juce::String ("Gitar"), juce::String::fromUTF8 ("Amfi programı: 11 elektro gitar amfisi, 3 akustik gitar amfisi ve piezo düzeltmesi, BassPick bas amfisi, pedalbord, çift mikrofonlu kabin, canlı çalma. İstersen AmpRig Kayıt Paketi ile 231 topluluk kaydı ekleyebilirsin."), juce::String ("Velvet Amp.vst3"), 0xffe9b75a, mb (7), juce::String ("Velvet Amp"), juce::String ("Velvet Citadel"), juce::String::fromUTF8 ("Gitar ve bas için amfi simülasyonu."), juce::String::fromUTF8 ("11|elektro gitar amfisi;3|akustik gitar amfisi;59|hazır ayar") },
+        { "ampcaps", juce::String::fromUTF8 ("AmpRig Kayıt Paketi"), juce::String ("Gitar"), juce::String::fromUTF8 ("AmpRig için isteğe bağlı ek: NAM topluluğunun kaydettiği 231 amfi ve pedal. AmpRig bu paket olmadan da eksiksiz çalışır. Eski sürümden kayıtların varsa yeniden indirmen gerekmez. Kayıtlar GNU GPL v3 lisansıyla dağıtılır, kaydedenlerin adları paketin içinde yazar."), juce::String (""), 0xffc9a26a, mb (28), juce::String (""), juce::String (""), juce::String::fromUTF8 ("AmpRig'e 231 amfi ve pedal kaydı ekler."), juce::String::fromUTF8 ("231|amfi ve pedal kaydı;NAM|topluluğundan;GPL v3|açık lisans"), juce::String ("amp") },
         { "mixdoc", juce::String ("Velvet MixCheck"), juce::String::fromUTF8 ("Araç"), juce::String::fromUTF8 ("Şarkını dinler, mix ve master eksiklerini bulur, nasıl düzelteceğini anlatır: LUFS, true peak, PSR, frekans, stereo, Spotify ve Apple Music seviyesi, referans karşılaştırma."), juce::String (""), 0xff6fc6f2, mb (8), juce::String ("Velvet Lens"), juce::String ("Velvet Mix Doktoru"), juce::String::fromUTF8 ("Mix'ini inceler, neyi düzelteceğini söyler."), juce::String::fromUTF8 ("LUFS|ve true peak ölçümü;Spotify|ve Apple Music seviyesi;Referans|şarkıyla karşılaştırma") },
         { "drummer", juce::String ("Velvet BeatMaker"), juce::String::fromUTF8 ("Araç"), juce::String::fromUTF8 ("Şarkını dinler, seçtiğin türde bateri yazar (MIDI): 25 tür; house, drill, reggaeton, afrobeats, metal, halay... Gerçek davulcu gibi kayan zamanlama."), juce::String (""), 0xff7fb4e8, mb (8), juce::String ("Velvet Drummer"), juce::String ("Velvet Tokmak"), juce::String::fromUTF8 ("Şarkına uygun davul yazar."), juce::String::fromUTF8 ("25|müzik türü;MIDI|olarak davul partisi;Doğal|zamanlama") },
         { "ud", juce::String ("Velvet Ud"), juce::String::fromUTF8 ("Enstrüman"), juce::String::fromUTF8 ("Fiziksel modelle çalan ud: 22 makam (Türk 53 koma ve Arap çeyrek ses), segah ve hüzzam karar komaları, kendi akordun, tremolo, perdesiz sapta kaydırma, MTS-ESP desteği. 16 hazır ses."), juce::String ("Velvet Ud.vst3"), 0xffe0a35c, mb (6), juce::String (""), juce::String (""), juce::String::fromUTF8 ("22 makamla çalınabilen gerçekçi ud."), juce::String::fromUTF8 ("22|makam;53|komalı Türk ses sistemi;16|hazır ses") },
@@ -91,8 +96,8 @@ inline std::vector<Product> catalogue()
         { "synth", juce::String ("Velvet PolySynth"), juce::String::fromUTF8 ("Enstrüman"), juce::String::fromUTF8 ("4 osilatörlü synth: analog dalgalar ve 8 dalga tablosu, oranlı FM, ring mod, 8 sesli süper unison, ladder ve SEM filtreler, 8 yuvalı mod matrisi, arpej. Aramalı tarayıcıyla 430 hazır ses."), juce::String ("Velvet Synth.vst3"), 0xffb9f25a, mb (6), juce::String ("Velvet Synth"), juce::String ("Velvet Yakamoz"), juce::String::fromUTF8 ("430 hazır sesli synthesizer."), juce::String::fromUTF8 ("430|hazır ses;4|osilatör;8|dalga tablosu") },
         { "bass808", juce::String ("Velvet 808 Bass"), juce::String::fromUTF8 ("Enstrüman"), juce::String::fromUTF8 ("Trap, drill ve phonk için profesyonel 808 bas: üç eğrili glide, harmonikler, sub temiz kalırken distortion, glue kompresör ve clipper. 50 hazır ses."), juce::String ("Velvet 808.vst3"), 0xffff9a45, mb (6), juce::String ("Velvet 808"), juce::String ("Velvet Magma"), juce::String::fromUTF8 ("Trap ve drill için 808 bas."), juce::String::fromUTF8 ("50|hazır ses;3|glide eğrisi;Sub|distortion altında temiz") },
         { "sampler", juce::String ("Velvet LoopSampler"), juce::String::fromUTF8 ("Enstrüman"), juce::String::fromUTF8 ("Sesi sürükle bırak, dilimle, çal: BPM bulma, tempoya uydurma (perdeyi bozmadan), 12-bit / 8-bit / bant karakteri, choke, dilim başına perde ve ses, MIDI olarak sürükleme."), juce::String ("Velvet Sampler.vst3"), 0xffff6b5e, mb (6), juce::String ("Velvet Sampler"), juce::String ("Velvet Kolaj"), juce::String::fromUTF8 ("Sesleri dilimler, klavyeden çalar."), juce::String::fromUTF8 ("12-bit|ve 8-bit karakter;BPM|kendiliğinden bulunur;MIDI|olarak sürüklenir") },
-        { "vox", juce::String ("Velvet VocalChain"), juce::String ("Efekt"), juce::String::fromUTF8 ("Otomatik vokal zinciri: sesini dinler; autotune, gate, dinamik EQ, de-esser, FET/opto kompresör, 4x saturasyon, doubler, reverb ve delay'i kurar. 58 stil tonu."), juce::String ("Velvet Vox.vst3"), 0xffff7fa6, mb (6), juce::String ("Velvet Vox"), juce::String ("Velvet Lark"), juce::String ("Vokal efektlerini kendisi ayarlar."), juce::String::fromUTF8 ("58|stil tonu;4x|saturasyon;Autotune|dahil bütün zincir") },
-        { "tune", juce::String ("Velvet PitchFix"), juce::String ("Efekt"), juce::String::fromUTF8 ("Autotune: doğal düzeltmeden sert robot sesine. Flex-Tune, vibrato kontrolü, tonu kendisi bulur, formant, MIDI, canlı mod."), juce::String ("Velvet Tune.vst3"), 0xff5fe6c0, mb (5), juce::String ("Velvet Tune"), juce::String ("Velvet Compass"), juce::String::fromUTF8 ("Vokaldeki yanlış notaları düzeltir."), juce::String::fromUTF8 ("Ton|kendiliğinden bulunur;MIDI|ile nota seçimi;Canlı|kayıt modu") },
+        { "vox", juce::String ("Velvet VocalChain"), juce::String ("Efekt"), juce::String::fromUTF8 ("Otomatik vokal zinciri: sesini dinler; perde düzeltme, gate, dinamik EQ, de-esser, FET/opto kompresör, 4x saturasyon, doubler, reverb ve delay'i kurar. 58 stil tonu."), juce::String ("Velvet Vox.vst3"), 0xffff7fa6, mb (6), juce::String ("Velvet Vox"), juce::String ("Velvet Lark"), juce::String ("Vokal efektlerini kendisi ayarlar."), juce::String::fromUTF8 ("58|stil tonu;4x|saturasyon;Perde|düzeltme dahil bütün zincir") },
+        { "tune", juce::String ("Velvet PitchFix"), juce::String ("Efekt"), juce::String::fromUTF8 ("Perde düzeltme: doğal düzeltmeden sert robot sesine. Yalnızca yakın notaları düzeltme, vibrato kontrolü, tonu kendisi bulur, formant, MIDI, canlı mod."), juce::String ("Velvet Tune.vst3"), 0xff5fe6c0, mb (5), juce::String ("Velvet Tune"), juce::String ("Velvet Compass"), juce::String::fromUTF8 ("Vokaldeki yanlış notaları düzeltir."), juce::String::fromUTF8 ("Ton|kendiliğinden bulunur;MIDI|ile nota seçimi;Canlı|kayıt modu") },
         { "rewind", juce::String ("Velvet ReverseVerb"), juce::String ("Efekt"), juce::String::fromUTF8 ("Ters reverb: yankı notanın önünde yükselip notaya bağlanır (pre-verb) ya da notadan sonra tersten duyulur. Tempoya kilitli, 8 mekân (Shimmer ve Cathedral dahil), 35 hazır ayar."), juce::String ("Velvet Rewind.vst3"), 0xffb48cff, mb (5), juce::String ("Velvet Rewind"), juce::String (""), juce::String::fromUTF8 ("Notadan önce yükselen ters reverb."), juce::String::fromUTF8 ("8|mekân;35|hazır ayar;Tempoya|kilitli") },
         { "comp", juce::String ("Velvet Compressor"), juce::String ("Efekt"), juce::String::fromUTF8 ("Kompresör: Bus, FET (All Buttons), Opto, Vari-Mu, Clean ve Master karakterleri; look-ahead, Mid/Side, harici sidechain, sidechain EQ, 4x oversampling, 35 hazır ayar."), juce::String ("Velvet Comp.vst3"), 0xffff9566, mb (5), juce::String ("Velvet Comp"), juce::String ("Velvet Clasp"), juce::String ("Ses seviyesini dengeler."), juce::String::fromUTF8 ("6|kompresör karakteri;35|hazır ayar;4x|oversampling") },
         { "limit", juce::String ("Velvet MasterLimiter"), juce::String ("Efekt"), juce::String::fromUTF8 ("Master limiter ve LUFS ölçer: Modern ve Safe dahil 6 stil, true peak tavan, AUTO kazanç, clipper, 16/24 bit dither, PSR ve PLR göstergesi, 20 hazır ayar."), juce::String ("Velvet Limit.vst3"), 0xffff7a5c, mb (5), juce::String ("Velvet Limit"), juce::String ("Velvet Zenith"), juce::String::fromUTF8 ("Şarkıyı bozmadan yüksek sese çıkarır."), juce::String::fromUTF8 ("6|limiter stili;20|hazır ayar;LUFS|ölçer içinde") },
@@ -134,6 +139,9 @@ inline juce::String macAppName (const juce::String& id)
     if (id == "hub") return "Velvet Hub";
     return {};
 }
+// The capture pack is a folder of files. AmpRig up to 2.1.0 installed the same files itself, so the files decide
+// whether the pack is there; whoever has them from an old AmpRig needs no download.
+inline juce::File capturesFolder() { return juce::File::getSpecialLocation (juce::File::commonApplicationDataDirectory).getChildFile ("Velvet Audio/Velvet Amp/Captures"); }
 inline juce::String shellQuote (const juce::String& s) { return "'" + s.replace ("'", "'\\''") + "'"; }
 
 inline void detectInstalled (Product& p)
@@ -158,6 +166,13 @@ inline void detectInstalled (Product& p)
     if (auto* o = state.getDynamicObject())
         if (o->hasProperty (p.id)) { p.installed = o->getProperty (p.id).toString(); p.hasUninstaller = true; }
    #endif
+   #if JUCE_WINDOWS || JUCE_MAC
+    if (p.id == "ampcaps")
+    {
+        if (! capturesFolder().getChildFile ("index.json").existsAsFile()) { p.installed = {}; p.hasUninstaller = false; }
+        else if (p.installed.isEmpty()) p.installed = "1.0.0";
+    }
+   #endif
     if (p.installed.isEmpty() && p.vst3.isNotEmpty() && vst3Folder().getChildFile (p.vst3).exists()) p.installed = "?";
 }
 
@@ -175,11 +190,15 @@ inline juce::String uninstallCommand (const Product& p)
     }
     if (macAppName (p.id).isNotEmpty()) paths.add ("/Applications/" + macAppName (p.id) + ".app");
     if (p.id == "piano") paths.add ("/Library/Velvet Audio/Velvet Piano");
-    if (p.id == "amp") paths.add ("/Library/Velvet Audio/Velvet Amp");
+    if (p.id == "amp") { paths.add ("/Library/Velvet Audio/Velvet Amp"); paths.add (macVersionFile ("ampcaps").getFullPathName()); }
+    if (p.id == "ampcaps") paths.add ("/Library/Velvet Audio/Velvet Amp/Captures");
+    paths.add ("/Library/Application Support/Velvet Audio/Licenses/" + p.id + ".txt");
     paths.add (macVersionFile (p.id).getFullPathName());
     juce::String cmd = "rm -rf";
     for (auto& s : paths) cmd << " " << shellQuote (s);
-    cmd << "; pkgutil --forget com.velvetaudio." << p.id << " >/dev/null 2>&1; true";
+    cmd << "; pkgutil --forget com.velvetaudio." << p.id << " >/dev/null 2>&1";
+    if (p.id == "amp") cmd << "; pkgutil --forget com.velvetaudio.ampcaps >/dev/null 2>&1";
+    cmd << "; true";
     return cmd;
    #else
     juce::ignoreUnused (p);
@@ -196,7 +215,7 @@ struct Manifest
     struct Entry { juce::String version, url, sha256; juce::int64 size = 0; };   // for this platform
     std::map<juce::String, Entry> entries;
     // display data (manifest 1.5+): lets a release rename a product or add a new one without a Hub update
-    struct Meta { juce::String name, category, tagline, vst3, formerName, aliases, notes, shortText, facts; juce::uint32 colour = 0; juce::int64 approxSize = 0; };
+    struct Meta { juce::String name, category, tagline, vst3, formerName, aliases, notes, shortText, facts, addonOf; juce::uint32 colour = 0; juce::int64 approxSize = 0; };
     std::map<juce::String, Meta> meta;
     std::vector<juce::String> order;   // product ids in manifest order
 
@@ -243,6 +262,7 @@ struct Manifest
                     md.notes = po->getProperty ("notes").toString();
                     md.shortText = po->getProperty ("short").toString();
                     md.facts = po->getProperty ("facts").toString();
+                    md.addonOf = po->getProperty ("addonOf").toString();
                     const auto col = po->getProperty ("colour").toString();
                     if (col.startsWithChar ('#') && col.length() == 7) md.colour = 0xff000000u | (juce::uint32) col.substring (1).getHexValue32();
                     md.approxSize = (juce::int64) (double) po->getProperty ("approxMB") * 1024 * 1024;
@@ -533,6 +553,13 @@ inline juce::String explainInstallerCode (int code)
     if (code == -1) return juce::String::fromUTF8 ("Kurulum başlatılamadı.");
    #endif
     return "Kurulum hata verdi (kod " + juce::String (code) + juce::String::fromUTF8 ("). Müzik programını kapatıp tekrar dene.");
+}
+
+// The licences of everything the plugins and this hub are built from, opened in the computer's text viewer.
+inline void openLicences()
+{
+    const auto f = dataDir().getChildFile ("Velvet Audio - Lisanslar.txt");
+    if (f.replaceWithData (HubAssets::LICENCES_txt, (size_t) HubAssets::LICENCES_txtSize)) f.startAsProcess();
 }
 
 inline void openFolder (const juce::File& f) { if (f.exists()) f.startAsProcess(); else f.getParentDirectory().startAsProcess(); }

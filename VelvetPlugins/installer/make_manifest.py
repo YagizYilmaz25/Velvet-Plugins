@@ -14,7 +14,8 @@ DIRS = {"reverb": "VelvetReverb", "eq": "VelvetEQ", "halftime": "VelvetHalfTime"
         "sidechain": "VelvetSidechain", "delay": "VelvetDelay", "chorus": "VelvetChorus",
         "sampler": "VelvetSampler", "layer": "VelvetLayer", "piano": "VelvetPiano", "synth": "VelvetSynth", "drive": "VelvetDrive", "vox": "VelvetVox", "rewind": "VelvetRewind", "comp": "VelvetComp", "limit": "VelvetLimit", "lofi": "VelvetLofi", "bass808": "Velvet808", "tune": "VelvetTune",
         "ud": "VelvetUd",
-        "amp": "VelvetAmp", "drummer": "VelvetDrummer", "mixdoc": "VelvetLens"}
+        "amp": "VelvetAmp", "drummer": "VelvetDrummer", "mixdoc": "VelvetLens",
+        "ampcaps": "VelvetAmpCaptures"}
 
 tag = sys.argv[1]
 dist = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), "..", "dist")
@@ -24,7 +25,7 @@ versions = json.load(open(os.path.join(here, "versions.json"), encoding="utf-8")
 # without a Hub update; notes = "what's new" per product
 catalog = {c["id"]: c for c in json.load(open(os.path.join(here, "catalog.json"), encoding="utf-8"))["products"]}
 notes = json.load(open(os.path.join(here, "changelog.json"), encoding="utf-8")).get("notes", {})
-META_KEYS = ("name", "category", "tagline", "vst3", "colour", "approxMB", "formerName", "aliases", "short", "facts")
+META_KEYS = ("name", "category", "tagline", "vst3", "colour", "approxMB", "formerName", "aliases", "short", "facts", "addonOf")
 base = f"https://github.com/{REPO}/releases/download/{tag}/"
 
 

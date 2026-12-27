@@ -7,7 +7,7 @@
 //   correction: nearest note of the scale (or of the held MIDI notes) with hysteresis, retune time
 //               (0 ms = hard tune), humanize (sustained notes are corrected more slowly), amount,
 //               transpose, automatic key detection (Krumhansl profiles over the sung notes),
-//               flex-tune (only notes near the target are corrected), natural vibrato scaling
+//               flex (only notes near the target are corrected), natural vibrato scaling
 //               (vibrato = pitch minus its slow 2-pole centre), tracking (voicing selectivity)
 //   shifting  : pitch-synchronous overlap-add (TD-PSOLA). Grains are two source periods long and cut
 //               at pitch marks that follow the waveform (cross-correlation), so the formants of the
@@ -593,7 +593,7 @@ private:
             if (tgt != target) { target = tgt; heldSec = 0.0f; candidate = -1; } else heldSec += hopSec;
 
             float desired = (float) target - semi;
-            // flex-tune: notes that are far from the target (slides, blue notes) are left alone
+            // flex: notes that are far from the target (slides, blue notes) are left alone
             if (set.flex > 0.001f)
             {
                 const float zone = 1.0f - 0.94f * std::clamp (set.flex, 0.0f, 1.0f);    // semitones

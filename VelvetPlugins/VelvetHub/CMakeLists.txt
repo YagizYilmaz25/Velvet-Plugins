@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetHub VERSION 2.0.0)
+project(VelvetHub VERSION 2.1.0)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,7 +18,7 @@ juce_add_gui_app(VelvetHub
     BUNDLE_ID     com.velvetaudio.velvethub
     COMPANY_NAME  "Velvet Audio"
     ICON_BIG      ${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png
-    VERSION       2.0.0)
+    VERSION       2.1.0)
 
 target_sources(VelvetHub PRIVATE Source/Main.cpp)
 if (APPLE)
@@ -31,6 +31,7 @@ juce_add_binary_data(VelvetHubAssets
     HEADER_NAME HubAssets.h
     NAMESPACE   HubAssets
     SOURCES     ${HUB_SHOTS}
+                ${CMAKE_CURRENT_SOURCE_DIR}/../installer/LICENCES.txt
                 Assets/fonts/InterDisplay-SemiBold.ttf
                 Assets/fonts/InterDisplay-Medium.ttf)
 set_target_properties(VelvetHubAssets PROPERTIES POSITION_INDEPENDENT_CODE ON)

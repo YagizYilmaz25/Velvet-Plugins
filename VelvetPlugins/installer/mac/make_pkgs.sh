@@ -6,7 +6,8 @@
 #   /Library/Audio/Plug-Ins/VST3/<Name>.vst3        (plugins)
 #   /Library/Audio/Plug-Ins/Components/<Name>.component (plugins, AU)
 #   /Applications/<Name>.app                        (Amp standalone, Drummer, Lens, Hub)
-#   /Library/Velvet Audio/...                       (Piano samples, Amp captures)
+#   /Library/Velvet Audio/...                       (Piano samples, the optional capture pack)
+#   /Library/Application Support/Velvet Audio/Licenses/<id>.txt
 #   /Library/Application Support/Velvet Audio/Products/<id>.version  (read by Velvet Hub)
 set -euo pipefail
 
@@ -42,6 +43,7 @@ PRODUCTS=(
   "amp       VelvetAmp       Velvet Amp       amp"
   "drummer   VelvetDrummer   Velvet Drummer   app"
   "mixdoc    VelvetLens      Velvet Lens      app"
+  "ampcaps   VelvetAmpCaptures  Velvet Amp Captures  data"
 )
 
 # pkgbuild marks bundles "relocatable" by default: macOS would then install over any copy with the
@@ -67,10 +69,14 @@ copy_bundle() { mkdir -p "$2"; ditto "$1" "$2/$(basename "$1")"; adhoc_sign "$2/
 
 build_pkg() {   # id version root outfile
   local id="$1" v="$2" root="$3" out="$4"
-  local plist="$WORK/$id.plist"
-  make_component_plist "$root" "$plist"
-  echo "    relocatable: $(/usr/libexec/PlistBuddy -c "Print :0:BundleIsRelocatable" "$plist")"
-  pkgbuild --root "$root" --component-plist "$plist" --identifier "com.velvetaudio.$id" \
+  local plist="$WORK/$id.plist" extra=()
+  if [ "$id" != "ampcaps" ]; then   # (the capture pack is plain files, no bundles)
+    make_component_plist "$root" "$plist"
+    echo "    relocatable: $(/usr/libexec/PlistBuddy -c "Print :0:BundleIsRelocatable" "$plist")"
+    extra+=(--component-plist "$plist")
+  fi
+  if [ -d "installer/mac/scripts-$id" ]; then extra+=(--scripts "installer/mac/scripts-$id"); fi
+  pkgbuild --root "$root" ${extra[@]+"${extra[@]}"} --identifier "com.velvetaudio.$id" \
            --version "$v" --install-location / --ownership recommended "$out" >/dev/null
   echo "  $(basename "$out")  ($(du -h "$out" | cut -f1))"
 }
@@ -95,8 +101,13 @@ for line in "${PRODUCTS[@]}"; do
   esac
   if [ "$kind" = "amp" ]; then
     copy_bundle "$art/Standalone/$name.app" "$root/Applications"
+  fi
+  if [ "$kind" = "data" ]; then
     mkdir -p "$root/Library/Velvet Audio/Velvet Amp/Captures"
-    ditto "$dir/Captures" "$root/Library/Velvet Audio/Velvet Amp/Captures"
+    ditto "$dir" "$root/Library/Velvet Audio/Velvet Amp/Captures"
+  else
+    mkdir -p "$root/Library/Application Support/Velvet Audio/Licenses"
+    cp installer/LICENCES.txt "$root/Library/Application Support/Velvet Audio/Licenses/$id.txt"
   fi
   if [ "$kind" = "app" ]; then
     copy_bundle "$art/$name.app" "$root/Applications"
@@ -110,13 +121,15 @@ for line in "${PRODUCTS[@]}"; do
 
   out="$OUT/$dir-mac.pkg"
   build_pkg "$id" "$v" "$root" "$out"
-  ALL_PKGS+=("$out")
+  if [ "$kind" != "data" ]; then ALL_PKGS+=("$out"); fi   # the capture pack stays a separate download
 done
 
 # Velvet Hub
 hv=$(ver hub)
 root="$WORK/root-hub"
 copy_bundle "build/VelvetHub/VelvetHub_artefacts/Release/Velvet Hub.app" "$root/Applications"
+mkdir -p "$root/Library/Application Support/Velvet Audio/Licenses"
+cp installer/LICENCES.txt "$root/Library/Application Support/Velvet Audio/Licenses/hub.txt"
 build_pkg hub "$hv" "$root" "$OUT/Velvet-Hub-mac.pkg"
 
 # All-in-one: every product + the Hub in one installer

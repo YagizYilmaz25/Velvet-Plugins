@@ -38,6 +38,7 @@ Name: "desktopicon"; Description: "Masaüstü kısayolu / Desktop shortcut"
 [Files]
 Source: "..\build\VelvetHub\VelvetHub_artefacts\Release\Velvet Hub.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "license.txt"; DestDir: "{app}"; DestName: "Velvet Audio - Lisans.txt"; Flags: ignoreversion
+Source: "LICENCES.txt"; DestDir: "{app}"; DestName: "Velvet Audio - Lisanslar.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Velvet Hub"; Filename: "{app}\Velvet Hub.exe"

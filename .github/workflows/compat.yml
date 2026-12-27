@@ -1,0 +1,84 @@
+name: Old projects check (publishes nothing)
+
+# Do settings saved with every released version open the same, and sound the same, in a new build?
+# Runs on a push whose message contains [compat] and compares the build of the run whose number is in
+# VelvetPlugins/tools/stateprobe/run.txt with every release in this repository, on real Windows.
+on:
+  push:
+    branches: ['licence-fix', 'compat-*']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  host:
+    if: ${{ contains(github.event.head_commit.message, '[compat]') }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the test host
+        shell: pwsh
+        run: |
+          git clone -q --depth 1 --branch 8.0.18-security https://github.com/juce-framework/JUCE juce
+          cmake -S VelvetPlugins/tools/stateprobe -B probe-build "-DVST3_SDK=$((Get-Location).Path -replace '\\','/')/juce/modules/juce_audio_processors_headless/format_types/VST3_SDK"
+          cmake --build probe-build --config Release
+      - uses: actions/upload-artifact@v4
+        with: { name: stateprobe, path: probe-build/Release/stateprobe.exe }
+
+  windows:
+    needs: host
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        p:
+          - { id: reverb, dir: VelvetReverb, name: Velvet Reverb }
+          - { id: eq, dir: VelvetEQ, name: Velvet EQ }
+          - { id: halftime, dir: VelvetHalfTime, name: Velvet HalfTime }
+          - { id: sidechain, dir: VelvetSidechain, name: Velvet Sidechain }
+          - { id: delay, dir: VelvetDelay, name: Velvet Delay }
+          - { id: chorus, dir: VelvetChorus, name: Velvet Chorus }
+          - { id: sampler, dir: VelvetSampler, name: Velvet Sampler }
+          - { id: layer, dir: VelvetLayer, name: Velvet Layer }
+          - { id: piano, dir: VelvetPiano, name: Velvet Piano }
+          - { id: synth, dir: VelvetSynth, name: Velvet Synth }
+          - { id: drive, dir: VelvetDrive, name: Velvet Drive }
+          - { id: amp, dir: VelvetAmp, name: Velvet Amp, wait: 2500 }
+          - { id: vox, dir: VelvetVox, name: Velvet Vox }
+          - { id: rewind, dir: VelvetRewind, name: Velvet Rewind }
+          - { id: comp, dir: VelvetComp, name: Velvet Comp }
+          - { id: limit, dir: VelvetLimit, name: Velvet Limit }
+          - { id: lofi, dir: VelvetLofi, name: Velvet Lofi }
+          - { id: bass808, dir: Velvet808, name: Velvet 808 }
+          - { id: tune, dir: VelvetTune, name: Velvet Tune }
+          - { id: ud, dir: VelvetUd, name: Velvet Ud }
+    name: ${{ matrix.p.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: stateprobe, path: VelvetPlugins/tools/stateprobe/probe-build/Release }
+      - name: Find the build to check
+        id: run
+        shell: pwsh
+        run: '"id=$((Get-Content VelvetPlugins/tools/stateprobe/run.txt -First 1).Trim())" >> $env:GITHUB_OUTPUT'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Velvet-Plugins-VST3
+          path: new
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+      - name: Old settings in the new build
+        shell: pwsh
+        working-directory: VelvetPlugins/tools/stateprobe
+        env:
+          PROBE_WAIT: ${{ matrix.p.wait || 700 }}
+          PYTHONUTF8: 1
+        run: |
+          python -m pip install -q numpy
+          ./compat.ps1 "${{ matrix.p.id }}" "${{ matrix.p.dir }}" "${{ matrix.p.name }}" "$env:GITHUB_WORKSPACE\new"

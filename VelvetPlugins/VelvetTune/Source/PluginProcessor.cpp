@@ -93,7 +93,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetTuneAudioProcessor::cr
     fl ("ref", "A4 Reference", Range (430.0f, 450.0f, 0.1f), 440.0f, Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " Hz"; }));
     add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "midi", 1 }, "MIDI Notes", true));
     // added in 1.2 (appended, defaults keep the 1.1 sound)
-    fl ("flex", "Flex Tune", Range (0.0f, 100.0f, 0.1f), 0.0f, Attr().withStringFromValueFunction ([] (float v, int)
+    fl ("flex", "Flex", Range (0.0f, 100.0f, 0.1f), 0.0f, Attr().withStringFromValueFunction ([] (float v, int)
         { return v < 0.5f ? juce::String::fromUTF8 ("kapalı (her nota)") : juce::String (juce::roundToInt (v)) + " %"; }));
     fl ("vibrato", "Natural Vibrato", Range (-100.0f, 100.0f, 0.1f), 0.0f, Attr().withStringFromValueFunction ([] (float v, int)
         { const int s = juce::roundToInt (v); return s == 0 ? juce::String::fromUTF8 ("doğal") : (s > 0 ? "+" : "") + juce::String (s) + " %"; }));

@@ -77,6 +77,11 @@
   #define PName "Velvet Lens"
   #define Dir "VelvetLens"
   #define AppOnly
+#elif Prod == "ampcaps"
+  ; the optional capture pack for Velvet AmpRig: files only, GPL v3, never part of another installer
+  #define PName "AmpRig Kayit Paketi"
+  #define Dir "VelvetAmpCaptures"
+  #define DataOnly
 #else
   #error Unknown product
 #endif
@@ -111,13 +116,21 @@ PrivilegesRequired=admin
 WizardStyle=modern
 UninstallDisplayName={#DName}
 CloseApplications=yes
+#ifdef DataOnly
+LicenseFile=..\{#Dir}\COPYING.txt
+#else
 LicenseFile=license.txt
+#endif
 
 [Languages]
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
+#ifdef DataOnly
+; the folder AmpRig up to 2.1.0 installed the same files into: same places, same names, same projects
+Source: "..\{#Dir}\*"; DestDir: "{commonappdata}\Velvet Audio\Velvet Amp\Captures"; Flags: recursesubdirs ignoreversion
+#else
 #ifdef AppOnly
 Source: "..\build\{#Dir}\{#Dir}_artefacts\Release\{#PName}.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\{#Dir}\KURULUM.md"; DestDir: "{app}"; DestName: "{#PName} - Kurulum.txt"; Flags: ignoreversion
@@ -129,11 +142,19 @@ Source: "..\VelvetPiano\PianoData\*"; DestDir: "{commonappdata}\Velvet Audio\Vel
 #endif
 #if Prod == "amp"
 Source: "..\build\VelvetAmp\VelvetAmp_artefacts\Release\Standalone\Velvet Amp.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\VelvetAmp\Captures\*"; DestDir: "{commonappdata}\Velvet Audio\Velvet Amp\Captures"; Flags: recursesubdirs ignoreversion
-Source: "..\VelvetAmp\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; DestName: "Velvet Amp - Third Party Notices.txt"; Flags: ignoreversion
+; (captures an earlier AmpRig installed stay where they are: Setup only removes what [InstallDelete] names)
 Source: "..\VelvetAmp\KURULUM.md"; DestDir: "{app}"; DestName: "Velvet Amp - Kurulum.txt"; Flags: ignoreversion
 #endif
 Source: "license.txt"; DestDir: "{app}"; DestName: "Velvet Audio - Lisans.txt"; Flags: ignoreversion
+; notices of the parts the program is built from; one copy per product, so removing one product leaves the others' copies
+Source: "LICENCES.txt"; DestDir: "{app}\Lisanslar"; DestName: "{#PName}.txt"; Flags: ignoreversion
+#endif
+
+#if Prod == "amp"
+[InstallDelete]
+; replaced by Lisanslar\Velvet Amp.txt
+Type: files; Name: "{app}\Velvet Amp - Third Party Notices.txt"
+#endif
 
 #if Prod == "amp" || Prod == "drummer" || Prod == "mixdoc"
 [Icons]
@@ -166,7 +187,7 @@ Type: files; Name: "{autodesktop}\Velvet Mix Doktoru.lnk"
 #endif
 
 [UninstallDelete]
-#ifndef AppOnly
+#if !defined(AppOnly) && !defined(DataOnly)
 Type: filesandordirs; Name: "{commoncf64}\VST3\{#PName}.vst3"
 #endif
 #if Prod == "piano"
@@ -174,4 +195,18 @@ Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Piano"
 #endif
 #if Prod == "amp"
 Type: filesandordirs; Name: "{commonappdata}\Velvet Audio\Velvet Amp"
+#endif
+
+#if Prod == "amp"
+[Code]
+// The capture pack is an add-on: when AmpRig goes, its pack goes with it (and leaves no dead entry in Windows' app list).
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Cmd: String;
+  Code: Integer;
+begin
+  if CurUninstallStep = usUninstall then
+    if RegQueryStringValue(HKLM64, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\VelvetAudio.ampcaps_is1', 'UninstallString', Cmd) then
+      Exec(RemoveQuotes(Cmd), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
 #endif

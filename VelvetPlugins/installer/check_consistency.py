@@ -24,7 +24,7 @@ if not m or "versions" not in wf[max(0, m.start() - 400):m.end()] and "$v.PSObje
     wids = set(re.findall(r'"(\w+)"', m.group(1))) if m else set()
     if wids != ids: errs.append(f"build.yml installer ids vs versions.json: {wids ^ ids}")
 for d in sorted(set(dirs[i] for i in ids)):
-    if f"{d}_VST3" not in wf and d not in ("VelvetDrummer", "VelvetLens"): errs.append(f"build.yml Windows targets lack {d}_VST3")
+    if f"{d}_VST3" not in wf and d not in ("VelvetDrummer", "VelvetLens", "VelvetAmpCaptures"): errs.append(f"build.yml Windows targets lack {d}_VST3")
 pk = rd(here, "mac", "make_pkgs.sh"); mids = set(re.findall(r'^\s*"(\w+)\s+Velvet', pk, re.M))
 if not ids <= mids: errs.append(f"make_pkgs.sh lacks: {ids - mids}")
 iss = rd(here, "Product.iss"); iids = set(re.findall(r'Prod == "(\w+)"', iss))
@@ -36,5 +36,18 @@ hv = re.search(r'hubVersion\(\) \{ return "([\d.]+)"', hub)
 if not hv or hv.group(1) != versions["hub"]: errs.append(f"HubModel hubVersion {hv and hv.group(1)} != versions.json hub {versions['hub']}")
 for c in catalog:
     if f'"{c["id"]}"' not in hub: errs.append(f"HubModel.h compiled-in catalogue lacks {c['id']} (run installer/sync_catalogue.py)")
+# licences: the VST3 SDK is MIT from JUCE 8.0.11 on (before that a signed Steinberg agreement was needed), JUCE 9 is
+# another licence, the GPL captures stay out of every program installer, and no product uses another maker's name
+for d in sorted(os.listdir(root)):
+    cm = os.path.join(root, d, "CMakeLists.txt")
+    if not os.path.exists(cm): continue
+    for tag in re.findall(r"juce-framework/JUCE\.git\s+GIT_TAG\s+(\S+)", rd(cm)):
+        v = tuple(int(x) for x in re.findall(r"\d+", tag)[:3])
+        if not (8, 0, 11) <= v < (9,): errs.append(f"{d}: JUCE {tag}; use 8.0.11 or later, below 9")
+lic = os.path.join(here, "LICENCES.txt")
+if not os.path.exists(lic): errs.append("installer/LICENCES.txt is missing (run installer/make_licences.py)")
+if "VelvetAmpCaptures\\*" in rd(here, "VelvetPlugins.iss"): errs.append("VelvetPlugins.iss packs the GPL capture pack")
+for f in ("catalog.json", "changelog.json", "VelvetPlugins.iss"):
+    if re.search(r"auto-?tune|flex-?\s?tune", rd(here, f), re.I): errs.append(f"{f} uses another maker's product name (Autotune / Flex-Tune)")
 print("\n".join(errs) if errs else f"consistent: {len(ids)} products, hub {versions['hub']}")
 sys.exit(1 if errs else 0)
