@@ -63,16 +63,30 @@ inline void paintShot (juce::Graphics& g, const juce::String& id, juce::Rectangl
     }
     g.setColour (juce::Colours::white.withAlpha (0.13f)); g.strokePath (shape, juce::PathStrokeType (1.0f));
 }
-// Light that fades to nothing inside an oval
+// Light that fades to nothing inside an oval. Worked out pixel by pixel with a little noise in the rounding,
+// so it has no steps and no edge on any system (a drawn gradient shows a dark ring where it is nearly clear).
 inline void glowOval (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour hue, float a)
 {
-    juce::Graphics::ScopedSaveState ss (g);
-    juce::ColourGradient gr (hue.withAlpha (a), 0.0f, 0.0f, hue.withAlpha (0.0f), 1.0f, 0.0f, true);
-    for (float k : { 0.25f, 0.5f, 0.75f }) gr.addColour (k, hue.withAlpha (a * (0.5f + 0.5f * std::cos (k * juce::MathConstants<float>::pi)) ));
-    juce::Path oval; oval.addEllipse (-1.0f, -1.0f, 2.0f, 2.0f);
-    juce::FillType f (gr); const auto tr = juce::AffineTransform::scale (r.getWidth() * 0.5f, r.getHeight() * 0.5f).translated (r.getCentre());
-    f.transform = tr; g.setFillType (f); oval.applyTransform (tr); g.fillPath (oval);
-    grain (g, oval);
+    const float s = pixelScale (g); const int w = juce::jmax (2, juce::roundToInt (r.getWidth() * s)), h = juce::jmax (2, juce::roundToInt (r.getHeight() * s));
+    juce::Image im (juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
+    {
+        juce::Image::BitmapData d (im, juce::Image::BitmapData::writeOnly); juce::uint32 seed = 0x9e3779b9u;
+        const float cr = hue.getFloatRed(), cg = hue.getFloatGreen(), cb = hue.getFloatBlue();
+        for (int y = 0; y < h; ++y)
+        {
+            const float ny = ((float) y + 0.5f) / (float) h * 2.0f - 1.0f, half = std::sqrt (juce::jmax (0.0f, 1.0f - ny * ny));
+            const int x0 = juce::jmax (0, (int) ((1.0f - half) * 0.5f * (float) w)), x1 = juce::jmin (w, w - x0);
+            for (int x = x0; x < x1; ++x)
+            {
+                const float nx = ((float) x + 0.5f) / (float) w * 2.0f - 1.0f, k = std::sqrt (nx * nx + ny * ny); if (k >= 1.0f) continue;
+                const float v = 255.0f * a * (0.5f + 0.5f * std::cos (k * juce::MathConstants<float>::pi));
+                seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; const float n = (float) (seed >> 8) * (1.0f / 16777216.0f);
+                // the same noise for all four keeps every colour at or below its alpha, as premultiplied pixels must be
+                reinterpret_cast<juce::PixelARGB*> (d.getPixelPointer (x, y))->setARGB ((juce::uint8) (v + n), (juce::uint8) (v * cr + n), (juce::uint8) (v * cg + n), (juce::uint8) (v * cb + n));
+            }
+        }
+    }
+    g.setOpacity (1.0f); g.drawImageTransformed (im, juce::AffineTransform::scale (r.getWidth() / (float) w, r.getHeight() / (float) h).translated (r.getX(), r.getY()));
 }
 inline float shotRatio (const juce::String& id) { const auto s = productShot (id); return s.isValid() ? (float) s.getHeight() / (float) s.getWidth() : 0.66f; }
 
