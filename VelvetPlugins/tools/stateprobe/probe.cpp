@@ -374,7 +374,7 @@ int main (int argc, char** argv)
     {
         const fs::path states = out, dest = fs::u8path (argv[4]); const double secs = argc > 5 ? std::atof (argv[5]) : 2.0;
         fs::create_directories (dest);
-        std::vector<fs::path> files; for (auto& f : fs::directory_iterator (states)) if (f.path().extension() == ".comp" && f.path().stem().string().find ('.') == std::string::npos) files.push_back (f.path());
+        std::vector<fs::path> files; for (auto& f : fs::directory_iterator (states)) if (f.path().extension() == ".comp" && f.path().stem().extension() != ".re") files.push_back (f.path());
         std::sort (files.begin(), files.end());
         for (auto& f : files)      // a new instance each, as when a project is opened
         {

@@ -1,0 +1,6 @@
+#!/bin/bash
+# AmpRig 2.1 and older carried the captures inside this package. macOS may tidy away files that an older version of a
+# package had and the new one has not, so set them aside; postinstall puts them back. Projects keep their sound.
+V="${3%/}"; D="$V/Library/Velvet Audio/Velvet Amp"
+if [ -f "$D/Captures/index.json" ]; then rm -rf "$D/.keep"; ditto "$D/Captures" "$D/.keep" || rm -rf "$D/.keep"; fi
+exit 0

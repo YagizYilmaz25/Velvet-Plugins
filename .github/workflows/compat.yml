@@ -121,3 +121,28 @@ jobs:
           cmake --build probe-build
           python3 -m pip install -q --break-system-packages numpy || true
       - run: installer/ci/pack_mac.sh dist-mac v1.0.72 "$PWD/probe-build/stateprobe"
+
+  # the installer someone can try with their own projects before a release; it puts the old plugins back when removed
+  testbuild:
+    if: ${{ contains(github.event.head_commit.message, '[testbuild]') || contains(github.event.head_commit.message, '[compat]') }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: VelvetPlugins
+    steps:
+      - uses: actions/checkout@v4
+      - id: run
+        shell: pwsh
+        run: '"id=$((Get-Content tools/stateprobe/run.txt -First 1).Trim())" >> $env:GITHUB_OUTPUT'
+      - uses: actions/download-artifact@v4
+        with: { name: dist-windows, path: VelvetPlugins/dist, run-id: "${{ steps.run.outputs.id }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: Velvet-Plugins-VST3, path: VelvetPlugins/built, run-id: "${{ steps.run.outputs.id }}", github-token: "${{ github.token }}" }
+      - shell: pwsh
+        run: choco install innosetup -y --no-progress | Select-Object -Last 1
+      - shell: pwsh
+        run: ./installer/ci/testbuild_windows.ps1 built dist v1.0.72
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: velvet-deneme, path: VelvetPlugins/dist/Velvet-Deneme-Kurulum.exe }

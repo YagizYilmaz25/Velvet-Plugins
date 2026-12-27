@@ -23,6 +23,9 @@ foreach ($r in $rels) {
 }
 Write-Host "$name released versions: $($todo.Keys -join ', ')"
 New-Item -ItemType Directory states -Force | Out-Null
+# products that can load the user's own file: which setting holds its path
+$files = @{ sampler = @("samplePath", "sample.wav"); drive = @("userIR", "cab.wav"); amp = @("userIR", "cab.wav") }[$id]
+if ($files) { python withfile.py make "$env:RUNNER_TEMP\probe files" }
 $saved = @()
 foreach ($v in $todo.Keys) {
   $tag, $file = $todo[$v]
@@ -35,6 +38,24 @@ foreach ($v in $todo.Keys) {
   $n = (Get-ChildItem "s-$v\*.comp" -ErrorAction SilentlyContinue).Count
   Write-Host "  $v ($tag): exit $($p.ExitCode), $n saved settings"
   Get-ChildItem "s-$v" | ForEach-Object { Copy-Item $_.FullName "states\$v-$($_.Name)" }
+  if ($files -and $n -gt 0) {   # the old version opens the user's file and saves again, as it would in a project
+    $one = Join-Path (Get-Location) "f-$v"; New-Item -ItemType Directory $one -Force | Out-Null
+    foreach ($k in (Get-ChildItem "s-$v\*.comp" | Select-Object -First 2)) {
+      python withfile.py put $k.FullName "$one\file$($k.Name)" $files[0] "$env:RUNNER_TEMP\probe files\$($files[1])"
+      if ($LASTEXITCODE -ne 0) { Write-Host "    $v keeps its settings in another form, file case skipped"; continue }
+      Copy-Item ($k.FullName -replace 'comp$', 'ctrl') "$one\file$($k.BaseName).ctrl"
+    }
+    $p = Probe @("check", "`"$bundle`"", "`"$one`"", "`"$one-out`"", "0.2")
+    if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "opening a file hangs with $v" }
+    foreach ($k in Get-ChildItem "$one-out\*.re.comp") {
+      $b0 = $k.Name -replace '\.re\.comp$', ''
+      Copy-Item $k.FullName "states\$v-$b0.comp"; Copy-Item "$one\$b0.ctrl" "states\$v-$b0.ctrl"
+      if ($id -eq "sampler") {   # the file is gone, only the copy inside the project is left
+        python withfile.py put $k.FullName "states\$v-gone$b0.comp" $files[0] "C:\not here\sample.wav"; Copy-Item "$one\$b0.ctrl" "states\$v-gone$b0.ctrl"
+      }
+    }
+    Write-Host "    with the user's own file: $((Get-ChildItem "$one-out\*.re.comp").Count), $([int]((Get-ChildItem "$one-out\*.re.comp" | Measure-Object Length -Maximum).Maximum / 1KB)) KB"
+  }
   $saved += $v
 }
 # the version people have now is the last one installed; the new build next to it

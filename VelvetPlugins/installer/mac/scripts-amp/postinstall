@@ -1,0 +1,4 @@
+#!/bin/bash
+V="${3%/}"; D="$V/Library/Velvet Audio/Velvet Amp"
+if [ -d "$D/.keep" ]; then ditto "$D/.keep" "$D/Captures" && rm -rf "$D/.keep"; fi
+exit 0
