@@ -10,6 +10,7 @@ public static class U {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref PT p);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, int d, UIntPtr e);
@@ -61,10 +62,12 @@ Write-Host ("idle: {0:N2} % of one core, {1:N0} MB" -f $cpu, ($p.WorkingSet64 / 
 Check ($cpu -lt 8) "light at rest"
 
 Click ($W - 58) 34; Shot "menu"; Keys "{ESC}" 400
+Keys "^f" 300; Keys "slowmo"; Keys "{ENTER}" 1600; Shot "product"
+Write-Host "in front: $([U]::GetForegroundWindow() -eq $h)"
 # a music program is open: the Hub must warn before it touches anything
 Copy-Item C:\Windows\System32\PING.EXE "$env:TEMP\FL64.exe"
 $daw = Start-Process "$env:TEMP\FL64.exe" -ArgumentList "-t","127.0.0.1" -PassThru -WindowStyle Hidden
-Keys "^f" 300; Keys "slowmo"; Keys "{ENTER}" 1600; Shot "product"
+Start-Sleep 1; [U]::SetForegroundWindow($h) | Out-Null; Write-Host "in front: $([U]::GetForegroundWindow() -eq $h)"
 Click ($mid - 90) 384; Start-Sleep 1; Shot "music-program-open"
 Check (-not (Version "halftime")) "nothing is installed while the warning is up"
 Stop-Process -Id $daw.Id; Start-Sleep 1; Keys "{ESC}" 900
