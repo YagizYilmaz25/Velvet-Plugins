@@ -307,6 +307,7 @@ private:
         if (sheet.isOpen()) return sheet.keyPressed (k);
         const auto cmd = k.getModifiers().isCommandDown(); int c = k.getKeyCode();
         if (c == juce::KeyPress::numberPad1 || c == juce::KeyPress::numberPad2 || c == juce::KeyPress::numberPad3) c = '1' + (c == juce::KeyPress::numberPad2 ? 1 : c == juce::KeyPress::numberPad3 ? 2 : 0);
+        if (cmd && (c == 6 || c == 11)) c += 64;   // some tools and remote desktops send ctrl F as the bare control character
         if (c >= 'a' && c <= 'z') c -= 32;   // Linux hands over the lower case key
         if (k == juce::KeyPress::tabKey || k == juce::KeyPress (juce::KeyPress::tabKey, juce::ModifierKeys::shiftModifier, 0)) KeyboardUse::active() = true;
         if (cmd && (c == 'F' || c == 'K')) { search.edit.grabKeyboardFocus(); search.edit.selectAll(); return true; }

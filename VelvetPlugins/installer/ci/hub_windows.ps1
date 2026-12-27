@@ -10,6 +10,12 @@ public static class U {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref PT p);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, UIntPtr e);
+  [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint code, uint type);
+  // like a real keyboard, with scan codes
+  public static void Key(byte vk, bool down) { keybd_event(vk, (byte) MapVirtualKey(vk, 0), down ? 0u : 2u, UIntPtr.Zero); System.Threading.Thread.Sleep(25); }
+  public static void Type(string s) { foreach (char c in s.ToUpperInvariant()) { Key((byte) c, true); Key((byte) c, false); } }
+  public static void Ctrl(char c) { Key(0x11, true); Key((byte) c, true); Key((byte) c, false); Key(0x11, false); }
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
@@ -62,7 +68,7 @@ Write-Host ("idle: {0:N2} % of one core, {1:N0} MB" -f $cpu, ($p.WorkingSet64 / 
 Check ($cpu -lt 8) "light at rest"
 
 Click ($W - 58) 34; Shot "menu"; Keys "{ESC}" 400
-Keys "^f" 300; Keys "slowmo"; Keys "{ENTER}" 1600; Shot "product"
+[U]::Ctrl("F"); Start-Sleep -Milliseconds 300; [U]::Type("slowmo"); Start-Sleep -Milliseconds 700; Shot "search"; Keys "{ENTER}" 1600; Shot "product"
 Write-Host "in front: $([U]::GetForegroundWindow() -eq $h)"
 # a music program is open: the Hub must warn before it touches anything
 Copy-Item C:\Windows\System32\PING.EXE "$env:TEMP\FL64.exe"
