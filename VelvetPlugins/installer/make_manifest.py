@@ -24,7 +24,7 @@ versions = json.load(open(os.path.join(here, "versions.json"), encoding="utf-8")
 # without a Hub update; notes = "what's new" per product
 catalog = {c["id"]: c for c in json.load(open(os.path.join(here, "catalog.json"), encoding="utf-8"))["products"]}
 notes = json.load(open(os.path.join(here, "changelog.json"), encoding="utf-8")).get("notes", {})
-META_KEYS = ("name", "category", "tagline", "vst3", "colour", "approxMB", "formerName", "aliases")
+META_KEYS = ("name", "category", "tagline", "vst3", "colour", "approxMB", "formerName", "aliases", "short", "facts")
 base = f"https://github.com/{REPO}/releases/download/{tag}/"
 
 

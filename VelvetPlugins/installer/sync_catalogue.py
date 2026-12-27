@@ -14,7 +14,8 @@ def cstr(s):
 lines = []
 for c in cat:
     lines.append(f'        {{ "{c["id"]}", {cstr(c["name"])}, {cstr(c["category"])}, {cstr(c["tagline"])}, {cstr(c.get("vst3", ""))}, '
-                 f'0xff{c["colour"][1:]}, mb ({int(c.get("approxMB", 5))}), {cstr(c.get("formerName", ""))}, {cstr(" ".join(c.get("aliases", [])))} }},')
+                 f'0xff{c["colour"][1:]}, mb ({int(c.get("approxMB", 5))}), {cstr(c.get("formerName", ""))}, {cstr(" ".join(c.get("aliases", [])))}, '
+                 f'{cstr(c.get("short", ""))}, {cstr(c.get("facts", ""))} }},')
 src = open(hub, encoding="utf-8").read()
 pat = re.compile(r"(// BEGIN GENERATED catalogue[^\n]*)\n.*?(\n?[ \t]*// END GENERATED catalogue)", re.S)
 if not pat.search(src):

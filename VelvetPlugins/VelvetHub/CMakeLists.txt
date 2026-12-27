@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(VelvetHub VERSION 1.5.3)
+project(VelvetHub VERSION 2.0.0)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,9 +17,23 @@ juce_add_gui_app(VelvetHub
     PRODUCT_NAME  "Velvet Hub"
     BUNDLE_ID     com.velvetaudio.velvethub
     COMPANY_NAME  "Velvet Audio"
-    VERSION       1.5.3)
+    ICON_BIG      ${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png
+    VERSION       2.0.0)
 
 target_sources(VelvetHub PRIVATE Source/Main.cpp)
+if (APPLE)
+    target_sources(VelvetHub PRIVATE Source/HubChrome.mm)
+endif()
+
+# The hub's own files: display type and one real screen per product
+file(GLOB HUB_SHOTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/Assets/shots/*.jpg)
+juce_add_binary_data(VelvetHubAssets
+    HEADER_NAME HubAssets.h
+    NAMESPACE   HubAssets
+    SOURCES     ${HUB_SHOTS}
+                Assets/fonts/InterDisplay-SemiBold.ttf
+                Assets/fonts/InterDisplay-Medium.ttf)
+set_target_properties(VelvetHubAssets PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_compile_definitions(VelvetHub PRIVATE
     JUCE_WEB_BROWSER=0
@@ -33,6 +47,7 @@ if (MSVC)
 endif()
 
 target_link_libraries(VelvetHub PRIVATE
+    VelvetHubAssets
     juce::juce_gui_extra
     juce::juce_cryptography
     juce::juce_recommended_config_flags
