@@ -54,6 +54,13 @@ function Shot($name) {
   $m = New-Object System.IO.MemoryStream; $b.Save($m, $enc, $ep)
   Write-Host "SHOT-BEGIN $name"; [Convert]::ToBase64String($m.ToArray(), "InsertLineBreaks") -split "`r`n" | ForEach-Object { Write-Host $_ }; Write-Host "SHOT-END $name"
 }
+# an exact (lossless) piece of the window, in client coordinates
+function Piece($name, $x, $y, $w, $t) {
+  $q = New-Object PT; $q.X = $x; $q.Y = $y; [U]::ClientToScreen($h, [ref]$q) | Out-Null
+  $b = New-Object System.Drawing.Bitmap $w, $t; $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($q.X, $q.Y, 0, 0, $b.Size)
+  $m = New-Object System.IO.MemoryStream; $b.Save($m, [System.Drawing.Imaging.ImageFormat]::Png)
+  Write-Host "SHOT-BEGIN $name"; [Convert]::ToBase64String($m.ToArray(), "InsertLineBreaks") -split "`r`n" | ForEach-Object { Write-Host $_ }; Write-Host "SHOT-END $name"
+}
 function Click($x, $y) { $q = New-Object PT; $q.X = $x; $q.Y = $y; [U]::ClientToScreen($h, [ref]$q) | Out-Null; [U]::SetCursorPos($q.X, $q.Y) | Out-Null; Start-Sleep -Milliseconds 250; [U]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [U]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 900 }
 function Keys($k, $ms = 900) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds $ms }
 function Version($id) { (Get-ItemProperty "HKLM:\SOFTWARE\Velvet Audio\Products\$id" -ErrorAction SilentlyContinue).Version }
@@ -68,7 +75,7 @@ Write-Host ("idle: {0:N2} % of one core, {1:N0} MB" -f $cpu, ($p.WorkingSet64 / 
 Check ($cpu -lt 8) "light at rest"
 
 Click ($W - 58) 34; Shot "menu"; Keys "{ESC}" 400
-[U]::Ctrl("F"); Start-Sleep -Milliseconds 300; [U]::Type("slowmo"); Start-Sleep -Milliseconds 700; Shot "search"; Keys "{ENTER}" 1600; Shot "product"
+[U]::Ctrl("F"); Start-Sleep -Milliseconds 300; [U]::Type("slowmo"); Start-Sleep -Milliseconds 700; Shot "search"; Keys "{ENTER}" 1600; Shot "product"; Piece "glow" 160 50 420 300; Write-Host "colour depth $([System.Windows.Forms.Screen]::PrimaryScreen.BitsPerPixel)"
 Write-Host "in front: $([U]::GetForegroundWindow() -eq $h)"
 # a music program is open: the Hub must warn before it touches anything
 Copy-Item C:\Windows\System32\PING.EXE "$env:TEMP\FL64.exe"

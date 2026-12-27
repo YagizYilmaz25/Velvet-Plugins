@@ -2,7 +2,8 @@ name: Velvet Hub check (build, run, look; publishes nothing)
 
 # Runs only on branches named hub-*. It builds the Hub alone, starts it on a real Windows and a real Mac,
 # clicks through it, installs and removes one published plugin on Windows and prints window pictures
-# into the log (between SHOT lines, base64). A push with [hub] in its message skips the long plugin build.
+# into the log (between SHOT lines, base64). A push with [hub] in its message skips the long plugin build;
+# [win] or [macos] runs only that half.
 on:
   push:
     branches: ['hub-*']
@@ -10,12 +11,10 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: hub-check-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   windows:
+    if: ${{ !contains(github.event.head_commit.message, '[macos]') }}
+    concurrency: { group: "hub-check-windows-${{ github.ref }}", cancel-in-progress: true }
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
@@ -40,6 +39,8 @@ jobs:
         run: ./installer/ci/hub_windows.ps1
 
   mac:
+    if: ${{ !contains(github.event.head_commit.message, '[win]') }}
+    concurrency: { group: "hub-check-mac-${{ github.ref }}", cancel-in-progress: true }
     runs-on: macos-15
     timeout-minutes: 45
     defaults:
