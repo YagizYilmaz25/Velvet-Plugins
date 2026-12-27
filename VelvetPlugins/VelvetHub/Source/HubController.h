@@ -155,7 +155,7 @@ public:
         if (! u.startsWith ("https://")) return {};
         return id.isNotEmpty() && ! u.endsWithIgnoreCase (".pdf") ? u + "#" + id : u;
     }
-    void openGuide (const juce::String& id = {}) const { const auto u = guideLink (id); if (u.isNotEmpty()) juce::URL (u).launchInDefaultBrowser(); }
+    void openGuide (const juce::String& id = {}) const { auto* p = find (id); const auto u = guideLink (p != nullptr && p->isAddon() ? p->addonOf : id); if (u.isNotEmpty()) juce::URL (u).launchInDefaultBrowser(); }
 
     //==========================================================================
     void updateHub()
