@@ -193,7 +193,7 @@ private:
 
     void loadSetup (const juce::File& f)
     {
-        if (! proc.loadUserSetup (f)) flash ("Not a Velvet Citadel setup");
+        if (! proc.loadUserSetup (f)) flash ("Not a Velvet AmpRig setup");
     }
 
     void showMenu()
@@ -243,14 +243,14 @@ private:
     {
         auto start = va::UserSetups::dir();
         if (! start.isDirectory()) start = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
-        chooser = std::make_unique<juce::FileChooser> ("Load a Velvet Citadel setup", start, "*");
+        chooser = std::make_unique<juce::FileChooser> ("Load a Velvet AmpRig setup", start, "*");
         juce::Component::SafePointer<SetupBar> safe (this);
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [safe] (const juce::FileChooser& fc)
         {
             if (safe == nullptr) return;
             const auto f = fc.getResult();
             if (! f.existsAsFile()) return;
-            if (! safe->proc.loadUserSetup (f)) { safe->flash ("Not a Velvet Citadel setup"); return; }
+            if (! safe->proc.loadUserSetup (f)) { safe->flash ("Not a Velvet AmpRig setup"); return; }
             // a setup from elsewhere (e.g. saved with the standalone app's Options menu) is copied into the
             // setups folder once, so it is listed under MY SETUPS from now on, in the app and in the DAW
             const auto name = f.getFileNameWithoutExtension();

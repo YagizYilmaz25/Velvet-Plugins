@@ -27,7 +27,7 @@ struct CabSpec
 
 inline const CabSpec& cabSpec (int i)
 {
-    static const CabSpec c[9] = {
+    static const CabSpec c[11] = {
         { "1x12 Open",   108, 4.5f, 1.4f, 2, 5600, 4, { { 750, 1.0f, 0.8f }, { 1500, 1.5f, 1.0f }, { 2600, 2.5f, 1.6f }, { 4300, -7.0f, 3.0f }, { 350, -1.5f, 1.0f }, { 6800, -4.0f, 2.0f } }, 1.6f, 11 },
         { "2x12 Blue",    95, 5.0f, 1.6f, 3, 6400, 4, { { 900, 1.0f, 0.9f }, { 1800, 2.0f, 1.2f }, { 3200, 4.0f, 1.8f }, { 5300, -6.0f, 3.0f }, { 400, -0.5f, 1.0f }, { 2300, -1.5f, 3.0f } }, 1.8f, 23 },
         { "4x12 Green",   82, 6.0f, 1.8f, 4, 4800, 6, { { 1600, 2.5f, 0.8f }, { 3000, 1.5f, 1.8f }, { 4200, -8.0f, 3.0f }, { 600, 0.0f, 1.0f }, { 220, 2.0f, 1.2f }, { 2200, -1.0f, 4.0f } }, 1.5f, 37 },
@@ -44,8 +44,12 @@ inline const CabSpec& cabSpec (int i)
         // in a big box, the speakers' 2-3 kHz presence peak, a slight dip around 1.3 kHz, steep fall above ~5.5 kHz,
         // a 5-6 kHz breakup notch. Tight, deep low end without boom, clear chug.
         { "4x12 Oversize V", 80, 6.0f, 1.9f, 4, 5500, 6, { { 2600, 4.5f, 1.4f }, { 1300, -2.0f, 1.6f }, { 5600, -7.5f, 3.2f }, { 420, -1.5f, 1.1f }, { 3800, 2.0f, 2.4f }, { 180, 1.0f, 1.2f } }, 1.6f, 97 },
+        // full-range acoustic cabinets (8-inch woofer + dome tweeter): flat and wide, ported low end, a small
+        // dip at the crossover; no guitar-speaker break-up. Best with the condenser mic; cab off = straight DI.
+        { "Acoustic 1x8 + Tweeter", 78, 2.0f, 1.0f, 2, 17500, 3, { { 2800, -1.5f, 1.4f }, { 4800, 1.0f, 1.0f }, { 9500, 1.0f, 0.8f }, { 260, -2.5f, 0.9f }, { 600, 0.5f, 1.0f }, { 13500, -1.0f, 1.5f } }, 0.5f, 101 },
+        { "Acoustic 2x8 Wide",      66, 2.5f, 1.0f, 3, 16500, 3, { { 2500, -1.0f, 1.4f }, { 5200, 1.5f, 1.0f }, { 10500, 0.8f, 0.8f }, { 260, -2.0f, 0.9f }, { 150, 1.0f, 1.0f }, { 12800, -1.5f, 1.5f } }, 0.6f, 113 },
     };
-    return c[juce::jlimit (0, 8, i)];
+    return c[juce::jlimit (0, 10, i)];
 }
 
 inline juce::StringArray cabNames() { return { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass" }; }
