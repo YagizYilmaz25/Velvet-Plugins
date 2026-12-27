@@ -6,11 +6,12 @@
 const juce::StringArray VelvetAmpAudioProcessor::pedalNames   { "Overdrive", "Distortion", "Fuzz", "Capture" };
 const juce::StringArray VelvetAmpAudioProcessor::chorusModes  { "Vintage I", "Vintage II", "Vintage I+II", "Dimension", "Ensemble", "Wide" };
 const juce::StringArray VelvetAmpAudioProcessor::ampNames     { "Clean", "Crunch", "Lead", "Modern", "BassPick", "Capture", "Tweed 50", "Custom 100", "Blue Lead", "German Lead",
-                                                                "Iron Dual", "Red Thrash", "Steel Modern" };
+                                                                "Iron Dual", "Red Thrash", "Steel Modern", "Acoustic Clear", "Acoustic Wood", "Acoustic Tube" };
 const juce::StringArray VelvetAmpAudioProcessor::bassVoices   { "Vintage", "Modern", "Grit" };
 const juce::StringArray VelvetAmpAudioProcessor::bassMidFreqs { "220 Hz", "450 Hz", "800 Hz", "1.6 kHz", "3 kHz" };
 const juce::StringArray VelvetAmpAudioProcessor::cabNames     { "1x12 Open", "2x12 Blue", "4x12 Green", "4x12 V-Type", "8x10 Bass", "1x15 Bass", "User IR", "4x10 Tweed", "4x12 Hi-Power",
-                                                                "4x12 Oversize V" };
+                                                                "4x12 Oversize V", "Acoustic 1x8 + Tweeter", "Acoustic 2x8 Wide" };
+const juce::StringArray VelvetAmpAudioProcessor::pickupNames  = ac::pickupNames();
 const juce::StringArray VelvetAmpAudioProcessor::micNames     { "Dynamic", "Ribbon", "Condenser" };
 const juce::StringArray VelvetAmpAudioProcessor::delayModes   { "Digital", "Tape", "Analog", "Diffuse" };
 const juce::StringArray VelvetAmpAudioProcessor::reverbModes  { "Room", "Chamber", "Hall", "Plate" };
@@ -83,6 +84,15 @@ namespace
         { "Blues Rock Lead", -4.1f },
         { "Grunge Wall", -5.0f },
         { "Stoner Fuzz", -10.1f },
+        { "Slide Acoustic Blues", -0.4f },
+        { "Campfire Wood", 0.5f },
+        { "Pop Ballad Acoustic DI", 1.9f },
+        { "Electric To Acoustic", 2.2f },
+        { "Ambient Acoustic Shimmer", 0.8f },
+        { "Folk Ballad Fingerpick", 3.3f },
+        { "Live Stage Acoustic", 0.1f },
+        { "Big Jumbo Strum", -0.4f },
+        { "Fingerstyle Intimate", 0.9f },
         // LEVEL-TRIMS-END
         };
         const auto it = trims.find (name);
@@ -244,6 +254,45 @@ namespace
                                             { "gate", -68 }, { "gaterel", 300 },
                                             { "pedalon", 1 }, { "pedal", 2 }, { "pdrive", 75 }, { "ptone", 45 }, { "plevel", -3 },
                                             { "cab", 8 }, { "mic", 1 }, { "micpos", 40 }, { "micdist", 35 }, { "lowcut", 45 }, { "highcut", 7500 } } },
+            // ---- acoustic guitar (2.1.0): pickup / body correction, AC amps, full-range cabs, condenser mic ----
+            { "Studio Strum Acoustic",    { { "amp", 13 }, { "pickup", 1 }, { "body", 75 }, { "gain", 4 }, { "bass", 5 }, { "mid", 4.5f }, { "treble", 5.5f }, { "presence", 6 }, { "master", 5 },
+                                            { "sag", 35 }, { "depth", 4.5f }, { "gateon", 0 }, { "cab", 10 }, { "mic", 2 }, { "micpos", 35 }, { "micdist", 40 }, { "lowcut", 70 },
+                                            { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.0f }, { "revmix", 14 } } },
+            { "Fingerstyle Intimate",     { { "amp", 14 }, { "pickup", 2 }, { "body", 80 }, { "gain", 4 }, { "bass", 5.5f }, { "mid", 5 }, { "treble", 5 }, { "presence", 5.5f }, { "master", 5 },
+                                            { "sag", 25 }, { "depth", 5 }, { "gateon", 0 }, { "cab", 10 }, { "mic", 2 }, { "micpos", 40 }, { "micdist", 30 }, { "lowcut", 60 },
+                                            { "revon", 1 }, { "revmode", 1 }, { "revdecay", 1.4f }, { "revmix", 16 } } },
+            { "Big Jumbo Strum",          { { "amp", 13 }, { "pickup", 3 }, { "body", 70 }, { "gain", 4.5f }, { "bass", 4.5f }, { "mid", 4.5f }, { "treble", 6 }, { "presence", 6.5f }, { "master", 5 },
+                                            { "sag", 40 }, { "depth", 4 }, { "gateon", 0 }, { "cab", 11 }, { "mic", 2 }, { "micpos", 35 }, { "micdist", 40 }, { "lowcut", 80 },
+                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 1.8f }, { "revmix", 12 } } },
+            { "Nylon Bossa Warm",         { { "amp", 14 }, { "pickup", 4 }, { "body", 80 }, { "gain", 4 }, { "bass", 5.5f }, { "mid", 5.5f }, { "treble", 4.5f }, { "presence", 4.5f }, { "master", 5 },
+                                            { "sag", 20 }, { "depth", 5 }, { "gateon", 0 }, { "cab", 10 }, { "mic", 2 }, { "micpos", 45 }, { "micdist", 45 }, { "lowcut", 60 },
+                                            { "revon", 1 }, { "revmode", 1 }, { "revdecay", 1.3f }, { "revmix", 15 } } },
+            { "Live Stage Acoustic",      { { "amp", 13 }, { "pickup", 1 }, { "body", 60 }, { "gain", 5 }, { "bass", 4.5f }, { "mid", 4.5f }, { "treble", 5.5f }, { "presence", 5.5f }, { "master", 5 },
+                                            { "sag", 55 }, { "depth", 3 }, { "gateon", 0 }, { "cab", 11 }, { "mic", 2 }, { "micpos", 30 }, { "micdist", 25 }, { "lowcut", 90 },
+                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 1.6f }, { "revmix", 10 } } },
+            { "Tube Acoustic Warmth",     { { "amp", 15 }, { "pickup", 1 }, { "body", 70 }, { "gain", 5.5f }, { "bass", 5 }, { "mid", 5.5f }, { "treble", 5 }, { "presence", 5 }, { "master", 5 },
+                                            { "sag", 30 }, { "depth", 5 }, { "gateon", 0 }, { "cab", 10 }, { "mic", 2 }, { "micpos", 40 }, { "micdist", 35 }, { "lowcut", 65 },
+                                            { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.1f }, { "revmix", 12 } } },
+            { "Folk Ballad Fingerpick",   { { "amp", 15 }, { "pickup", 2 }, { "body", 75 }, { "gain", 4.5f }, { "bass", 5 }, { "mid", 5 }, { "treble", 5.5f }, { "presence", 6 }, { "master", 5 },
+                                            { "sag", 30 }, { "depth", 4.5f }, { "gateon", 0 }, { "cab", 10 }, { "mic", 2 }, { "micpos", 35 }, { "micdist", 35 }, { "lowcut", 70 },
+                                            { "dlyon", 1 }, { "dlymode", 1 }, { "dlyms", 420 }, { "dlyfb", 20 }, { "dlymix", 10 },
+                                            { "revon", 1 }, { "revmode", 3 }, { "revdecay", 2.2f }, { "revmix", 18 } } },
+            { "Ambient Acoustic Shimmer", { { "amp", 13 }, { "pickup", 3 }, { "body", 70 }, { "gain", 4 }, { "bass", 4.5f }, { "mid", 4.5f }, { "treble", 6 }, { "presence", 7 }, { "master", 5 },
+                                            { "sag", 40 }, { "depth", 4.5f }, { "gateon", 0 }, { "cab", 11 }, { "mic", 2 }, { "micpos", 30 }, { "micdist", 40 }, { "lowcut", 90 },
+                                            { "choon", 1 }, { "chomode", 3 }, { "chomix", 30 },
+                                            { "dlyon", 1 }, { "dlymode", 3 }, { "dlyms", 520 }, { "dlyfb", 40 }, { "dlymix", 22 },
+                                            { "revon", 1 }, { "revmode", 2 }, { "revdecay", 3.5f }, { "revmix", 30 } } },
+            { "Electric To Acoustic",     { { "amp", 13 }, { "pickup", 5 }, { "body", 85 }, { "gain", 4 }, { "bass", 4.5f }, { "mid", 4.5f }, { "treble", 6 }, { "presence", 6.5f }, { "master", 5 },
+                                            { "sag", 45 }, { "depth", 5 }, { "gate", -72 }, { "cab", 10 }, { "mic", 2 }, { "micpos", 35 }, { "micdist", 35 }, { "lowcut", 80 },
+                                            { "revon", 1 }, { "revmode", 0 }, { "revdecay", 1.0f }, { "revmix", 14 } } },
+            { "Pop Ballad Acoustic DI",   { { "amp", 13 }, { "pickup", 1 }, { "body", 65 }, { "gain", 4.5f }, { "bass", 4.5f }, { "mid", 4.5f }, { "treble", 5.5f }, { "presence", 6 }, { "master", 5 },
+                                            { "sag", 50 }, { "depth", 4 }, { "gateon", 0 }, { "cabon", 0 }, { "lowcut", 80 } } },
+            { "Campfire Wood",            { { "amp", 14 }, { "pickup", 1 }, { "body", 85 }, { "gain", 4.5f }, { "bass", 6 }, { "mid", 5 }, { "treble", 4.5f }, { "presence", 5 }, { "master", 5 },
+                                            { "sag", 30 }, { "depth", 5.5f }, { "gateon", 0 }, { "cab", 10 }, { "mic", 2 }, { "micpos", 45 }, { "micdist", 60 }, { "lowcut", 60 },
+                                            { "revon", 1 }, { "revmode", 0 }, { "revdecay", 0.9f }, { "revmix", 10 } } },
+            { "Slide Acoustic Blues",     { { "amp", 15 }, { "pickup", 1 }, { "body", 65 }, { "gain", 7 }, { "bass", 5 }, { "mid", 6 }, { "treble", 5 }, { "presence", 5 }, { "master", 5 },
+                                            { "sag", 40 }, { "depth", 5 }, { "gateon", 0 }, { "cab", 10 }, { "mic", 0 }, { "micpos", 30 }, { "micdist", 25 }, { "lowcut", 70 },
+                                            { "revon", 1 }, { "revmode", 3 }, { "revdecay", 1.6f }, { "revmix", 14 } } },
         };
         return list;
     }
@@ -375,6 +424,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout VelvetAmpAudioProcessor::cre
          Attr().withStringFromValueFunction ([] (float v, int) { return v <= 20.5f ? juce::String ("Off") : juce::String (juce::roundToInt (v)) + " Hz"; }));
     flt ("highcut", "High Cut", velvet::logRange (2000.0f, 20000.0f), 20000.0f,
          Attr().withStringFromValueFunction ([] (float v, int) { return v >= 19900.0f ? juce::String ("Off") : velvet::hzText (v); }));
+    // ---- added in 2.1.0: acoustic guitar pickup / body correction (Off keeps older setups exactly as they were) ----
+    choice ("pickup", "Pickup", pickupNames, 0);
+    flt ("body", "Body", Range (0.0f, 100.0f, 0.1f), 70.0f, pct);
     return { params.begin(), params.end() };
 }
 
@@ -400,6 +452,11 @@ void VelvetAmpAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     pedalNam.prepare (sr, maxBlock);
     cab.prepare ({ sr, (juce::uint32) maxBlock, 1 });
     cab.reset();
+    body.prepare ({ sr, (juce::uint32) maxBlock, 1 });
+    body.reset();
+    bodyWet.setSize (1, maxBlock);
+    bodyMix = 0.0f; bodyActive = false;
+    acAmp.prepare (sr);
     delay.prepare (sr);
     chorus.prepare (sr);
     bassAmp.prepare (sr, maxBlock);
@@ -414,6 +471,8 @@ void VelvetAmpAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     appliedAmp = appliedPedal = -1; switchGain = 1.0f; switching = false;
     prepared = true;
     updateCab (true);
+    lastBodyKey.clear(); bodyLoaded.store (-1);
+    updateBody (true);
     updateLatency();
 }
 
@@ -447,7 +506,7 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     const int ampSrc = appliedAmp;                            // 0..3 Velvet guitar amps, 4 BassPick, 5 Capture, 6 Tweed 50, 7 Custom 100, 8 Blue Lead, 9 German Lead,
                                                               // 10 Iron Dual, 11 Red Thrash, 12 Steel Modern
     const bool velvetPedal = pedalOn && pedalType <= 2, capPedal = pedalOn && pedalType == 3;
-    const bool capAmp = ampSrc == kCapture, bassPick = ampSrc == kBassPick;
+    const bool capAmp = ampSrc == kCapture, bassPick = ampSrc == kBassPick, acoustic = isAcoustic (ampSrc);
 
     auto& pedE = drivePedal[(size_t) activeQuality];
     auto& ampE = driveAmp[(size_t) activeQuality];
@@ -470,7 +529,13 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
         ap.gain = getParam ("gain"); ap.bass = getParam ("bass"); ap.mid = getParam ("mid"); ap.treble = getParam ("treble");
         ap.presence = getParam ("presence"); ap.master = getParam ("master"); ap.sag = getParam ("sag") / 100.0f; ap.bright = getParam ("bright") > 0.5f ? 1.0f : 0.0f;
         ap.depth = getParam ("depth");
-        ampE.setParams (ap);
+        if (! acoustic) ampE.setParams (ap);
+        ac::Params acp;
+        acp.model = acoustic ? ampSrc - kAcClear : 0;
+        acp.gain = getParam ("gain"); acp.bass = getParam ("bass"); acp.mid = getParam ("mid"); acp.treble = getParam ("treble");
+        acp.presence = getParam ("presence"); acp.master = getParam ("master"); acp.depth = getParam ("depth"); acp.sag = getParam ("sag") / 100.0f;
+        acp.bright = getParam ("bright") > 0.5f;
+        acAmp.setParams (acp);
     }
 
     const float fsF = (float) sr;
@@ -526,6 +591,11 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     const float pedIn = juce::Decibels::decibelsToGain ((getParam ("pdrive") - 50.0f) * 0.24f);
     const float pedOut = juce::Decibels::decibelsToGain (getParam ("plevel"));
     const int inch = (int) getParam ("inch");
+    // pickup / body correction: runs while a pickup type is chosen and its IR has been handed over; a ~25 ms
+    // crossfade against the dry signal when it is switched on or off, so it never clicks
+    const int wantPickup = (int) getParam ("pickup");
+    const bool bodyWanted = wantPickup > 0 && bodyLoaded.load() == wantPickup;
+    const float bodyStep = 1.0f / (0.025f * fsF);
 
     // gate constants
     const float gateThr = juce::Decibels::decibelsToGain (getParam ("gate"));
@@ -562,6 +632,22 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             gateGain = tg + (gateGain - tg) * (tg > gateGain ? gateAtk : gateRel);
             gateGains[(size_t) i] = gateGain;
         }
+        if (bodyWanted || bodyMix > 0.0f)
+        {
+            if (! bodyActive) { body.reset(); bodyActive = true; }
+            float* w = bodyWet.getWritePointer (0);
+            std::copy (x, x + m, w);
+            juce::dsp::AudioBlock<float> bb (bodyWet.getArrayOfWritePointers(), 1, (size_t) m);
+            juce::dsp::ProcessContextReplacing<float> bctx (bb);
+            body.process (bctx);
+            const float target = bodyWanted ? 1.0f : 0.0f;
+            for (int i = 0; i < m; ++i)
+            {
+                bodyMix = target > bodyMix ? juce::jmin (target, bodyMix + bodyStep) : juce::jmax (target, bodyMix - bodyStep);
+                x[i] += (w[i] - x[i]) * bodyMix;
+            }
+        }
+        else bodyActive = false;
         juce::AudioBuffer<float> sub (mono.getArrayOfWritePointers(), 1, 0, m);
         // ---- wah (first on the board), then the compressor ----
         wah.process (x, m, wahOn);
@@ -586,6 +672,7 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             }
         // ---- amp ----
         if (bassPick) bassAmp.process (x, m);
+        else if (acoustic) acAmp.process (x, m);
         else if (! capAmp) ampE.process (sub);
         else
         {
@@ -667,7 +754,7 @@ void VelvetAmpAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             uiScopePos.store (w, std::memory_order_release);
         }
     }
-    uiInPeak.store (inPk); uiOutPeak.store (outPk); uiGate.store (gateGain); uiHeat.store (capAmp || bassPick ? 0.5f : ampE.uiHeat.load());
+    uiInPeak.store (inPk); uiOutPeak.store (outPk); uiGate.store (gateGain); uiHeat.store (capAmp || bassPick || acoustic ? 0.5f : ampE.uiHeat.load());
     const double secs = juce::Time::highResolutionTicksToSeconds (juce::Time::getHighResolutionTicks() - t0);
     uiCpu.store ((float) (secs / ((double) n / sr)));
 }
@@ -679,13 +766,15 @@ void VelvetAmpAudioProcessor::applySwitch()
     appliedAmp = (int) getParam ("amp"); appliedPedal = (int) getParam ("pedal");
     activeQuality = wantQ;
     drivePedal[(size_t) wantQ].reset(); driveAmp[(size_t) wantQ].reset();
-    bassAmp.reset();
+    bassAmp.reset(); acAmp.reset();
     switching = false;
 }
 
 void VelvetAmpAudioProcessor::updateLatency()
 {
-    const int lat = juce::roundToInt ((int) getParam ("amp") == kBassPick ? bassAmp.latencySamples() : driveAmp[(size_t) activeQuality].latencySamples()) + ampNam.latency() + pedalNam.latency() + cab.getLatency();
+    const int a = (int) getParam ("amp");
+    const int lat = juce::roundToInt (a == kBassPick ? bassAmp.latencySamples() : (isAcoustic (a) ? acAmp.latencySamples() : driveAmp[(size_t) activeQuality].latencySamples()))
+                    + ampNam.latency() + pedalNam.latency() + cab.getLatency() + body.getLatency();
     if (lat != lastLatency) { lastLatency = lat; setLatencySamples (lat); }
 }
 
@@ -706,10 +795,24 @@ void VelvetAmpAudioProcessor::updateCab (bool force)
     }
     else
     {
-        const int spec = c == kTweedCab ? 6 : (c == kHiPowerCab ? 7 : (c == kOversizeCab ? 8 : c));
+        const int spec = c == kTweedCab ? 6 : (c == kHiPowerCab ? 7 : (c == kOversizeCab ? 8 : (c == kAcCab1x8 ? 9 : (c == kAcCab2x8 ? 10 : c))));
         cab.loadImpulseResponse (dv::designCabBlend (spec, mic, pos, dist, mic2, blend2, sr), sr, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
     }
     cabReady.store (true);
+}
+
+void VelvetAmpAudioProcessor::updateBody (bool force)
+{
+    if (! prepared) return;
+    const int t = (int) getParam ("pickup");
+    const float amt = std::round (getParam ("body")) / 100.0f;
+    // Off keeps the last correction loaded so it can fade out; the next pickup type crossfades from it
+    if (t <= 0) return;
+    const juce::String key = juce::String (t) + "/" + juce::String (amt, 2) + "/" + juce::String (sr);
+    if (! force && key == lastBodyKey) return;
+    lastBodyKey = key;
+    body.loadImpulseResponse (ac::designBody (t, amt, sr), sr, juce::dsp::Convolution::Stereo::no, juce::dsp::Convolution::Trim::no, juce::dsp::Convolution::Normalise::no);
+    bodyLoaded.store (t);
 }
 
 void VelvetAmpAudioProcessor::timerCallback()
@@ -719,10 +822,13 @@ void VelvetAmpAudioProcessor::timerCallback()
     if (lastAmpSeen >= 0 && amp != lastAmpSeen)
     {
         if (amp == kBassPick && ! isBassCab (c) && c != kUserCab) setParam ("cab", 4.0f);
-        else if (amp != kBassPick && lastAmpSeen == kBassPick && isBassCab (c)) setParam ("cab", amp == kTweed ? (float) kTweedCab : 2.0f);
+        else if (amp != kBassPick && lastAmpSeen == kBassPick && isBassCab (c)) setParam ("cab", amp == kTweed ? (float) kTweedCab : (isAcoustic (amp) ? (float) kAcCab1x8 : 2.0f));
+        else if (isAcoustic (amp) && ! isAcoustic (lastAmpSeen) && ! isAcousticCab (c) && c != kUserCab) setParam ("cab", (float) kAcCab1x8);
+        else if (! isAcoustic (amp) && amp != kBassPick && isAcoustic (lastAmpSeen) && isAcousticCab (c)) setParam ("cab", amp == kTweed ? (float) kTweedCab : 2.0f);
     }
     lastAmpSeen = amp;
     updateCab (false);
+    updateBody (false);
     updateLatency();
 }
 
@@ -779,6 +885,7 @@ void VelvetAmpAudioProcessor::selectFactoryPreset (int i)
     if (const float trim = presetLevelDb (rp.name); trim != 0.0f) setParam ("out", juce::jlimit (-24.0f, 12.0f, getParam ("out") + trim));
     if (rp.ampCapture != nullptr) { const auto id = lib.findByName (rp.ampCapture); if (id.isNotEmpty()) loadAmpCapture (id); }
     if (rp.pedalCapture != nullptr) { const auto id = lib.findByName (rp.pedalCapture, "Pedal"); if (id.isNotEmpty()) loadPedalCapture (id); }
+    lastAmpSeen = (int) getParam ("amp");   // the preset sets its own cabinet
     updateHostDisplay (ChangeDetails().withProgramChanged (true));
 }
 
@@ -823,6 +930,7 @@ void VelvetAmpAudioProcessor::applyStateXml (const juce::XmlElement& xml)
     const juce::String ir = apvts.state.getProperty ("userIR", "").toString();
     userIR = ir.isNotEmpty() ? juce::File (ir) : juce::File();
     lastCabKey.clear();
+    lastAmpSeen = (int) getParam ("amp");   // a restored setup keeps its own cabinet (no automatic cab swap)
 }
 
 bool VelvetAmpAudioProcessor::saveUserSetup (const juce::String& name)

@@ -9,6 +9,7 @@
 #include "DriveEngine.h"
 #include "ExtraPedals.h"
 #include "CabDesigner.h"
+#include "AcousticAmp.h"
 #include "DelayEngine.h"
 #include "ChorusEngine.h"
 #include "BassPick.h"
@@ -56,12 +57,16 @@ public:
     juce::String getUserSetupName() const { return userSetupName; }
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
+    static const juce::StringArray pickupNames;
     static const juce::StringArray pedalNames, ampNames, cabNames, micNames, delayModes, reverbModes, qualityNames, inputNames, chorusModes, bassVoices, bassMidFreqs, vibeModes, wahModes, rotarySpeeds;
     static constexpr int kBassPick = 4, kCapture = 5, kUserCab = 6;
     // added later, so they sit after the older choices (saved setups keep their indices)
     static constexpr int kTweed = 6, kTweedCab = 7;
     static constexpr int kCustom100 = 7, kBlueLead = 8, kGermanLead = 9, kHiPowerCab = 8;   // added in 1.5.0
     static constexpr int kIronDual = 10, kRedThrash = 11, kSteelModern = 12, kOversizeCab = 9; // added in 2.0.0
+    static constexpr int kAcClear = 13, kAcWood = 14, kAcTube = 15, kAcCab1x8 = 10, kAcCab2x8 = 11; // added in 2.1.0
+    static bool isAcoustic (int amp) { return amp >= kAcClear && amp <= kAcTube; }
+    static bool isAcousticCab (int cab) { return cab == kAcCab1x8 || cab == kAcCab2x8; }
     static bool isBassCab (int cab) { return cab == 4 || cab == 5; }
 
     juce::AudioProcessorValueTreeState apvts;
@@ -87,6 +92,7 @@ public:
 private:
     void timerCallback() override;    // cab IR rebuilds + latency updates (message thread)
     void updateCab (bool force);
+    void updateBody (bool force);
     void updateLatency();
     void applySwitch();
     int appliedAmp = -1, appliedPedal = -1;
@@ -98,6 +104,12 @@ private:
     std::array<dv::Engine, 3> drivePedal, driveAmp;   // Velvet drive pedal and Velvet amp, each at 4x / 8x / 16x
     int activeQuality = 1;
     juce::dsp::Convolution cab;
+    juce::dsp::Convolution body;                      // pickup / body correction (2.1.0), before the pedals
+    ac::Amp acAmp;
+    juce::String lastBodyKey;
+    std::atomic<int> bodyLoaded { -1 };               // pickup type whose IR has been handed to the convolution
+    float bodyMix = 0.0f; bool bodyActive = false;
+    juce::AudioBuffer<float> bodyWet;
     dl::Engine delay;
     ch::Engine chorus;
     bp::Engine bassAmp;

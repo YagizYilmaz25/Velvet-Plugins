@@ -1,10 +1,10 @@
-# Velvet Citadel (eski adı Velvet Amp) – Kurulum ve Kullanım
+# Velvet AmpRig (eski adı Velvet Amp) – Kurulum ve Kullanım
 
 Gitarını ses kartına tak, bilgisayarın amfi olsun. Hem **tek başına çalışan program** (Velvet Amp.exe) hem de
 FL Studio içinde **VST3 eklenti** olarak çalışır.
 
 ## İçinde ne var
-- **242 ton:** 231 gerçek amfi ve pedal kaydı (Neural Amp Modeler) ve 11 Velvet gitar amfi modeli. Kayıtlar NAM topluluğundan,
+- **245 ton:** 231 gerçek amfi ve pedal kaydı (Neural Amp Modeler), 11 Velvet elektro gitar amfi modeli ve 3 akustik gitar amfisi. Kayıtlar NAM topluluğundan,
   otomatik kalite taramasından geçirildi (kararlılık, gürültü, tekrarlar elendi). Her kaydın sesi aynı seviyeye
   getirildi; tarayıcıda gezerken ses patlamaz.
 - **Pedalbord (amfiden önce):** Velvet Wah, Velvet Comp (sustainer), Drive pedalı (Velvet Overdrive / Distortion / Fuzz ya da topluluğun pedal kayıtları), Germanium OD, Velvet Vibe ve 7 bantlı Velvet grafik EQ pedalı.
@@ -93,3 +93,22 @@ ASIO is a registered trademark of Steinberg Media Technologies GmbH.
   Arena Rock Rhythm, Hard Rock Crunch, Nu Metal Drop, Shred Lead, Post Rock Swell, Indie Jangle Clean, Funk Rhythm Clean,
   Blues Rock Lead, Grunge Wall, Stoner Fuzz. Hazır ayar adlarında sanatçı ya da şarkı adı yok, tarz adları var.
 - Küçük ses bloklarında (FL Studio otomasyon sırasında bloğu böler) işlemci yükü 10 kat azaldı.
+
+## Velvet AmpRig 2.1.0 (eski adlar: Velvet Amp, Velvet Citadel)
+- Program artık **Velvet AmpRig** adıyla görünür. Dosya adları yine değişmedi, eski projeler ve setuplar aynı sesle açılır.
+- **Akustik gitar için üç amfi**: **Acoustic Clear** (şeffaf, çok yüksek headroom, düz ses), **Acoustic Wood** (sıcak, biraz
+  dolgun alt orta, yumuşak tiz), **Acoustic Tube** (tüp ön amfili akustik amfi: hafif doygunluk ve sıkıştırma, GAIN'i açınca
+  yumuşakça kırılır). Bu amfilerde PRESENCE düğmesi **AIR** (11 kHz üstü hava), SAG düğmesi **COMP** (kompresör miktarı),
+  DEPTH düğmesi **BODY RES** olur: 120 Hz civarındaki gövde gümlemesini artırır ya da kısar (sahnede feedback ve gümleme için kısın).
+- **Pickup düzeltmesi (Input bölümü)**: akustik gitarın eşik altı **piezo** manyetiği gövdenin sesini ve havasını almaz, ortada
+  burundan gelen bir "vak" sesi verir. Gitarının gövde tipini seç: **Piezo Dread**, **Piezo Small**, **Piezo Jumbo**, **Piezo Nylon**
+  (klasik gitar). AmpRig gövde rezonanslarını ekler, vak sesini ve sert tizleri yumuşatır, telin havasını geri getirir.
+  **Magnetic > Acoustic** elektro gitarı akustik gitar gibi çaldırır. **BODY** düğmesi düzeltmenin ne kadar uygulanacağını
+  ayarlar (0 = hiç, 100 = tamamı); ses seviyesi değişmez. Kapalıyken (No Pickup Fix) eski ses birebir aynıdır.
+- **İki akustik kabin**: **Acoustic 1x8 + Tweeter** ve **Acoustic 2x8 Wide** (tam aralık, düz). En iyisi kondansatör mikrofonla;
+  kabini kapatırsan doğrudan DI sesi alırsın.
+- Akustik amfi seçince kabin kendiliğinden akustik kabine geçer (elektro amfiye dönünce gitar kabinine).
+- **12 akustik hazır ayar**: Studio Strum Acoustic, Fingerstyle Intimate, Big Jumbo Strum, Nylon Bossa Warm, Live Stage Acoustic,
+  Tube Acoustic Warmth, Folk Ballad Fingerpick, Ambient Acoustic Shimmer, Electric To Acoustic, Pop Ballad Acoustic DI,
+  Campfire Wood, Slide Acoustic Blues. Hepsi diğerleriyle aynı seviyede (yaklaşık -16 LUFS).
+- Kayıtlı bir proje açılınca kabin artık kendiliğinden değişmez (projedeki kabin aynen kalır).
