@@ -80,7 +80,7 @@ private:
 };
 
 //==============================================================================
-class MainComponent : public juce::Component, private juce::KeyListener
+class MainComponent : public juce::Component, public juce::KeyListener
 {
 public:
     enum View { library, installed, updates, product };
@@ -215,6 +215,7 @@ private:
         if (scroll[0].getWidth() == 0) return;
         for (int i = 0; i < 4; ++i)
         {
+            pages[i]->viewH = scroll[i].getHeight();
             const int w = scroll[i].getWidth(), h = pages[i]->layoutFor (w);
             pages[i]->setSize (w, juce::jmax (h, scroll[i].getHeight()));
         }
@@ -275,7 +276,7 @@ private:
         if (view != product) m.addItem (6, tr ("Ayrıntılar ve yenilikler"));
         m.addItem (5, tr ("Kullanım kılavuzu"), ctl.guideLink().isNotEmpty());
         m.addItem (3, tr ("VST3 klasörünü aç"));
-        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (at).withMinimumWidth (210), [this, id] (int r)
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (at).withParentComponent (this).withMinimumWidth (210), [this, id] (int r)
         {
             if (r == 1) ctl.install (id); else if (r == 2) askRemove (id); else if (r == 3) hub::openFolder (hub::vst3Folder());
             else if (r == 5) ctl.openGuide (id); else if (r == 6) openProduct (id, nullptr);
@@ -290,14 +291,15 @@ private:
         m.addSeparator();
         m.addItem (9, "Velvet Hub " + hub::hubVersion(), false);
         m.addItem (9, ctl.net == hub::Controller::Net::fetching ? tr ("Liste yenileniyor") : ctl.net == hub::Controller::Net::online ? "Liste " + ctl.listTime.toString (false, true, false, true) + tr (" itibarıyla güncel") : tr ("Çevrimdışı"), false);
-        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&more).withMinimumWidth (230), [this] (int r)
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&more).withParentComponent (this).withMinimumWidth (230), [this] (int r)
         { if (r == 1) ctl.openGuide(); else if (r == 2) hub::openFolder (hub::vst3Folder()); else if (r == 3) ctl.refreshList(); });
     }
 
     bool keyPressed (const juce::KeyPress& k, juce::Component*) override
     {
         if (sheet.isOpen()) return false;
-        const auto cmd = k.getModifiers().isCommandDown(); const int c = k.getKeyCode();
+        const auto cmd = k.getModifiers().isCommandDown(); int c = k.getKeyCode();
+        if (c >= 'a' && c <= 'z') c -= 32;   // Linux hands over the lower case key
         if (k == juce::KeyPress::tabKey || k == juce::KeyPress (juce::KeyPress::tabKey, juce::ModifierKeys::shiftModifier, 0)) KeyboardUse::active() = true;
         if (cmd && (c == 'F' || c == 'K')) { search.edit.grabKeyboardFocus(); search.edit.selectAll(); return true; }
         if (cmd && c >= '1' && c <= '3') { search.reset(); go ((View) (c - '1')); return true; }
@@ -412,7 +414,8 @@ public:
         Window() : juce::DocumentWindow ("Velvet Hub", col::bg, juce::DocumentWindow::allButtons)
         {
             setUsingNativeTitleBar (true);
-            setContentOwned (new MainComponent(), true);
+            auto* mc = new MainComponent(); setContentOwned (mc, true);
+            addKeyListener (mc);   // shortcuts keep working when nothing inside holds the focus
             setResizable (true, true);
             setResizeLimits (860, 600, 4000, 3000);
             // a small screen gets a window that fits it

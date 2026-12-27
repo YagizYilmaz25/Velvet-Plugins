@@ -21,6 +21,8 @@ env:
 
 jobs:
   windows:
+    # a branch push that only touches the Hub can skip this long build with [hub] in its message (see hub-check.yml)
+    if: ${{ github.ref == 'refs/heads/add-velvet-piano' || !contains(github.event.head_commit.message, '[hub]') }}
     runs-on: windows-latest
     defaults:
       run:

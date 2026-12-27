@@ -15,6 +15,7 @@ inline void focusRing (juce::Graphics& g, juce::Rectangle<float> r, float corner
 }
 
 // Keyboard focus is shown only to people who use the keyboard, never after a mouse click.
+inline void focusLine (juce::Graphics& g, float x, float w, float baseY) { g.setColour (col::gold); g.fillRoundedRectangle (x, baseY, w, 2.0f, 1.0f); }   // for text without a shape
 struct KeyboardUse { static bool& active() { static bool a = false; return a; } };
 
 //==============================================================================
@@ -70,7 +71,7 @@ struct PillButton : HoverButton
             g.setColour (fill); g.fillRoundedRectangle (r, r.getHeight() * 0.5f);
             drawLine (g, getButtonText(), face(), lit ? juce::Colour (0xff111113) : isEnabled() ? col::ink : col::ink2, r, juce::Justification::centred);
         }
-        if (showsFocus()) focusRing (g, getLocalBounds().toFloat(), kind == Kind::link ? 6.0f : getHeight() * 0.5f);
+        if (showsFocus()) { if (kind == Kind::link) focusLine (g, 0.0f, widthOf (face(), getButtonText()), (float) getHeight() * 0.5f + size * 0.72f); else focusRing (g, getLocalBounds().toFloat(), getHeight() * 0.5f); }
     }
 };
 
@@ -207,7 +208,7 @@ private:
                 g.setColour (col::gold); g.fillRoundedRectangle (b, 9.0f);
                 drawLine (g, t, f, juce::Colour (0xff17120a), b, juce::Justification::centred);
             }
-            if (showsFocus()) focusRing (g, r.reduced (owner.pillStyle ? 3.0f : 0.0f), owner.pillStyle ? r.getHeight() * 0.5f - 3.0f : 6.0f);
+            if (showsFocus()) { if (owner.pillStyle) focusRing (g, r.reduced (3.0f), r.getHeight() * 0.5f - 3.0f); else focusLine (g, 0.0f, widthOf (face(), getButtonText()), r.getCentreY() + 11.0f); }
         }
     };
     void layout (bool animated)
@@ -331,7 +332,7 @@ public:
         const auto& b = ctl.batch;
         if (b.active)
         {
-            wasActive = true; failedMode = false; holdUntil = 0;
+            failedMode = false; holdUntil = 0;
             juce::String now;
             using S = hub::Product::State;
             const hub::Product* cur = nullptr;
@@ -347,9 +348,9 @@ public:
             stop.setText ("Durdur"); stop.setVisible (stoppable > 0);
             show (true);
         }
-        else if (wasActive)
+        else if (b.serial != shownSerial)
         {
-            wasActive = false; turning = false;
+            shownSerial = b.serial; turning = false;
             const int total = (int) b.ids.size(), ok = total - b.failed;
             if (total == 0) { show (false); return; }
             failedMode = b.failed > 0;
@@ -425,7 +426,7 @@ private:
     juce::Rectangle<int> area;
     juce::String main, count;
     Smoothed vis, prog; float spin = 0.0f, lastVis = -1.0f; double holdUntil = 0;
-    bool wasActive = false, failedMode = false, turning = false;
+    int shownSerial = 0; bool failedMode = false, turning = false;
     juce::Image shadow;
 };
 

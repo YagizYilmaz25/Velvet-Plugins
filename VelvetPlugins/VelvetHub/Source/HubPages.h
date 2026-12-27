@@ -115,8 +115,8 @@ public:
     void paintButton (juce::Graphics& g, bool, bool) override
     {
         const float a = ease (appear), dy = (1.0f - a) * 18.0f;
-        if (glow.value > 0.002f || speed > 0.002f) { if (a < 1.0f) { g.setOpacity (a); } paintFace (g); }
-        else layer.draw (*this, g, getLocalBounds().toFloat(), key + juce::String (time, 3), a, [this] (juce::Graphics& ig) { paintFace (ig); }, dy);
+        if ((glow.value > 0.002f && glow.value < 0.998f) || speed > 0.0f) { if (a < 1.0f) { g.setOpacity (a); } paintFace (g); }
+        else layer.draw (*this, g, getLocalBounds().toFloat(), key + juce::String (time, 3) + (glow.value > 0.5f ? "+" : ""), a, [this] (juce::Graphics& ig) { paintFace (ig); }, dy);
         if (showsFocus()) focusRing (g, tileBounds(), 22.0f);
     }
 
@@ -142,7 +142,9 @@ private:
         const bool over = isOver() || state.isOver() || isDown();
         glow.target = over ? 1.0f : 0.0f; state.reveal = glow.value;
         const bool g1 = glow.step (dt, 9.0f);
-        speed += ((over && ! reducedMotion() ? 1.0f : 0.0f) - speed) * (1.0f - std::exp (-4.0f * dt)); if (! over && speed < 0.01f) speed = 0.0f;
+        resting = over ? resting + dt : 0.0f;   // a pointer left lying on a card does not keep it moving for ever
+        const bool move = over && resting < 5.0f && ! reducedMotion();
+        speed += ((move ? 1.0f : 0.0f) - speed) * (1.0f - std::exp (-4.0f * dt)); if (! move && speed < 0.01f) speed = 0.0f;
         time += dt * speed;
         if (g1 || speed > 0.0f) { repaint(); if (g1) state.repaint(); }
         if (state.isActive())
@@ -151,12 +153,12 @@ private:
             state.spin += dt; state.repaint();
             return true;
         }
-        return busy || g1 || over || speed > 0.0f;
+        return busy || g1 || move || speed > 0.0f;
     }
 
     Host& host; StateButton state;
     juce::String key, name, line; juce::Colour hue;
-    Layer layer; Smoothed glow; float speed = 0.0f, time = 0.0f, appear = 1.0f, delay = 0.0f;
+    Layer layer; Smoothed glow; float speed = 0.0f, time = 0.0f, appear = 1.0f, delay = 0.0f, resting = 0.0f;
 };
 
 //==============================================================================
@@ -211,7 +213,7 @@ public:
     void resized() override
     {
         const auto t = textArea();
-        titlePx = welcome ? juce::jlimit (38.0f, 60.0f, (float) getWidth() * 0.050f) : juce::jlimit (40.0f, 68.0f, (float) getWidth() * 0.056f);
+        titlePx = welcome ? juce::jlimit (38.0f, 80.0f, (float) getWidth() * 0.050f) : juce::jlimit (40.0f, 88.0f, (float) getWidth() * 0.056f);
         while (titlePx > 30.0f && widthOf (display (titlePx), title) > t.getWidth()) titlePx -= 1.0f;
         subH = paragraph (nullptr, sub, inter (17.0f), col::ink2, t, 1.42f, juce::Justification::topLeft, true);
         const float total = titlePx * 1.12f + 12.0f + subH + 28.0f + 44.0f;
@@ -267,7 +269,7 @@ struct Page : juce::Component
     virtual void refresh() = 0;            // product data changed
     virtual int layoutFor (int width) = 0; // places the children, returns the height
     virtual void entered() {}
-    int side = 40;
+    int side = 40, viewH = 700;
 };
 
 class LibraryPage : public Page
@@ -301,17 +303,18 @@ public:
     int layoutFor (int width) override
     {
         const int x = side, w = width - side * 2; int y = 8;
+        const int gap = 22, cols = juce::jlimit (2, 6, (w + gap) / (238 + gap)), cw = (w - gap * (cols - 1)) / cols, ch = juce::roundToInt ((float) cw * 0.74f) + Card::textHeight();
         hero.setVisible (! searching());
         tabs.setVisible (! searching()); all.setVisible (offerAll && ! searching());
         if (hero.isVisible())
         {
-            const int hh = juce::jlimit (300, 452, juce::roundToInt ((float) w * 0.36f));
+            // tall enough to impress, low enough that the first row of cards is seen whole
+            const int hh = juce::jlimit (284, 520, juce::jmin (juce::roundToInt ((float) w * 0.36f), viewH - 98 - ch));
             hero.setBounds (x, y, w, hh); y += hh + 44;
             tabs.setBounds (x + 4, y, tabs.idealWidth(), 32);
             all.setBounds (x + w - 4 - all.idealWidth(), y, all.idealWidth(), 32); y += 32 + 22;
         }
         else { headY = (float) y + 14.0f; y += 92; }
-        const int gap = 22, cols = juce::jmax (2, (w + gap) / (238 + gap)), cw = (w - gap * (cols - 1)) / cols, ch = juce::roundToInt ((float) cw * 0.74f) + Card::textHeight();
         int k = 0;
         for (auto* c : cards)
         {
@@ -379,7 +382,7 @@ public:
         onClick = [this] { if (! isHub) host.open (id, this); };
     }
     juce::String id; bool isHub = false;
-    static int height (bool updates) { return updates ? 96 : 80; }
+    static int height() { return 80; }
 
     void set (const hub::Product& p)
     {
@@ -389,8 +392,7 @@ public:
         const auto ver = p.installed == "?" ? tr ("sürümü bilinmiyor") : p.installed;
         side1 = p.updateAvailable() ? (p.installed == "?" ? p.latest : p.installed + tr ("  →  ") + p.latest) : p.isInstalled() ? tr ("Sürüm ") + ver : juce::String();
         line = bad ? p.message : p.state == S::queued ? tr ("Sırada") : p.state == S::downloading ? tr ("İndiriliyor") : p.state == S::ready ? tr ("İndi, kurulmayı bekliyor") : p.state == S::installing ? "Kuruluyor"
-             : p.state == S::uninstalling ? tr ("Kaldırılıyor") : updateMode ? notesText (p) : shortLine (p);
-        if (updateMode && line.isEmpty()) line = shortLine (p);
+             : p.state == S::uninstalling ? tr ("Kaldırılıyor") : updateMode ? newsLine (p) : shortLine (p);
         setTitle (name + ", " + side1); state.set (p);
         more.setVisible (! updateMode && ! p.busy() && ! p.updateAvailable() && ! bad); state.setVisible (! more.isVisible());
         if (state.isActive()) wakeAnimation();
@@ -422,33 +424,15 @@ public:
         if (isHub) { g.setColour (col::tile); g.fillRoundedRectangle (t, 15.0f); paintRibbon (g, t.reduced (15.0f)); }
         else { paintTile (g, t, 15.0f, hue, 0.9f, t.getCentre(), 44.0f); paintGlyph (g, id, t.getCentre(), 38.0f, hue, 0.0f); }
         auto tx = r.withTrimmedLeft (t.getRight() + 18.0f).withTrimmedRight (66.0f);
-        const float w1 = widthOf (inter (16.0f, Weight::semibold), name);
-        if (updateMode)
-        {
-            const float lh = paragraph (nullptr, clip (tx.getWidth()), inter (13.5f), col::ink2, tx, 1.4f), top = r.getCentreY() - (21.0f + 4.0f + lh) * 0.5f;
-            drawLine (g, name, inter (16.0f, Weight::semibold), col::ink, tx.withY (top).withHeight (21.0f));
-            drawLine (g, side1, inter (13.0f), col::ink3, tx.withY (top + 1.0f).withHeight (21.0f).withTrimmedLeft (w1 + 14.0f));
-            paragraph (&g, clip (tx.getWidth()), inter (13.5f), bad ? col::bad : col::ink2, tx.withY (top + 25.0f).withHeight (lh), 1.4f);
-        }
-        else
         {
             const float top = r.getCentreY() - 22.0f;
             drawLine (g, name, inter (16.0f, Weight::semibold), col::ink, tx.withY (top).withHeight (21.0f));
             drawLine (g, side1, inter (13.0f), col::ink3, tx.withY (top).withHeight (44.0f), juce::Justification::centredRight);
-            drawLine (g, line, inter (13.5f), bad ? col::bad : col::ink2, tx.withY (top + 24.0f).withHeight (20.0f).withTrimmedRight (130.0f));
+            drawLine (g, line, inter (13.5f), bad ? col::bad : col::ink2, tx.withY (top + 24.0f).withHeight (20.0f).withTrimmedRight (side1.isEmpty() ? 0.0f : widthOf (inter (13.0f), side1) + 24.0f));
         }
         if (showsFocus()) focusRing (g, r, 16.0f);
     }
 private:
-    // at most two lines, ending with "…"
-    juce::String clip (float w) const
-    {
-        const auto f = inter (13.5f); const float room = w * 1.86f;
-        if (widthOf (f, line) <= room) return line;
-        int lo = 0, hi = line.length();
-        while (lo < hi) { const int m = (lo + hi + 1) / 2; if (widthOf (f, line.substring (0, m)) <= room) lo = m; else hi = m - 1; }
-        return line.substring (0, lo).upToLastOccurrenceOf (" ", false, false).trimCharactersAtEnd (",;: ") + tr ("…");
-    }
     bool tick (float dt) override
     {
         if (! state.isActive()) return false;
@@ -503,7 +487,7 @@ public:
         left = (float) x + 12.0f; colW = (float) w - 24.0f;
         int y = 132;
         main.setBounds (x + w - 12 - main.idealWidth(), 50, main.idealWidth(), 40);
-        const int h = Row::height (updateMode);
+        const int h = Row::height();
         for (auto* r : rows) if (r->isVisible()) { r->setBounds (x, y, w, h); y += h; }
         return y + 90;
     }

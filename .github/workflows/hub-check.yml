@@ -1,0 +1,53 @@
+name: Velvet Hub check (build, run, look; publishes nothing)
+
+# Runs only on branches named hub-*. It builds the Hub alone, starts it on a real Windows and a real Mac,
+# clicks through it, installs and removes one published plugin on Windows and prints window pictures
+# into the log (between SHOT lines, base64). A push with [hub] in its message skips the long plugin build.
+on:
+  push:
+    branches: ['hub-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hub-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: VelvetPlugins
+    steps:
+      - uses: actions/checkout@v4
+      - run: python installer/check_consistency.py
+      - run: cmake -B build
+      - run: cmake --build build --config Release --parallel 4 --target VelvetHub
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress | Select-Object -Last 2
+          $v = (Get-Content installer\versions.json -Raw | ConvertFrom-Json).hub
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Q "/DPVer=$v" installer\VelvetHub.iss
+          if ($LASTEXITCODE -ne 0) { throw "hub installer failed" }
+          Get-Item dist\*.exe | Select-Object Name, Length
+      - name: Install it, click through it, install and remove a plugin
+        shell: pwsh
+        run: ./installer/ci/hub_windows.ps1
+
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: VelvetPlugins
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release -j 4 --target VelvetHub
+      - run: lipo -info "build/VelvetHub/VelvetHub_artefacts/Release/Velvet Hub.app/Contents/MacOS/Velvet Hub"
+      - name: Start it and look at it
+        run: ./installer/ci/hub_mac.sh

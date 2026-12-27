@@ -32,7 +32,7 @@ public:
     std::function<void (const juce::StringArray& daws, std::function<void()> go)> askDaws;  // a music program is open: ask, then go on
 
     // the run of jobs shown in the capsule at the bottom of the window
-    struct Batch { std::vector<juce::String> ids; int removed = 0, failed = 0; bool active = false; } batch;
+    struct Batch { std::vector<juce::String> ids; int removed = 0, failed = 0, serial = 0; bool active = false; } batch;
 
     Controller()
     {
@@ -58,20 +58,25 @@ public:
     juce::int64 missingSize() const { juce::int64 n = 0; for (auto& p : products) n += ! p.isInstalled() ? p.displaySize() : 0; return n; }
     juce::int64 updateSize() const { juce::int64 n = 0; for (auto& p : products) n += p.updateAvailable() ? p.displaySize() : 0; return n; }
 
+    // Lower case without Turkish accents, so "sarki" finds "Şarkı" and "I" / "ı" / "İ" are all "i".
+    static juce::String fold (const juce::String& s)
+    {
+        return s.replaceCharacters (juce::String::fromUTF8 ("İIıŞşĞğÜüÖöÇçÂâÎîÛû"), juce::String::fromUTF8 ("iiissgguuooccaaiiuu")).toLowerCase();
+    }
     // Every word has to appear somewhere: name, earlier names, category, description.
     static bool matches (const Product& p, const juce::String& query)
     {
-        const auto hay = (p.name + " " + p.formerName + " " + p.aliases + " " + p.category + " " + p.tagline + " " + p.shortText + " " + p.id).toLowerCase();
-        for (auto& w : juce::StringArray::fromTokens (query.trim().toLowerCase(), " ", ""))
+        const auto hay = fold (p.name + " " + p.formerName + " " + p.aliases + " " + p.category + " " + p.tagline + " " + p.shortText + " " + p.id);
+        for (auto& w : juce::StringArray::fromTokens (fold (query.trim()), " ", ""))
             if (w.isNotEmpty() && ! hay.contains (w)) return false;
         return true;
     }
 
     //==========================================================================
-    void install (const juce::String& id)   { guarded ([this, id] { enqueueInstall (id); changed(); }); }
+    void install (const juce::String& id)   { guarded ([this, id] { enqueueInstall (id); settleBatch(); changed(); }); }
     void uninstall (const juce::String& id) { guarded ([this, id] { enqueueUninstall (id); changed(); }); }
-    void installMissing() { guarded ([this] { for (auto& id : idsWhere ([] (auto& p) { return ! p.isInstalled() && ! p.busy(); })) enqueueInstall (id); changed(); }); }
-    void updateAll()      { guarded ([this] { for (auto& id : idsWhere ([] (auto& p) { return p.updateAvailable() && ! p.busy(); })) enqueueInstall (id); changed(); }); }
+    void installMissing() { guarded ([this] { for (auto& id : idsWhere ([] (auto& p) { return ! p.isInstalled() && ! p.busy(); })) enqueueInstall (id); settleBatch(); changed(); }); }
+    void updateAll()      { guarded ([this] { for (auto& id : idsWhere ([] (auto& p) { return p.updateAvailable() && ! p.busy(); })) enqueueInstall (id); settleBatch(); changed(); }); }
 
     // Stops a waiting or downloading product. Once its installer runs it is left to finish.
     void cancel (const juce::String& id)
@@ -242,7 +247,7 @@ private:
 
     void beginBatch (const juce::String& id, bool removing)
     {
-        if (! batch.active) { batch = {}; batch.active = true; }
+        if (! batch.active) { const int n = batch.serial; batch = {}; batch.active = true; batch.serial = n + 1; }
         if (std::find (batch.ids.begin(), batch.ids.end(), id) == batch.ids.end()) batch.ids.push_back (id);
         batch.removed += removing ? 1 : 0;
     }
@@ -257,6 +262,7 @@ private:
     {
         auto* p = find (id);
         if (p == nullptr || p->busy()) return;
+        beginBatch (id, false);
         if (p->url.isEmpty())
         {
             p->state = Product::State::failed;
@@ -264,7 +270,6 @@ private:
             return;
         }
         p->state = Product::State::queued; p->message = {}; p->progress = std::make_shared<std::atomic<float>> (0.0f);
-        beginBatch (id, false);
         push ({ p->id, p->url, p->sha256, p->latest, p->vst3, false, p->size, p->progress });
     }
     void enqueueUninstall (const juce::String& id)

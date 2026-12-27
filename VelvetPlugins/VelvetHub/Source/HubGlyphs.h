@@ -116,9 +116,9 @@ inline void drawGlyph (Pen& pen, const juce::String& id, float t)
     }
     else if (id == "limit")                // peaks meeting a ceiling
     {
-        const auto w = [&] (float x) { return std::abs (std::sin (x * pi * 4.0f + t * 0.9f)) * (0.72f + 0.42f * std::sin (x * 5.0f + 0.6f)); };
-        pen.line (curve (-42.0f, 42.0f, 110, [&] (float x) { return 27.0f - 58.0f * w (x); }), 1.4f, 0.24f);
-        pen.line (curve (-42.0f, 42.0f, 140, [&] (float x) { return juce::jmax (-14.0f, 27.0f - 58.0f * w (x)); }), 2.6f);
+        const auto w = [&] (float x) { return 27.0f - 64.0f * std::pow (std::abs (std::sin (x * pi * 3.0f)), 0.8f) * (0.93f + 0.07f * std::sin (t * 3.0f + x * 6.0f)); };
+        pen.line (curve (-42.0f, 42.0f, 150, [&] (float x) { return juce::jmin (-21.0f, w (x)); }), 1.5f, 0.30f);
+        pen.line (curve (-42.0f, 42.0f, 150, [&] (float x) { return juce::jmax (-13.0f, w (x)); }), 2.6f);
         p.startNewSubPath (-46.0f, -21.0f); p.lineTo (46.0f, -21.0f); pen.line (p, 2.6f);
     }
     else if (id == "rewind")               // sound growing towards the note

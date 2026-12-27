@@ -140,7 +140,39 @@ inline juce::String notesText (const hub::Product& p)
     auto n = p.notes.trim();
     const auto head = n.upToFirstOccurrenceOf (":", false, false);
     if (head.isNotEmpty() && head.length() < 90 && n.startsWith (p.name)) n = n.fromFirstOccurrenceOf (":", false, false).trim();
-    return n.substring (0, 1).toUpperCase().replace ("I", n.startsWith ("i") ? tr ("İ") : juce::String ("I")) + n.substring (1);
+    return (n.startsWith ("i") ? tr ("İ") : n.substring (0, 1).toUpperCase()) + n.substring (1);
+}
+
+// The news in one complete, short sentence (the lists); the product page shows everything.
+inline juce::String newsLine (const hub::Product& p)
+{
+    auto n = notesText (p);
+    // a release that only changed a name: what the one before it brought is the news
+    for (auto* mark : { "Önceki sürümün yenilikleri:", "Önceki sürümden:" })
+        if (n.contains (tr (mark))) n = n.fromFirstOccurrenceOf (tr (mark), false, false).trim();
+    if (n.startsWith ("Velvet ") && n.substring (0, 50).containsChar (':')) n = n.fromFirstOccurrenceOf (":", false, false).trim();
+    // end at the last full stop, semicolon or comma outside brackets that still keeps it short
+    int depth = 0, cut = -1, bracket = -1;
+    for (int i = 0; i < n.length(); ++i)
+    {
+        const auto c = n[i]; if (c == '(' && depth == 0 && bracket < 0 && i > 8) bracket = i;
+        depth += c == '(' ? 1 : c == ')' ? -1 : 0;
+        const bool last = i + 1 >= n.length();
+        if (depth == 0 && (last || n[i + 1] == ' ') && (c == '.' || c == ';' || c == ',' || last))
+        {
+            if (i > 92 && cut > 0) break;
+            const bool stop = c == '.' || c == ';' || last;
+            if (i > 92 && ! stop) break;
+            cut = last && c != '.' ? i + 1 : i;
+            if (stop && i > 34) break;
+        }
+        if (i > 92 && (cut > 0 || bracket > 0)) break;
+    }
+    if (cut < 0) cut = bracket;
+    if (cut > 0) n = n.substring (0, cut);
+    n = n.trim().trimCharactersAtEnd (".;,");
+    if (n.isEmpty()) return shortLine (p);
+    const auto first = n.substring (0, 1); return (first == "i" ? tr ("İ") : first == tr ("ı") ? juce::String ("I") : first.toUpperCase()) + n.substring (1) + ".";
 }
 
 //==============================================================================
@@ -159,7 +191,7 @@ struct HubLookAndFeel : velvet::design::LookAndFeel
         setColour (juce::TextEditor::highlightColourId, col::gold.withAlpha (0.32f));
         setColour (juce::TextEditor::highlightedTextColourId, col::ink);
         setColour (juce::CaretComponent::caretColourId, col::gold);
-        setColour (juce::PopupMenu::backgroundColourId, col::raised);
+        setColour (juce::PopupMenu::backgroundColourId, col::raised.withAlpha (0.98f));   // not opaque, so its corners can be round
     }
     void fillTextEditorBackground (juce::Graphics&, int, int, juce::TextEditor&) override {}
     void drawTextEditorOutline (juce::Graphics&, int, int, juce::TextEditor&) override {}
@@ -183,9 +215,10 @@ struct HubLookAndFeel : velvet::design::LookAndFeel
     }
     void drawPopupMenuBackgroundWithOptions (juce::Graphics& g, int w, int h, const juce::PopupMenu::Options&) override
     {
-        g.fillAll (col::raised);
-        g.setColour (juce::Colours::white.withAlpha (0.10f));
-        g.drawRect (0, 0, w, h, 1);
+        if (! juce::Desktop::canUseSemiTransparentWindows()) g.fillAll (col::bg);
+        auto r = juce::Rectangle<float> (0, 0, (float) w, (float) h);
+        g.setColour (col::raised); g.fillRoundedRectangle (r, 13.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.10f)); g.drawRoundedRectangle (r.reduced (0.5f), 12.5f, 1.0f);
     }
     void drawPopupMenuItem (juce::Graphics& g, const juce::Rectangle<int>& area, bool sep, bool active, bool high, bool, bool, const juce::String& t,
                             const juce::String&, const juce::Drawable*, const juce::Colour*) override
