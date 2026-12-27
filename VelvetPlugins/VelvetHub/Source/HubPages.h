@@ -63,35 +63,10 @@ inline void paintShot (juce::Graphics& g, const juce::String& id, juce::Rectangl
     }
     g.setColour (juce::Colours::white.withAlpha (0.13f)); g.strokePath (shape, juce::PathStrokeType (1.0f));
 }
-// Light that fades to nothing inside an oval. Worked out pixel by pixel with a little noise in the rounding,
-// so it has no steps and no edge on any system.
-inline void glowOval (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour hue, float a)
-{
-    const float s = pixelScale (g); const int w = juce::jmax (2, juce::roundToInt (r.getWidth() * s)), h = juce::jmax (2, juce::roundToInt (r.getHeight() * s));
-    juce::Image im (juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
-    {
-        juce::Image::BitmapData d (im, juce::Image::BitmapData::writeOnly); juce::uint32 seed = 0x9e3779b9u;
-        const float cr = hue.getFloatRed(), cg = hue.getFloatGreen(), cb = hue.getFloatBlue();
-        for (int y = 0; y < h; ++y)
-        {
-            const float ny = ((float) y + 0.5f) / (float) h * 2.0f - 1.0f, half = std::sqrt (juce::jmax (0.0f, 1.0f - ny * ny));
-            const int x0 = juce::jmax (0, (int) ((1.0f - half) * 0.5f * (float) w)), x1 = juce::jmin (w, w - x0);
-            for (int x = x0; x < x1; ++x)
-            {
-                const float nx = ((float) x + 0.5f) / (float) w * 2.0f - 1.0f, k = std::sqrt (nx * nx + ny * ny); if (k >= 1.0f) continue;
-                const float v = 255.0f * a * (0.5f + 0.5f * std::cos (k * juce::MathConstants<float>::pi));
-                seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; const float n = (float) (seed >> 8) * (1.0f / 16777216.0f);
-                // the same noise for all four keeps every colour at or below its alpha, as premultiplied pixels must be
-                reinterpret_cast<juce::PixelARGB*> (d.getPixelPointer (x, y))->setARGB ((juce::uint8) (v + n), (juce::uint8) (v * cr + n), (juce::uint8) (v * cg + n), (juce::uint8) (v * cb + n));
-            }
-        }
-    }
-    g.setOpacity (1.0f); g.drawImageTransformed (im, juce::AffineTransform::scale (r.getWidth() / (float) w, r.getHeight() / (float) h).translated (r.getX(), r.getY()));
-}
 inline float shotRatio (const juce::String& id) { const auto s = productShot (id); return s.isValid() ? (float) s.getHeight() / (float) s.getWidth() : 0.66f; }
 
 //==============================================================================
-// Gallery card: the mark on its lit tile, name, one sentence, one round button.
+// Gallery card: the icon on a plain tile, name, one sentence, one round button.
 class Card : public HoverButton
 {
 public:
@@ -109,17 +84,16 @@ public:
         id = p.id; name = shortName (p); line = shortLine (p); hue = juce::Colour (p.colour);
         const auto k = name + "|" + line + "|" + juce::String ((juce::int64) p.colour);
         setTitle (name + ". " + line);
-        if (k != key) { key = k; layer.drop(); still.drop(); repaint(); }
+        if (k != key) { key = k; layer.drop(); repaint(); }
         state.set (p);
         if (state.isActive()) wakeAnimation();
     }
     juce::Rectangle<float> tileBounds() const { return getLocalBounds().toFloat().withTrimmedBottom ((float) textHeight()); }
     juce::Point<float> glyphCentre() const { const auto t = tileBounds(); return { t.getCentreX(), t.getCentreY() }; }
-    float glyphSize() const { const auto t = tileBounds(); return juce::jmin (t.getWidth(), t.getHeight()) * 0.62f; }
-    float glyphTime() const { return time; }
+    float glyphSize() const { const auto t = tileBounds(); return juce::jmin (t.getWidth(), t.getHeight()) * 0.58f; }
 
     void enter (int order) { if (reducedMotion()) { appear = 1.0f; return; } appear = 0.0f; delay = 0.028f * (float) order; state.setAlpha (0.0f); wakeAnimation(); }
-    void visibilityChanged() override { if (! isVisible()) { layer.drop(); still.drop(); } }
+    void visibilityChanged() override { if (! isVisible()) layer.drop(); }
     void buttonStateChanged() override { HoverButton::buttonStateChanged(); wakeAnimation(); }
     void resized() override
     {
@@ -129,26 +103,17 @@ public:
     void paintButton (juce::Graphics& g, bool, bool) override
     {
         const float a = ease (appear), dy = (1.0f - a) * 18.0f;
-        if ((glow.value > 0.002f && glow.value < 0.998f) || speed > 0.0f) 
-        {
-            if (glow.value >= 0.998f)   // only the drawing moves: everything around it comes from a picture
-            {
-                still.draw (*this, g, getLocalBounds().toFloat(), key, 1.0f, [this] (juce::Graphics& ig) { paintFace (ig, false); }, 0.0f);
-                paintGlyph (g, id, glyphCentre(), glyphSize(), hue, time);
-            }
-            else paintFace (g);
-        }
-        else layer.draw (*this, g, getLocalBounds().toFloat(), key + juce::String (time, 3) + (glow.value > 0.5f ? "+" : ""), a, [this] (juce::Graphics& ig) { paintFace (ig); }, dy);
+        if (glow.value > 0.002f && glow.value < 0.998f) { g.setOpacity (1.0f); paintFace (g); }
+        else layer.draw (*this, g, getLocalBounds().toFloat(), key + (glow.value > 0.5f ? "+" : ""), a, [this] (juce::Graphics& ig) { paintFace (ig); }, dy);
         if (showsFocus()) focusRing (g, tileBounds(), 22.0f);
     }
 
 private:
-    void paintFace (juce::Graphics& g, bool withGlyph = true) const
+    void paintFace (juce::Graphics& g) const
     {
         const auto t = tileBounds();
-        paintTile (g, t, 22.0f, hue, 0.62f + 0.55f * glow.value, { t.getCentreX(), t.getCentreY() + t.getHeight() * 0.06f }, t.getWidth() * 0.62f);
-        if (glow.value > 0.0f) { g.setColour (juce::Colours::white.withAlpha (0.05f * glow.value)); g.drawRoundedRectangle (t.reduced (0.5f), 21.5f, 1.0f); }
-        if (withGlyph) paintGlyph (g, id, glyphCentre(), glyphSize(), hue, time);
+        paintTile (g, t, 22.0f, glow.value);
+        paintMark (g, id, glyphCentre(), glyphSize() * (1.0f + 0.045f * glow.value), hue);
         auto tx = getLocalBounds().toFloat().withTrimmedTop (t.getHeight() + 14.0f).reduced (4.0f, 0.0f);
         drawLine (g, name, inter (16.0f, Weight::semibold), col::ink, tx.removeFromTop (21.0f)); tx.removeFromTop (3.0f);
         drawLine (g, line, inter (13.5f), col::ink2, tx.removeFromTop (19.0f));
@@ -164,24 +129,19 @@ private:
         const bool over = isOver() || state.isOver() || isDown();
         glow.target = over ? 1.0f : 0.0f; state.reveal = glow.value;
         const bool g1 = glow.step (dt, 9.0f);
-        resting = over ? resting + dt : 0.0f;   // a pointer left lying on a card does not keep it moving for ever
-        const bool move = over && resting < 5.0f && ! reducedMotion();
-        speed += ((move ? 1.0f : 0.0f) - speed) * (1.0f - std::exp (-4.0f * dt)); if (! move && speed < 0.01f) speed = 0.0f;
-        time += dt * speed;
         if (g1) { repaint(); state.repaint(); }
-        else if (speed > 0.0f && (odd = ! odd)) repaint (tileBounds().toNearestInt());   // 30 pictures a second are plenty for the slow drawing
         if (state.isActive())
         {
             if (auto* p = host.ctl.find (id)) state.progress += (p->progress->load() - state.progress) * juce::jmin (1.0f, dt * 7.0f);
             state.spin += dt; state.repaint();
             return true;
         }
-        return busy || g1 || move || speed > 0.0f;
+        return busy || g1;
     }
 
     Host& host; StateButton state;
     juce::String key, name, line; juce::Colour hue;
-    Layer layer, still; bool odd = false; Smoothed glow; float speed = 0.0f, time = 0.0f, appear = 1.0f, delay = 0.0f, resting = 0.0f;
+    Layer layer; Smoothed glow; float appear = 1.0f, delay = 0.0f;
 };
 
 //==============================================================================
@@ -199,12 +159,12 @@ public:
     }
     static juce::String pickOfTheDay (const hub::Controller& c)
     {
-        static const char* set[] = { "reverb", "synth", "amp", "ud", "vox", "piano", "layer", "eq", "delay", "sidechain", "bass808", "limit" };
+        static const char* set[] = { "piano", "eq", "amp", "ud", "mixdoc", "synth", "drummer", "reverb" };   // the calmer screens
         const auto env = juce::SystemStats::getEnvironmentVariable ("VELVET_HUB_PICK", {});
         if (env.isNotEmpty()) return env;
         const int day = (int) (juce::Time::getCurrentTime().toMilliseconds() / 86400000);
-        for (int i = 0; i < 12; ++i) if (c.find (set[(day + i) % 12]) != nullptr) return set[(day + i) % 12];
-        return "reverb";
+        for (int i = 0; i < 8; ++i) if (c.find (set[(day + i) % 8]) != nullptr) return set[(day + i) % 8];
+        return "piano";
     }
     void refresh()
     {
@@ -215,7 +175,7 @@ public:
         auto* p = c.find (id); if (p == nullptr) return;
         if (welcome)
         {
-            title = "Hepsi senin."; sub = juce::String (c.products.size()) + tr (" eklenti, tamamı ücretsiz. Hepsini tek seferde kur.");
+            title = juce::String (c.products.size()) + " eklenti."; sub = tr ("Hepsi ücretsiz. İstersen tek seferde kurabilirsin.");
             primary.setText (c.batch.active ? "Kuruluyor" : "Hepsini kur"); primary.setEnabled (c.manifest.ok && ! c.batch.active);
             more.setText (sizeText (c.missingSize())); more.chevron = false; more.setInterceptsMouseClicks (false, false); more.setWantsKeyboardFocus (false);
         }
@@ -258,9 +218,8 @@ private:
     }
     void render (juce::Graphics& g) const
     {
-        const auto r = getLocalBounds().toFloat(); const auto* p = host.ctl.find (id); if (p == nullptr) return;
-        const auto hue = welcome ? juce::Colour (0xffd9a25a) : juce::Colour (p->colour);
-        paintTile (g, r, 28.0f, hue, 0.95f, { r.getWidth() * 0.72f, r.getHeight() * 0.62f }, r.getWidth() * 0.56f);
+        const auto r = getLocalBounds().toFloat(); if (host.ctl.find (id) == nullptr) return;
+        paintTile (g, r, 28.0f);
         juce::Path clip; clip.addRoundedRectangle (r, 28.0f);
         {
             juce::Graphics::ScopedSaveState ss (g); g.reduceClipRegion (clip);
@@ -268,9 +227,9 @@ private:
             const float w = r.getWidth(), h = r.getHeight();
             if (welcome)
             {
-                shot ("reverb", w * 0.66f, h * 0.12f, w * 0.40f);
-                shot ("vox",    w * 0.56f, h * 0.30f, w * 0.40f);
-                shot ("synth",  w * 0.455f, h * 0.48f, w * 0.42f);
+                shot ("amp",    w * 0.66f, h * 0.12f, w * 0.40f);
+                shot ("piano",  w * 0.56f, h * 0.30f, w * 0.40f);
+                shot ("eq",     w * 0.455f, h * 0.48f, w * 0.42f);
             }
             else shot (id, w * 0.44f, h * 0.17f, w * 0.66f);
         }
@@ -445,7 +404,7 @@ public:
         if (h > 0.0f && ! isHub) { g.setColour (juce::Colours::white.withAlpha (0.045f * h)); g.fillRoundedRectangle (r.reduced (0.0f, 1.0f), 16.0f); }
         const auto t = tileBounds();
         if (isHub) { g.setColour (col::tile); g.fillRoundedRectangle (t, 15.0f); paintRibbon (g, t.reduced (15.0f)); }
-        else { paintTile (g, t, 15.0f, hue, 0.9f, t.getCentre(), 44.0f); paintGlyph (g, id, t.getCentre(), 38.0f, hue, 0.0f); }
+        else paintMark (g, id, t.getCentre(), 50.0f, hue, false);
         auto tx = r.withTrimmedLeft (t.getRight() + 18.0f).withTrimmedRight (66.0f);
         {
             const float top = r.getCentreY() - 22.0f;
@@ -550,10 +509,9 @@ public:
         more.onClick = [this] { host.menu (id, &more); };
     }
     juce::String id;
-    void show (const juce::String& pid, float t) { id = pid; time = t; alive = reducedMotion() ? 0.0f : 3.2f; shotLayer.drop(); refresh(); Animated::wakeAnimation(); }
+    void show (const juce::String& pid) { id = pid; shotLayer.drop(); refresh(); }
     juce::Point<float> glyphCentre() const { return { (float) getWidth() * 0.5f, 80.0f }; }
-    float glyphSize() const { return 116.0f; }
-    float glyphTime() const { return time; }
+    float glyphSize() const { return 104.0f; }
 
     void refresh() override
     {
@@ -621,9 +579,7 @@ public:
         const auto* p = host.ctl.find (id); if (p == nullptr) return;
         const float w = (float) getWidth(); const auto hue = juce::Colour (p->colour); const auto clip = g.getClipBounds().toFloat();
         const auto line = [&] (const juce::String& s, const juce::Font& f, juce::Colour c, float y, float h) { drawLine (g, s, f, c, { 20.0f, y, w - 40.0f, h }, juce::Justification::centred); };
-        if (clip.getY() < 440.0f)
-            topLayer.draw (*this, g, { w * 0.5f - 480.0f, 0.0f, 960.0f, 440.0f }, juce::String ((juce::int64) p->colour) + juce::String (w), 1.0f, [&] (juce::Graphics& ig) { glowOval (ig, { w * 0.5f - 480.0f, 0.0f, 960.0f, 430.0f }, hue, 0.16f); });
-        if (clip.getY() < nameY) paintGlyph (g, id, glyphCentre(), glyphSize(), hue, time);
+        if (clip.getY() < nameY) topLayer.draw (*this, g, juce::Rectangle<float> (180.0f, 180.0f).withCentre (glyphCentre()).withTop (0.0f), id + juce::String ((juce::int64) p->colour) + juce::String (w), 1.0f, [&] (juce::Graphics& ig) { paintMark (ig, id, glyphCentre(), glyphSize(), hue); });
         if (clip.getY() < metaY + 100.0f)
         {
             line (shortName (*p), display (namePx), col::ink, nameY, namePx * 1.12f);
@@ -655,7 +611,6 @@ public:
             if (area.intersects (clip))
                 shotLayer.draw (*this, g, area, id + juce::String ((juce::int64) p->colour), 1.0f, [&] (juce::Graphics& ig)
                 {
-                    glowOval (ig, area, hue, 0.26f);
                     paintShot (ig, id, shot, 16.0f);
                 });
         }
@@ -665,7 +620,7 @@ public:
             for (size_t i = 0; i < facts.size(); ++i)
             {
                 const auto r = juce::Rectangle<float> (body.getX() + cw * (float) i, factY, cw - 24.0f, 90.0f);
-                drawLine (g, facts[i].first, display (46.0f), hue.interpolatedWith (juce::Colours::white, 0.45f), r.withHeight (56.0f));
+                drawLine (g, facts[i].first, display (46.0f), col::ink, r.withHeight (56.0f));
                 drawLine (g, facts[i].second, inter (15.0f), col::ink2, r.withTrimmedTop (60.0f).withHeight (24.0f));
             }
         }
@@ -677,16 +632,11 @@ public:
             paragraph (&g, d.text, inter (15.5f), col::ink.withAlpha (0.88f), { body.getX() + 190.0f, d.y, body.getWidth() - 190.0f, d.h }, 1.55f);
         }
     }
-    void mouseMove (const juce::MouseEvent& e) override
-    {
-        if (! reducedMotion() && e.position.getDistanceFrom (glyphCentre()) < glyphSize() * 0.6f) { alive = juce::jmax (alive, 1.2f); Animated::wakeAnimation(); }
-    }
 
 private:
     bool animate (float dt) override
     {
         bool on = false;
-        if (alive > 0.0f && isShowing()) { alive -= dt; time += dt * juce::jmin (1.0f, alive * 1.4f + 0.02f); repaint (glyphCentre().toInt().x - 90, 0, 180, (int) nameY); on = true; }
         if (const auto* p = host.ctl.find (id); p != nullptr && p->busy() && isShowing())
         {
             bar.target = p->progress->load(); bar.step (dt, 7.0f); spin += dt;
@@ -699,7 +649,7 @@ private:
     PillButton main { "Kur", PillButton::Kind::primary, 15.0f }, guide { tr ("Kılavuzu aç"), PillButton::Kind::link, 15.0f }, stop { "Durdur", PillButton::Kind::quiet, 14.0f };
     IconButton more { Icon::more, tr ("Diğer seçenekler") };
     juce::String status, error, meta; bool showInstalled = false, showBar = false, hasShot = false;
-    float namePx = 64, nameY = 0, lineY = 0, ctlY = 0, metaY = 0, errY = 0, errH = 0, factY = 0, leadX = 0, installedW = 0, barW = 0, time = 0, alive = 0, spin = 0;
+    float namePx = 64, nameY = 0, lineY = 0, ctlY = 0, metaY = 0, errY = 0, errH = 0, factY = 0, leadX = 0, installedW = 0, barW = 0, spin = 0;
     juce::Rectangle<float> shot, body; std::vector<std::pair<juce::String, juce::String>> facts; std::vector<Detail> details;
     Layer shotLayer, topLayer; Smoothed bar;
 };

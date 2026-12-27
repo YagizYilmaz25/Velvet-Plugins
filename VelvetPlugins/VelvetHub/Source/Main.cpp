@@ -15,7 +15,7 @@ public:
     enum class Move { swap, open, close };
     Stage() { setInterceptsMouseClicks (true, false); setOpaque (true); setVisible (false); }
 
-    struct Shared { juce::Rectangle<float> tile; float corner = 22.0f; juce::Point<float> a, b; float sa = 0, sb = 0, time = 0; juce::String id; juce::Colour hue; };
+    struct Shared { juce::Rectangle<float> tile; float corner = 22.0f; juce::Point<float> a, b; float sa = 0, sb = 0; juce::String id; juce::Colour hue; };
 
     void run (Move m, juce::Image f, juce::Image t, Shared s, std::function<void()> finished)
     {
@@ -45,7 +45,7 @@ public:
         const float q = move == Move::open ? p : 1.0f - p, grow = easeBoth (ramp (q, 0.0f, 0.86f));
         const auto tile = mix (shared.tile, r, grow);
         const auto c = juce::Point<float> (mix (shared.a.x, shared.b.x, grow), mix (shared.a.y, shared.b.y, grow));
-        const float size = mix (shared.sa, shared.sb, grow), fade = 1.0f - ramp (q, 0.55f, 0.92f);
+        const float size = mix (shared.sa, shared.sb, grow);
         {
             // what the growing tile hides needs no drawing
             juce::Graphics::ScopedSaveState ss (g); const float edge = shared.corner * (1.0f - grow) + 1.0f;
@@ -56,13 +56,9 @@ public:
         {
             juce::Path shape; shape.addRoundedRectangle (tile, shared.corner * (1.0f - grow));
             g.setColour (col::tile.interpolatedWith (col::bg, ramp (q, 0.25f, 0.85f))); g.fillPath (shape);
-            const float reach = juce::jlimit (6.0f, 400.0f, tile.getWidth() * 0.62f);
-            juce::ColourGradient gr (shared.hue.withAlpha (0.24f * fade), c.x, c.y, shared.hue.withAlpha (0.0f), c.x + reach, c.y, true);
-            gr.addColour (0.4, shared.hue.withAlpha (0.09f * fade));
-            if (fade > 0.01f) { juce::Graphics::ScopedSaveState ss (g); g.reduceClipRegion (juce::Rectangle<float> (reach * 2.0f, reach * 2.0f).withCentre (c).getSmallestIntegerContainer()); g.setGradientFill (gr); g.fillPath (shape); }
         }
         const float k = ease (ramp (q, 0.52f, 1.0f));
-        if (k < 0.995f) paintGlyph (g, shared.id, c, size, shared.hue, shared.time);
+        if (k < 0.995f) paintMark (g, shared.id, c, size, shared.hue);
         pic (move == Move::open ? to : from, k, (1.0f - k) * 16.0f);
     }
 private:
@@ -190,9 +186,9 @@ public:
         Stage::Shared s; s.id = id; s.hue = juce::Colour (ctl.find (id)->colour);
         auto* card = dynamic_cast<Card*> (from); auto* row = dynamic_cast<Row*> (from);
         const bool sharedMove = card != nullptr || row != nullptr;
-        if (card != nullptr) { s.tile = stage.getLocalArea (card, card->tileBounds()); s.a = stage.getLocalPoint (card, card->glyphCentre()); s.sa = card->glyphSize(); s.time = card->glyphTime(); }
-        if (row != nullptr) { s.tile = stage.getLocalArea (row, row->tileBounds()); s.a = s.tile.getCentre(); s.sa = 38.0f; s.corner = 15.0f; }
-        productPage.show (id, s.time);
+        if (card != nullptr) { s.tile = stage.getLocalArea (card, card->tileBounds()); s.a = stage.getLocalPoint (card, card->glyphCentre()); s.sa = card->glyphSize(); }
+        if (row != nullptr) { s.tile = stage.getLocalArea (row, row->tileBounds()); s.a = s.tile.getCentre(); s.sa = 50.0f; s.corner = 15.0f; }
+        productPage.show (id);
         scroll[product].jump (0); layoutPages();
         s.b = productPage.glyphCentre(); s.sb = productPage.glyphSize();
         change (product, sharedMove ? Stage::Move::open : Stage::Move::swap, s, true);
@@ -207,8 +203,8 @@ public:
         auto* list = back2 == installed ? &installedPage : &updatesPage;
         const auto inView = [&] (juce::Rectangle<float> t) { return t.getBottom() > 0.0f && t.getY() < (float) stage.getHeight(); };
         if (back2 == library) { if (auto* c = libraryPage.cardFor (openedFrom)) { s.tile = stage.getLocalArea (c, c->tileBounds()); s.a = stage.getLocalPoint (c, c->glyphCentre()); s.sa = c->glyphSize(); sharedMove = inView (s.tile); } }
-        else if (auto* r = list->rowFor (openedFrom)) { s.tile = stage.getLocalArea (r, r->tileBounds()); s.a = s.tile.getCentre(); s.sa = 38.0f; s.corner = 15.0f; sharedMove = inView (s.tile); }
-        s.b = productPage.glyphCentre().translated (0.0f, (float) -scroll[product].getViewPositionY()); s.sb = productPage.glyphSize(); s.time = productPage.glyphTime();
+        else if (auto* r = list->rowFor (openedFrom)) { s.tile = stage.getLocalArea (r, r->tileBounds()); s.a = s.tile.getCentre(); s.sa = 50.0f; s.corner = 15.0f; sharedMove = inView (s.tile); }
+        s.b = productPage.glyphCentre().translated (0.0f, (float) -scroll[product].getViewPositionY()); s.sb = productPage.glyphSize();
         sharedMove = sharedMove && scroll[product].getViewPositionY() < 80;
         change (back2, sharedMove ? Stage::Move::close : Stage::Move::swap, s, true);
     }

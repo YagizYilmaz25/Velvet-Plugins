@@ -11,18 +11,18 @@ namespace hubui
 inline juce::String tr (const char* utf8) { return juce::String::fromUTF8 (utf8); }
 
 //==============================================================================
-// Neutral, nearly black surfaces; warm white ink; one quiet gold. A product's own colour appears
-// only as light in its mark and behind its picture, never as a filled area.
+// Neutral graphite surfaces; warm white ink; one quiet champagne. A product's own colour appears only
+// as the matt finish of its icon. Nothing glows.
 namespace col
 {
-    inline const juce::Colour bg        { 0xff09090b };
-    inline const juce::Colour tile      { 0xff131316 };
-    inline const juce::Colour raised    { 0xff1d1d21 };
+    inline const juce::Colour bg        { 0xff101012 };
+    inline const juce::Colour tile      { 0xff1b1b1e };
+    inline const juce::Colour raised    { 0xff28282c };
     inline const juce::Colour ink       { 0xfff6f4f0 };
     inline const juce::Colour ink2      { 0xffa9a7ab };   // secondary text, 8:1 on bg
-    inline const juce::Colour ink3      { 0xff85838a };   // tertiary text, 5:1 on bg
+    inline const juce::Colour ink3      { 0xff8d8b91 };   // tertiary text, 5:1 on bg
     inline const juce::Colour line      { 0x14ffffff };
-    inline const juce::Colour gold      { 0xffecc06c };
+    inline const juce::Colour gold      { 0xffdcc08e };
     inline const juce::Colour bad       { 0xffff9384 };
 }
 
